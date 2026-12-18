@@ -471,12 +471,15 @@
     .btn-sm { height: 36px; padding: 0 13px; font-size: 13px; border-radius: 10px; }
     .btn-xs { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
 
+    /* ==================== CAMERA SCANNER STAGE (1:1 FULL FIT) ==================== */
     .scanner-stage {
       position: relative;
       border-radius: var(--radius-md);
       overflow: hidden;
       background: #0F172A;
-      min-height: 260px;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 360px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -485,8 +488,22 @@
       border: 1px solid var(--border-color);
     }
 
-    #qr-reader { width: 100%; }
-    #qr-reader video { border-radius: var(--radius-md); object-fit: cover; }
+    #qr-reader {
+      width: 100% !important;
+      height: 100% !important;
+      border: none !important;
+    }
+
+    #qr-reader video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+      border-radius: var(--radius-md);
+    }
+
+    #qr-shaded-region {
+      border-radius: var(--radius-md);
+    }
 
     .scanner-placeholder { text-align: center; color: #CBD5E1; padding: 28px 18px; }
 
@@ -1830,7 +1847,14 @@
         state.scanner = new Html5Qrcode('qr-reader');
         await state.scanner.start(
           { facingMode: 'environment' },
-          { fps: 12, qrbox: { width: 230, height: 230 } },
+          {
+            fps: 12,
+            aspectRatio: 1.0,
+            qrbox: (viewfinderWidth, viewfinderHeight) => {
+              const size = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.68);
+              return { width: size, height: size };
+            }
+          },
           onQrScanSuccess,
           () => {}
         );
