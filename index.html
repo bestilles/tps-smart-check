@@ -205,60 +205,27 @@
         radial-gradient(ellipse 55% 45% at 88% 100%, rgba(16, 185, 129, 0.14), transparent 55%),
         var(--bg);
     }
-    .entry-bg.portal-page {
-      display: block;
-      padding: 0 0 36px;
-    }
+    .entry-bg.portal-page { display: block; padding: 0 0 36px; }
     .entry-shell {
       width: 100%; max-width: 980px; background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); overflow: hidden;
       display: grid; grid-template-columns: 1fr; animation: rise 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .entry-shell.single { max-width: 440px; }
-    @media (min-width: 860px) {
-      .entry-shell.split { grid-template-columns: 1.05fr 1fr; min-height: 540px; }
-    }
+    @media (min-width: 860px) { .entry-shell.split { grid-template-columns: 1.05fr 1fr; min-height: 540px; } }
     @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
-    /* Student Portal Sticky Header */
     .portal-sticky-bar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: var(--surface-elevated);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid transparent;
-      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+      position: sticky; top: 0; z-index: 30;
+      background: var(--surface-elevated); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid transparent; padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
       transition: box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
     }
-    .portal-sticky-bar.is-scrolled {
-      border-bottom-color: var(--border-strong);
-      box-shadow: var(--shadow-header);
-    }
-    .portal-sticky-inner {
-      max-width: 980px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .portal-content {
-      max-width: 980px;
-      margin: 16px auto 0;
-      padding: 0 16px;
-    }
-    .portal-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-xl);
-      box-shadow: var(--shadow-md);
-      padding: 22px 18px 26px;
-    }
-    @media (min-width: 860px) {
-      .portal-card { padding: 28px 34px 34px; }
-    }
+    .portal-sticky-bar.is-scrolled { border-bottom-color: var(--border-strong); box-shadow: var(--shadow-header); }
+    .portal-sticky-inner { max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .portal-content { max-width: 980px; margin: 16px auto 0; padding: 0 16px; }
+    .portal-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); padding: 22px 18px 26px; }
+    @media (min-width: 860px) { .portal-card { padding: 28px 34px 34px; } }
 
     .hero-pane {
       padding: 36px 32px; background: linear-gradient(150deg, #312e81 0%, #4f46e5 52%, #059669 100%);
@@ -286,11 +253,11 @@
     .role-icon.student { background: var(--emerald-soft); color: var(--emerald); }
     .role-icon.teacher { background: var(--primary-soft); color: var(--primary); }
 
-    /* ===== PIN PAD ===== */
-    .pin-dots { display: flex; justify-content: center; gap: 16px; margin: 18px 0 26px; width: 100%; }
+    /* ===== PIN PAD (4-8 digits) ===== */
+    .pin-dots { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 18px 0 24px; width: 100%; min-height: 22px; flex-wrap: wrap; }
     .pin-dots.shake { animation: shake 0.35s ease; }
     @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
-    .pin-dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--border-strong); transition: all 0.15s ease; }
+    .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border-strong); transition: all 0.15s ease; }
     .pin-dot.filled { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 0 5px var(--primary-soft); transform: scale(1.1); }
     .pin-dot.error { background: var(--rose); border-color: var(--rose); box-shadow: 0 0 0 5px var(--rose-soft); }
 
@@ -305,6 +272,7 @@
     .pin-key:active { transform: scale(0.94); background: var(--primary-soft); }
     .pin-key.muted { font-size: 15px; font-weight: 600; color: var(--text-muted); border-color: transparent; background: transparent; }
     .pin-key.muted:hover { background: var(--bg-subtle); color: var(--text); border-color: transparent; }
+    .pin-submit-wrap { width: 100%; max-width: 268px; margin: 16px auto 0; }
 
     /* ===== Student Portal ===== */
     .notice-banner {
@@ -350,7 +318,7 @@
     table.clean-table th.c, table.clean-table td.c { text-align: center; white-space: nowrap; }
     table.clean-table tfoot td { background: var(--bg-subtle); font-weight: 800; border-top: 1.5px solid var(--border); border-bottom: none; }
 
-    /* ===== Teacher App Shell + Sticky Header with Scroll Shadow ===== */
+    /* ===== Teacher App Shell + Sticky Header ===== */
     .app-shell { display: flex; min-height: 100dvh; background: var(--bg); }
     .sidebar { display: none; width: var(--sidebar-w); flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); padding: 20px 14px; flex-direction: column; position: sticky; top: 0; height: 100dvh; z-index: 30; }
     .sidebar-brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 18px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
@@ -363,24 +331,13 @@
     .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 35;
-      background: var(--surface-elevated);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border);
-      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      position: sticky; top: 0; z-index: 35;
+      background: var(--surface-elevated); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border); padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
       transition: box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
     }
-    .topbar.is-scrolled {
-      border-bottom-color: var(--border-strong);
-      box-shadow: var(--shadow-header);
-    }
+    .topbar.is-scrolled { border-bottom-color: var(--border-strong); box-shadow: var(--shadow-header); }
     .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .topbar-title { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -566,7 +523,7 @@
     </div>
   </section>
 
-  <!-- 2. TEACHER PIN LOGIN -->
+  <!-- 2. TEACHER PIN LOGIN (ALWAYS REQUIRED, SUPPORTS 4–8 DIGITS) -->
   <section id="pinScreen" class="entry-bg hidden">
     <div class="entry-shell single">
       <div class="entry-body">
@@ -581,12 +538,10 @@
             <svg class="ic ic-lg" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
           </div>
           <h1 style="margin:0;font-size:22px;font-weight:800;">เข้าสู่ระบบครูผู้สอน</h1>
-          <p style="margin:6px 0 0;font-size:13px;color:var(--text-muted);">กรอกรหัส PIN 4 หลักเพื่อเข้าสู่ระบบ</p>
+          <p style="margin:6px 0 0;font-size:13px;color:var(--text-muted);">กรอกรหัส PIN 4–8 หลัก แล้วกด “เข้าสู่ระบบ”</p>
         </div>
 
-        <div id="pinDots" class="pin-dots">
-          <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
-        </div>
+        <div id="pinDots" class="pin-dots"></div>
 
         <div class="pin-pad">
           <button class="pin-key" onclick="pinPress('1')">1</button>
@@ -604,12 +559,20 @@
             <svg class="ic ic-md" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><path d="m18 9-6 6M12 9l6 6"/></svg>
           </button>
         </div>
-        <div id="pinError" style="min-height:22px;text-align:center;font-size:13px;font-weight:600;color:var(--rose);margin-top:14px;"></div>
+
+        <div class="pin-submit-wrap">
+          <button id="pinSubmitBtn" class="btn btn-primary btn-block" onclick="verifyEnteredPin()" disabled>
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+            เข้าสู่ระบบ
+          </button>
+        </div>
+
+        <div id="pinError" style="min-height:22px;text-align:center;font-size:13px;font-weight:600;color:var(--rose);margin-top:12px;"></div>
       </div>
     </div>
   </section>
 
-  <!-- 3. STUDENT SELF-CHECK PORTAL (Sticky Header with Shadow) -->
+  <!-- 3. STUDENT SELF-CHECK PORTAL -->
   <section id="studentPortalScreen" class="entry-bg portal-page hidden">
     <header id="portalStickyBar" class="portal-sticky-bar">
       <div class="portal-sticky-inner">
@@ -986,6 +949,16 @@
   <script>
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbw69SJWr_tgCRWe9m6dnDW1JiSbF1PIB3hO8Ak_pFP1yf6K2icB-5gOWWyxU63csR1PLw/exec';
 
+    function safeStorageGet(key, fallback) {
+      try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch (_) { return fallback; }
+    }
+    function safeStorageSet(key, val) {
+      try { localStorage.setItem(key, val); } catch (_) {}
+    }
+    function safeStorageRemove(key) {
+      try { localStorage.removeItem(key); } catch (_) {}
+    }
+
     const ICONS = {
       sun: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
       moon: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
@@ -1000,9 +973,13 @@
       boxCheck: '<svg class="ic ic-sm" style="color:var(--primary);" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" stroke="none"/><path d="m8 12 3 3 5-6" stroke="#fff" stroke-width="2.2" fill="none"/></svg>'
     };
 
+    // Security Fix: Never persist Teacher PIN in localStorage! Clear any legacy saved PIN immediately.
+    safeStorageRemove('tps_pin');
+
     const STATE = {
-      pin: localStorage.getItem('tps_pin') || '',
+      pin: '',          // Kept strictly in memory for the current unlocked session only
       pinInput: '',
+      pinVerifying: false,
       tab: 'overview',
       classSub: 'list',
       statusFilter: 'all',
@@ -1010,8 +987,9 @@
       currentClass: null,
       classData: null,
       activeColIndex: null,
+      activeStudentId: null,
       logs: [],
-      offlineQueue: JSON.parse(localStorage.getItem('tps_offline_queue') || '[]'),
+      offlineQueue: JSON.parse(safeStorageGet('tps_offline_queue', '[]') || '[]'),
       qrSelectedIds: new Set(),
       atRiskCache: [],
       profileStudent: null,
@@ -1021,7 +999,7 @@
       lastScanText: '',
       lastScanAt: 0,
       isRefreshing: false,
-      prefs: Object.assign({ dark: false, autoSave: true, preventOverwrite: true, beep: true, vibrate: true }, JSON.parse(localStorage.getItem('tps_prefs') || '{}'))
+      prefs: Object.assign({ dark: false, autoSave: true, preventOverwrite: true, beep: true, vibrate: true }, JSON.parse(safeStorageGet('tps_prefs', '{}') || '{}'))
     };
 
     const PAGE_TITLES = { overview: 'ภาพรวม & เลือกห้องเรียน', scan: 'สแกนตรวจงาน', classroom: 'รายชื่อ & คะแนน', settings: 'ตั้งค่าระบบ' };
@@ -1031,6 +1009,7 @@
       updateCameraBtnUI(false);
       updateOfflineUI();
       updateNetBadge();
+      renderPinDots();
       initStickyHeaderShadow();
       initPullToRefresh();
       const studentUrl = `${window.location.href.split('?')[0]}?mode=student`;
@@ -1044,6 +1023,7 @@
         if (/^\d$/.test(e.key)) pinPress(e.key);
         else if (e.key === 'Backspace') pinBackspace();
         else if (e.key === 'Escape') pinClear();
+        else if (e.key === 'Enter' && STATE.pinInput.length >= 4) verifyEnteredPin();
       });
 
       const params = new URLSearchParams(window.location.search);
@@ -1064,7 +1044,6 @@
       update();
     }
 
-    // ===== Re-trigger Stagger Animation Helper =====
     function replayStagger(containerEl) {
       if (!containerEl) return;
       containerEl.querySelectorAll('.stagger-item').forEach((el, idx) => {
@@ -1074,10 +1053,7 @@
         el.style.animation = '';
       });
     }
-
-    function idxStyle(i) {
-      return `--i:${Math.min(i, 14)};`;
-    }
+    function idxStyle(i) { return `--i:${Math.min(i, 14)};`; }
 
     // ===== Pull-to-Refresh + Smart Global Refresh =====
     function setRefreshSpinning(active) {
@@ -1089,8 +1065,7 @@
 
     async function refreshActiveViewData(showFeedback = true) {
       if (STATE.isRefreshing) return;
-      STATE.isRefreshing = true;
-      setRefreshSpinning(true);
+      STATE.isRefreshing = true; setRefreshSpinning(true);
       try {
         const studentVisible = !document.getElementById('studentPortalScreen').classList.contains('hidden');
         const teacherVisible = !document.getElementById('teacherApp').classList.contains('hidden');
@@ -1119,8 +1094,7 @@
       } catch (err) {
         if (showFeedback) showToast(err.message || 'รีเฟรชไม่สำเร็จ', 'error');
       } finally {
-        STATE.isRefreshing = false;
-        setRefreshSpinning(false);
+        STATE.isRefreshing = false; setRefreshSpinning(false);
       }
     }
 
@@ -1128,17 +1102,13 @@
       const indicator = document.getElementById('ptrIndicator');
       const icon = document.getElementById('ptrIcon');
       const text = document.getElementById('ptrText');
-      const TRIGGER_PX = 72;
-      const MAX_PX = 110;
-      let startY = 0;
-      let pulling = false;
-      let pullDist = 0;
+      const TRIGGER_PX = 72; const MAX_PX = 110;
+      let startY = 0; let pulling = false; let pullDist = 0;
 
       function canPull(target) {
         if (STATE.isRefreshing || window.scrollY > 2) return false;
-        const onRole = !document.getElementById('roleSelectScreen').classList.contains('hidden');
-        const onPin = !document.getElementById('pinScreen').classList.contains('hidden');
-        if (onRole || onPin) return false;
+        if (!document.getElementById('roleSelectScreen').classList.contains('hidden')) return false;
+        if (!document.getElementById('pinScreen').classList.contains('hidden')) return false;
         if (document.querySelector('.modal-backdrop:not(.hidden)')) return false;
         if (target && target.closest('input, select, textarea, .matrix-wrap, #qr-reader')) return false;
         return true;
@@ -1190,16 +1160,42 @@
     function updateThemeIcons() { const isDark = document.documentElement.classList.contains('dark'); document.querySelectorAll('.theme-toggle-btn').forEach(btn => { btn.innerHTML = isDark ? ICONS.sun : ICONS.moon; }); }
     function updateNetBadge() { const b = document.getElementById('netStatusBadge'); if (!b) return; b.className = `badge ${navigator.onLine ? 'badge-success' : 'badge-warning'} desktop-only`; b.innerHTML = navigator.onLine ? '<span class="dot dot-green"></span> ออนไลน์' : '<span class="dot dot-amber"></span> ออฟไลน์'; }
     function hideAllScreens() { stopCameraSafe(); ['roleSelectScreen', 'pinScreen', 'studentPortalScreen', 'teacherApp'].forEach(id => document.getElementById(id).classList.add('hidden')); }
-    function showRoleSelectScreen() { hideAllScreens(); const el = document.getElementById('roleSelectScreen'); el.classList.remove('hidden'); replayStagger(el); STATE.pinInput = ''; renderPinDots(); document.getElementById('pinError').textContent = ''; window.scrollTo(0, 0); }
-    function openTeacherLogin() { hideAllScreens(); if (STATE.pin) { verifySavedPinAndEnter(); return; } STATE.pinInput = ''; renderPinDots(); document.getElementById('pinError').textContent = ''; document.getElementById('pinScreen').classList.remove('hidden'); window.scrollTo(0, 0); }
-    async function verifySavedPinAndEnter() {
-      document.getElementById('pinScreen').classList.remove('hidden'); document.getElementById('pinError').textContent = 'กำลังตรวจสอบรหัสผ่าน...';
-      try { const res = await apiGet('verifyPin', { pin: STATE.pin }); if (res && res.valid) enterTeacherApp(); else { STATE.pin = ''; localStorage.removeItem('tps_pin'); STATE.pinInput = ''; renderPinDots(); document.getElementById('pinError').textContent = 'รหัส PIN ถูกเปลี่ยนแล้ว กรุณากรอกรหัสใหม่'; } }
-      catch (_) { STATE.pinInput = ''; renderPinDots(); document.getElementById('pinError').textContent = ''; }
+
+    function showRoleSelectScreen() {
+      hideAllScreens();
+      STATE.pin = '';          // Always lock teacher session when returning to Role Select
+      STATE.pinInput = '';
+      safeStorageRemove('tps_pin');
+      const el = document.getElementById('roleSelectScreen');
+      el.classList.remove('hidden');
+      replayStagger(el);
+      renderPinDots();
+      document.getElementById('pinError').textContent = '';
+      window.scrollTo(0, 0);
     }
+
+    // ALWAYS prompt for PIN when clicking "สำหรับครูผู้สอน"
+    function openTeacherLogin() {
+      hideAllScreens();
+      STATE.pin = '';
+      STATE.pinInput = '';
+      safeStorageRemove('tps_pin');
+      renderPinDots();
+      document.getElementById('pinError').textContent = '';
+      document.getElementById('pinScreen').classList.remove('hidden');
+      window.scrollTo(0, 0);
+    }
+
     function openStudentPortal() { hideAllScreens(); const el = document.getElementById('studentPortalScreen'); el.classList.remove('hidden'); replayStagger(el); loadPublicClassNames(); loadPortalConfigForStudent(); window.scrollTo(0, 0); }
     function enterTeacherApp() { hideAllScreens(); document.getElementById('teacherApp').classList.remove('hidden'); switchTab('overview'); loadPortalConfigForTeacher(); if (STATE.offlineQueue.length > 0 && navigator.onLine) flushOfflineQueue(); }
-    function lockApp(returnToRoleSelect = true) { stopCameraSafe(); STATE.pin = ''; STATE.pinInput = ''; localStorage.removeItem('tps_pin'); if (returnToRoleSelect) showRoleSelectScreen(); else { hideAllScreens(); renderPinDots(); document.getElementById('pinError').textContent = ''; document.getElementById('pinScreen').classList.remove('hidden'); } }
+    function lockApp(returnToRoleSelect = true) {
+      stopCameraSafe();
+      STATE.pin = '';
+      STATE.pinInput = '';
+      safeStorageRemove('tps_pin');
+      if (returnToRoleSelect) showRoleSelectScreen();
+      else { hideAllScreens(); renderPinDots(); document.getElementById('pinError').textContent = ''; document.getElementById('pinScreen').classList.remove('hidden'); }
+    }
     function isNetworkError(err) { return !navigator.onLine || (err && err.name === 'TypeError'); }
 
     async function apiGet(action, params = {}) {
@@ -1228,20 +1224,82 @@
       catch (err) { showToast(err.message, 'error'); } finally { btn.disabled = false; }
     }
 
-    function renderPinDots(isError = false) { const wrap = document.getElementById('pinDots'); wrap.classList.toggle('shake', isError); wrap.querySelectorAll('.pin-dot').forEach((d, idx) => { d.classList.toggle('filled', idx < STATE.pinInput.length); d.classList.toggle('error', isError); }); }
-    function pinPress(d) { if (STATE.pinInput.length >= 4) return; STATE.pinInput += d; document.getElementById('pinError').textContent = ''; renderPinDots(); if (STATE.pinInput.length === 4) verifyEnteredPin(); }
-    function pinBackspace() { STATE.pinInput = STATE.pinInput.slice(0, -1); renderPinDots(); }
-    function pinClear() { STATE.pinInput = ''; document.getElementById('pinError').textContent = ''; renderPinDots(); }
-    async function verifyEnteredPin() {
-      const attempt = STATE.pinInput; document.getElementById('pinError').textContent = 'กำลังตรวจสอบ...';
-      try { const res = await apiGet('verifyPin', { pin: attempt }); if (res && res.valid) { STATE.pin = attempt; localStorage.setItem('tps_pin', attempt); showToast('เข้าสู่ระบบสำเร็จ', 'success'); enterTeacherApp(); } else { renderPinDots(true); document.getElementById('pinError').textContent = 'รหัส PIN ไม่ถูกต้อง'; setTimeout(() => { STATE.pinInput = ''; renderPinDots(false); }, 480); } }
-      catch (err) { document.getElementById('pinError').textContent = err.message || 'เชื่อมต่อไม่สำเร็จ'; STATE.pinInput = ''; renderPinDots(false); }
+    // ===== PIN Pad (Supports 4–8 digits cleanly) =====
+    function renderPinDots(isError = false) {
+      const wrap = document.getElementById('pinDots');
+      const totalDots = Math.max(4, STATE.pinInput.length);
+      wrap.classList.toggle('shake', isError);
+      wrap.innerHTML = Array.from({ length: totalDots }, (_, i) => {
+        const cls = ['pin-dot'];
+        if (i < STATE.pinInput.length) cls.push('filled');
+        if (isError) cls.push('error');
+        return `<div class="${cls.join(' ')}"></div>`;
+      }).join('');
+      const submitBtn = document.getElementById('pinSubmitBtn');
+      if (submitBtn) submitBtn.disabled = STATE.pinVerifying || STATE.pinInput.length < 4;
     }
+
+    function pinPress(d) {
+      if (STATE.pinVerifying || STATE.pinInput.length >= 8) return;
+      STATE.pinInput += d;
+      document.getElementById('pinError').textContent = '';
+      renderPinDots();
+    }
+    function pinBackspace() {
+      if (STATE.pinVerifying) return;
+      STATE.pinInput = STATE.pinInput.slice(0, -1);
+      document.getElementById('pinError').textContent = '';
+      renderPinDots();
+    }
+    function pinClear() {
+      if (STATE.pinVerifying) return;
+      STATE.pinInput = '';
+      document.getElementById('pinError').textContent = '';
+      renderPinDots();
+    }
+
+    async function verifyEnteredPin() {
+      if (STATE.pinVerifying || STATE.pinInput.length < 4) return;
+      STATE.pinVerifying = true;
+      const attempt = STATE.pinInput;
+      const submitBtn = document.getElementById('pinSubmitBtn');
+      submitBtn.disabled = true;
+      document.getElementById('pinError').textContent = 'กำลังตรวจสอบ...';
+      try {
+        const res = await apiGet('verifyPin', { pin: attempt });
+        if (res && res.valid) {
+          STATE.pin = attempt; // Memory only — NEVER written to localStorage
+          showToast('เข้าสู่ระบบสำเร็จ', 'success');
+          enterTeacherApp();
+        } else {
+          renderPinDots(true);
+          document.getElementById('pinError').textContent = 'รหัส PIN ไม่ถูกต้อง';
+          setTimeout(() => {
+            STATE.pinInput = '';
+            STATE.pinVerifying = false;
+            renderPinDots(false);
+          }, 480);
+          return;
+        }
+      } catch (err) {
+        document.getElementById('pinError').textContent = err.message || 'เชื่อมต่อไม่สำเร็จ';
+        STATE.pinInput = '';
+      } finally {
+        STATE.pinVerifying = false;
+        renderPinDots(false);
+      }
+    }
+
     async function submitChangePin() {
       const oldPin = document.getElementById('oldPinInput').value.trim(); const newPin = document.getElementById('newPinInput').value.trim();
       if (!oldPin || !/^\d{4,8}$/.test(newPin)) return showToast('กรุณากรอก PIN เดิม และ PIN ใหม่ 4–8 หลัก', 'error');
-      try { await apiPost('changePin', { oldPin, newPin }); STATE.pin = newPin; localStorage.setItem('tps_pin', newPin); document.getElementById('oldPinInput').value = ''; document.getElementById('newPinInput').value = ''; showToast('เปลี่ยนรหัส PIN เรียบร้อยแล้ว', 'success'); }
-      catch (err) { showToast(err.message, 'error'); }
+      try {
+        await apiPost('changePin', { oldPin, newPin });
+        STATE.pin = newPin;
+        document.getElementById('oldPinInput').value = '';
+        document.getElementById('newPinInput').value = '';
+        showToast('เปลี่ยนรหัส PIN เรียบร้อยแล้ว', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function loadPublicClassNames() { const sel = document.getElementById('stuRoomSelect'); if (sel.options.length > 1) return; try { const list = await apiGet('getPublicClassNames'); if (Array.isArray(list)) list.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = `ห้อง ${n}`; sel.appendChild(o); }); } catch (_) {} }
@@ -1279,8 +1337,8 @@
     }
 
     function applyPrefsToUI() { document.documentElement.classList.toggle('dark', !!STATE.prefs.dark); document.getElementById('optDark').checked = !!STATE.prefs.dark; document.getElementById('optAutoSave').checked = !!STATE.prefs.autoSave; document.getElementById('optPreventOverwrite').checked = !!STATE.prefs.preventOverwrite; document.getElementById('optBeep').checked = !!STATE.prefs.beep; document.getElementById('optVibrate').checked = !!STATE.prefs.vibrate; updateThemeIcons(); }
-    function toggleDarkMode(forceVal) { STATE.prefs.dark = typeof forceVal === 'boolean' ? forceVal : !STATE.prefs.dark; localStorage.setItem('tps_prefs', JSON.stringify(STATE.prefs)); applyPrefsToUI(); }
-    function savePrefs() { STATE.prefs.autoSave = document.getElementById('optAutoSave').checked; STATE.prefs.preventOverwrite = document.getElementById('optPreventOverwrite').checked; STATE.prefs.beep = document.getElementById('optBeep').checked; STATE.prefs.vibrate = document.getElementById('optVibrate').checked; localStorage.setItem('tps_prefs', JSON.stringify(STATE.prefs)); }
+    function toggleDarkMode(forceVal) { STATE.prefs.dark = typeof forceVal === 'boolean' ? forceVal : !STATE.prefs.dark; safeStorageSet('tps_prefs', JSON.stringify(STATE.prefs)); applyPrefsToUI(); }
+    function savePrefs() { STATE.prefs.autoSave = document.getElementById('optAutoSave').checked; STATE.prefs.preventOverwrite = document.getElementById('optPreventOverwrite').checked; STATE.prefs.beep = document.getElementById('optBeep').checked; STATE.prefs.vibrate = document.getElementById('optVibrate').checked; safeStorageSet('tps_prefs', JSON.stringify(STATE.prefs)); }
     function copyStudentShareUrl() { navigator.clipboard.writeText(document.getElementById('studentShareUrl').value).then(() => showToast('คัดลอกลิงก์สำหรับนักเรียนแล้ว', 'success')); }
     function openProjectorQrModal() { const box = document.getElementById('projectorQrBox'); box.innerHTML = ''; if (window.QRCode) new QRCode(box, { text: document.getElementById('studentShareUrl').value, width: 210, height: 210 }); document.getElementById('modalProjectorQr').classList.remove('hidden'); }
 
@@ -1324,10 +1382,11 @@
     }
 
     async function selectClass(sheetName) {
-      STATE.currentClass = sheetName; STATE.lastScanText = ''; STATE.lastScanAt = 0; STATE.qrSelectedIds.clear();
+      STATE.currentClass = sheetName; STATE.lastScanText = ''; STATE.lastScanAt = 0; STATE.qrSelectedIds.clear(); STATE.activeStudentId = null;
       document.getElementById('topbarRoomBadge').textContent = `ห้อง ${sheetName}`; document.getElementById('topbarRoomBadge').classList.remove('hidden');
       document.getElementById('sidebarRoomPill').textContent = `ห้องเรียนปัจจุบัน: ${sheetName}`; document.getElementById('kpiActiveRoom').textContent = sheetName;
-      document.getElementById('wrongClassBanner').classList.add('hidden'); showToast(`กำลังโหลดห้อง ${sheetName}...`);
+      document.getElementById('wrongClassBanner').classList.add('hidden'); document.getElementById('currentStudentCard').classList.add('hidden');
+      showToast(`กำลังโหลดห้อง ${sheetName}...`);
       try { STATE.classData = await apiGet('getClassData', { pin: STATE.pin, sheetName }); populateAssignmentSelect(); switchTab('scan'); showToast(`พร้อมตรวจงานห้อง ${sheetName}`, 'success'); }
       catch (err) { showToast(err.message, 'error'); }
     }
@@ -1340,7 +1399,7 @@
       STATE.activeColIndex = Number(sel.value) || null; updateAssignmentModeBadge();
     }
     function getActiveAssignment() { return (STATE.classData && STATE.activeColIndex) ? STATE.classData.assignments.find(a => a.colIndex === STATE.activeColIndex) || null : null; }
-    function onAssignmentChange() { STATE.activeColIndex = Number(document.getElementById('assignmentSelect').value) || null; STATE.lastScanText = ''; STATE.lastScanAt = 0; updateAssignmentModeBadge(); document.getElementById('currentStudentCard').classList.add('hidden'); if (STATE.tab === 'classroom') renderClassroomSub(); }
+    function onAssignmentChange() { STATE.activeColIndex = Number(document.getElementById('assignmentSelect').value) || null; STATE.lastScanText = ''; STATE.lastScanAt = 0; STATE.activeStudentId = null; updateAssignmentModeBadge(); document.getElementById('currentStudentCard').classList.add('hidden'); if (STATE.tab === 'classroom') renderClassroomSub(); }
     function updateAssignmentModeBadge() { const a = getActiveAssignment(); document.getElementById('assignmentModeBadge').textContent = !a ? 'ยังไม่มีช่องงาน' : (a.isCheckbox ? 'Checkbox • ติ๊กส่ง' : (a.maxScore !== null ? `เต็ม ${a.maxScore} คะแนน` : 'บันทึกคะแนน')); }
 
     async function toggleCamera() {
@@ -1373,6 +1432,7 @@
 
     function showStudentForScoring(s, fromScan = false) {
       const a = getActiveAssignment(); if (!a) return showToast('กรุณาเลือกช่องงานก่อน', 'warning');
+      STATE.activeStudentId = s.studentId;
       const card = document.getElementById('currentStudentCard');
       card.classList.remove('hidden'); card.classList.add('stagger-item'); card.style.setProperty('--i', '0');
       document.getElementById('curStuName').textContent = `${s.no}. ${s.fullName}`; document.getElementById('curStuMeta').textContent = `รหัส ${s.studentId}${s.nickname ? ` • ${s.nickname}` : ''}`;
@@ -1391,7 +1451,7 @@
       if (STATE.logs.length > 20) STATE.logs.pop(); renderLogs(); if (STATE.tab === 'classroom') renderClassroomSub(); showStudentForScoring(s, false);
       const payload = { pin: STATE.pin, sheetName: STATE.currentClass, studentId: s.studentId, colIndex: a.colIndex, score: val };
       try { await apiPost('saveScore', payload); showToast(`บันทึก ${s.fullName} เรียบร้อย`, 'success'); }
-      catch (err) { if (isNetworkError(err)) { STATE.offlineQueue.push(payload); localStorage.setItem('tps_offline_queue', JSON.stringify(STATE.offlineQueue)); updateOfflineUI(); showToast('ไม่มีเน็ต — เก็บลงคิวออฟไลน์แล้ว', 'warning'); } else showToast(err.message, 'error'); }
+      catch (err) { if (isNetworkError(err)) { STATE.offlineQueue.push(payload); safeStorageSet('tps_offline_queue', JSON.stringify(STATE.offlineQueue)); updateOfflineUI(); showToast('ไม่มีเน็ต — เก็บลงคิวออฟไลน์แล้ว', 'warning'); } else showToast(err.message, 'error'); }
     }
     function renderLogs() {
       const w = document.getElementById('recentLogs'); document.getElementById('scanCountBadge').textContent = `${STATE.logs.length} รายการ`;
@@ -1399,20 +1459,46 @@
     }
     async function undoLog(i) {
       const l = STATE.logs[i]; if (!l) return;
-      try { await apiPost('undoScore', { pin: STATE.pin, sheetName: l.sheetName, studentId: l.studentId, colIndex: l.colIndex, previousScore: l.previousScore }); if (STATE.currentClass === l.sheetName && STATE.classData) { const st = STATE.classData.students.find(x => x.studentId === l.studentId); if (st) st.scores[l.colIndex] = l.previousScore; } STATE.logs.splice(i, 1); renderLogs(); if (STATE.tab === 'classroom') renderClassroomSub(); showToast('ย้อนกลับคะแนนแล้ว', 'success'); }
-      catch (err) { showToast(err.message, 'error'); }
+      try {
+        await apiPost('undoScore', { pin: STATE.pin, sheetName: l.sheetName, studentId: l.studentId, colIndex: l.colIndex, previousScore: l.previousScore });
+        if (STATE.currentClass === l.sheetName && STATE.classData) {
+          const st = STATE.classData.students.find(x => x.studentId === l.studentId);
+          if (st) {
+            st.scores[l.colIndex] = l.previousScore;
+            if (STATE.activeStudentId === st.studentId && STATE.activeColIndex === l.colIndex) {
+              showStudentForScoring(st, false);
+            }
+          }
+        }
+        STATE.logs.splice(i, 1); renderLogs(); if (STATE.tab === 'classroom') renderClassroomSub(); showToast('ย้อนกลับคะแนนแล้ว', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
     }
     function updateOfflineUI() { const n = STATE.offlineQueue.length; document.getElementById('kpiOffline').textContent = n; const b = document.getElementById('offlineBanner'); if (n > 0) { document.getElementById('offlineBannerText').textContent = `มีรายการรอซิงก์ ${n} รายการ`; b.classList.remove('hidden'); } else b.classList.add('hidden'); }
     async function flushOfflineQueue() {
-      if (!STATE.offlineQueue.length) return; const rem = [];
-      for (const item of STATE.offlineQueue) { try { await apiPost('saveScore', Object.assign({}, item, { pin: STATE.pin })); } catch (err) { if (isNetworkError(err)) rem.push(item); } }
-      STATE.offlineQueue = rem; localStorage.setItem('tps_offline_queue', JSON.stringify(rem)); updateOfflineUI();
-      if (!rem.length) { showToast('ซิงก์คิวออฟไลน์สำเร็จครบแล้ว', 'success'); if (STATE.currentClass) refreshCurrentClass(); }
+      if (!STATE.offlineQueue.length) return;
+      const rem = []; let failedCount = 0; let syncedCount = 0;
+      for (const item of STATE.offlineQueue) {
+        try { await apiPost('saveScore', Object.assign({}, item, { pin: STATE.pin })); syncedCount++; }
+        catch (err) { if (isNetworkError(err)) rem.push(item); else failedCount++; }
+      }
+      STATE.offlineQueue = rem; safeStorageSet('tps_offline_queue', JSON.stringify(rem)); updateOfflineUI();
+      if (failedCount > 0) showToast(`ซิงก์ได้ ${syncedCount} รายการ, มี ${failedCount} รายการถูกเซิร์ฟเวอร์ปฏิเสธ`, 'warning');
+      else if (!rem.length) { showToast(`ซิงก์คิวออฟไลน์สำเร็จครบ ${syncedCount} รายการ`, 'success'); if (STATE.currentClass) refreshCurrentClass(); }
     }
 
     function switchClassSub(sub) { STATE.classSub = sub; ['list', 'exams', 'matrix', 'qr'].forEach(k => { document.getElementById(`subBtn${k.charAt(0).toUpperCase() + k.slice(1)}`).classList.toggle('active', k === sub); document.getElementById(`subView${k.charAt(0).toUpperCase() + k.slice(1)}`).classList.toggle('hidden', k !== sub); }); renderClassroomSub(); }
     function setStatusFilter(f) { STATE.statusFilter = f; document.getElementById('fltAll').classList.toggle('active', f === 'all'); document.getElementById('fltMiss').classList.toggle('active', f === 'missing'); document.getElementById('fltDone').classList.toggle('active', f === 'done'); renderClassroomSub(); }
     function getFilteredStudents() { if (!STATE.classData) return []; const q = document.getElementById('clsSearchInput').value.trim().toLowerCase(); return STATE.classData.students.filter(s => !q || s.fullName.toLowerCase().includes(q) || s.no.includes(q) || s.studentId.includes(q) || (s.nickname || '').toLowerCase().includes(q)); }
+
+    function getStatusFilteredStudents() {
+      const a = getActiveAssignment();
+      if (!a) return [];
+      return getFilteredStudents().filter(s => {
+        const v = s.scores[a.colIndex];
+        const done = v !== '' && v !== null && v !== undefined && v !== false;
+        return STATE.statusFilter === 'missing' ? !done : (STATE.statusFilter === 'done' ? done : true);
+      });
+    }
 
     function renderClassroomSub() {
       if (!STATE.classData) return; const a = getActiveAssignment(); const total = STATE.classData.students.length;
@@ -1425,15 +1511,16 @@
     function renderStatusList() {
       const a = getActiveAssignment(); const w = document.getElementById('studentListContainer');
       if (!a) { w.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">ยังไม่มีช่องงาน</div>'; return; }
-      const list = getFilteredStudents().filter(s => { const v = s.scores[a.colIndex]; const done = v !== '' && v !== null && v !== undefined && v !== false; return STATE.statusFilter === 'missing' ? !done : (STATE.statusFilter === 'done' ? done : true); });
+      const list = getStatusFilteredStudents();
       w.innerHTML = list.length ? list.map((s, idx) => { const v = s.scores[a.colIndex]; const done = v !== '' && v !== null && v !== undefined && v !== false; return `<div class="student-row stagger-item" style="${idxStyle(idx)}" onclick="openStudentProfile('${escapeJs(s.studentId)}')"><div><div style="font-weight:700;font-size:14px;">${escapeHtml(s.no)}. ${escapeHtml(s.fullName)}</div><div style="font-size:12px;color:var(--text-muted);">รหัส ${escapeHtml(s.studentId)}${s.nickname ? ` • ${escapeHtml(s.nickname)}` : ''}</div></div><span class="badge ${done ? 'badge-success' : 'badge-danger'}">${done ? (a.isCheckbox ? `${ICONS.check} ส่งแล้ว` : escapeHtml(v)) : 'ค้างส่ง'}</span></div>`; }).join('') : '<div style="color:var(--text-muted);font-size:13px;padding:14px 0;text-align:center;">ไม่พบรายการที่ตรงเงื่อนไข</div>';
     }
 
     async function bulkCheckFiltered(markDone) {
       const a = getActiveAssignment(); if (!a || !STATE.classData) return;
-      const targets = getFilteredStudents(); if (!targets.length) return showToast('ไม่พบรายชื่อนักเรียนตามตัวกรองนี้', 'warning');
+      const targets = getStatusFilteredStudents(); // Bug fix: Respects ทั้งหมด/ค้างส่ง/ส่งแล้ว + search filter!
+      if (!targets.length) return showToast('ไม่พบรายชื่อนักเรียนตามตัวกรองนี้', 'warning');
       const val = markDone ? (a.isCheckbox ? true : (a.maxScore !== null ? a.maxScore : 1)) : '';
-      if (!confirm(markDone ? `ต้องการติ๊กส่งครบ (${a.isCheckbox ? 'ส่งแล้ว' : val}) ให้กับนักเรียน ${targets.length} คน ในงาน "${a.title}" ใช่ไหมครับ?` : `ต้องการล้างสถานะ/คะแนนของนักเรียน ${targets.length} คน ในงาน "${a.title}" ใช่ไหมครับ?`)) return;
+      if (!confirm(markDone ? `ต้องการติ๊กส่งครบ (${a.isCheckbox ? 'ส่งแล้ว' : val}) ให้กับนักเรียน ${targets.length} คน ตามตัวกรองปัจจุบัน ในงาน "${a.title}" ใช่ไหมครับ?` : `ต้องการล้างสถานะ/คะแนนของนักเรียน ${targets.length} คน ตามตัวกรองปัจจุบัน ในงาน "${a.title}" ใช่ไหมครับ?`)) return;
       try { const res = await apiPost('bulkSetAssignmentStatus', { pin: STATE.pin, sheetName: STATE.currentClass, colIndex: a.colIndex, score: val, studentIds: targets.map(s => s.studentId) }); targets.forEach(s => { s.scores[a.colIndex] = val; }); renderClassroomSub(); showToast(`อัปเดตสำเร็จ ${res.updatedCount} คน`, 'success'); }
       catch (err) { showToast(err.message, 'error'); }
     }
