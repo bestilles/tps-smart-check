@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="TPS Check" />
@@ -90,7 +91,7 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100dvh;
-      overflow-x: hidden;
+      overflow-x: clip;
       overscroll-behavior-y: contain;
       -webkit-font-smoothing: antialiased;
     }
@@ -302,7 +303,8 @@
     .kpi-value { font-size: 24px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
     .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
-    .exam-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+    .exam-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 16px; }
+    @media (min-width: 520px) { .exam-grid { grid-template-columns: repeat(2, 1fr); } }
     .exam-card { background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-md); padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .exam-icon-wrap { width: 34px; height: 34px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; flex-shrink: 0; }
     .exam-card .score { font-size: 26px; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
@@ -421,6 +423,7 @@
     .qr-card.selected { border-color: var(--primary); background: var(--primary-soft); }
     .qr-card-top { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; }
     .qr-box { width: 112px; height: 112px; margin: 8px auto; background: #fff; padding: 6px; border-radius: 10px; display: grid; place-items: center; }
+    .qr-box canvas, .qr-box img { width: 100% !important; height: 100% !important; display: block; margin: 0 auto; object-fit: contain; }
 
     .settings-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
     @media (min-width: 900px) { .settings-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
@@ -445,12 +448,82 @@
     .toast.error { background: #dc2626; }
     .toast.warning { background: #d97706; }
 
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
+
     @media print {
-      body * { visibility: hidden; }
-      #printArea, #printArea * { visibility: visible; }
-      #printArea { position: fixed; inset: 0; background: #fff; color: #000; display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 8mm; padding: 10mm; align-content: start; }
-      .print-sticker { border: 1px dashed #666; border-radius: 8px; padding: 8px; text-align: center; page-break-inside: avoid; }
-      .print-sticker .qr-box { width: 96px; height: 96px; margin: 4px auto; }
+      html, body {
+        background: #fff !important;
+        color: #000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      body > *:not(#printArea) {
+        display: none !important;
+      }
+      #printArea {
+        display: grid !important;
+        position: static !important;
+        width: 100% !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4mm;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #fff !important;
+        color: #000 !important;
+        align-content: start;
+      }
+      .print-sticker {
+        border: 0.35mm dashed #64748b;
+        border-radius: 2mm;
+        padding: 2.5mm 2mm;
+        text-align: center;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        background: #fff !important;
+        overflow: hidden;
+      }
+      .print-sticker .print-title {
+        font-size: 9px;
+        font-weight: 700;
+        line-height: 1.25;
+        color: #000;
+        margin-bottom: 1.5mm;
+      }
+      .print-sticker .qr-box {
+        width: 22mm !important;
+        height: 22mm !important;
+        padding: 0 !important;
+        margin: 0 auto 1.5mm !important;
+        border-radius: 0 !important;
+        background: #fff !important;
+      }
+      .print-sticker .qr-box canvas,
+      .print-sticker .qr-box img {
+        width: 22mm !important;
+        height: 22mm !important;
+        display: block !important;
+      }
+      .print-sticker .print-name {
+        font-size: 8.5px;
+        font-weight: 600;
+        line-height: 1.2;
+        color: #000;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .print-sticker .print-id {
+        font-size: 8px;
+        line-height: 1.2;
+        color: #475569;
+        margin-top: 0.5mm;
+      }
     }
   </style>
 </head>
@@ -944,6 +1017,7 @@
     </div>
   </div>
 
+  <div id="qr-file-reader" class="hidden"></div>
   <div id="printArea" class="hidden"></div>
 
   <script>
@@ -1012,7 +1086,7 @@
       renderPinDots();
       initStickyHeaderShadow();
       initPullToRefresh();
-      const studentUrl = `${window.location.href.split('?')[0]}?mode=student`;
+      const studentUrl = `${window.location.origin}${window.location.pathname}?mode=student`;
       document.getElementById('studentShareUrl').value = studentUrl;
       document.getElementById('projectorUrlText').textContent = studentUrl;
 
@@ -1198,18 +1272,29 @@
     }
     function isNetworkError(err) { return !navigator.onLine || (err && err.name === 'TypeError'); }
 
+    async function parseApiResponse(res, action) {
+      if (!res.ok) throw new Error(`เซิร์ฟเวอร์ตอบกลับผิดพลาด (HTTP ${res.status})`);
+      const raw = await res.text();
+      let json;
+      try { json = JSON.parse(raw); }
+      catch (_) { throw new Error('เซิร์ฟเวอร์ส่งข้อมูลไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง'); }
+      if (!json.ok) {
+        if (String(json.error || '').includes('PIN ไม่ถูกต้อง') && STATE.pin && action !== 'verifyPin' && action !== 'changePin') {
+          showToast('รหัส PIN ถูกเปลี่ยนจากเครื่องอื่น กรุณาเข้าสู่ระบบใหม่', 'warning');
+          lockApp(false);
+        }
+        throw new Error(json.error || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์');
+      }
+      return json.data;
+    }
     async function apiGet(action, params = {}) {
       const qs = new URLSearchParams(Object.assign({ action }, params));
       const res = await fetch(`${DEFAULT_API_URL}?${qs.toString()}`, { method: 'GET' });
-      const json = await res.json();
-      if (!json.ok) { if (String(json.error || '').includes('PIN ไม่ถูกต้อง') && STATE.pin && action !== 'verifyPin') { showToast('รหัส PIN ถูกเปลี่ยนจากเครื่องอื่น กรุณาเข้าสู่ระบบใหม่', 'warning'); lockApp(false); } throw new Error(json.error || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์'); }
-      return json.data;
+      return parseApiResponse(res, action);
     }
     async function apiPost(action, body = {}) {
       const res = await fetch(DEFAULT_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action }, body)) });
-      const json = await res.json();
-      if (!json.ok) { if (String(json.error || '').includes('PIN ไม่ถูกต้อง') && STATE.pin && action !== 'verifyPin' && action !== 'changePin') { showToast('รหัส PIN ถูกเปลี่ยนจากเครื่องอื่น กรุณาเข้าสู่ระบบใหม่', 'warning'); lockApp(false); } throw new Error(json.error || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์'); }
-      return json.data;
+      return parseApiResponse(res, action);
     }
 
     async function loadPortalConfigForStudent() {
@@ -1261,6 +1346,7 @@
     async function verifyEnteredPin() {
       if (STATE.pinVerifying || STATE.pinInput.length < 4) return;
       STATE.pinVerifying = true;
+      let delayedReset = false;
       const attempt = STATE.pinInput;
       const submitBtn = document.getElementById('pinSubmitBtn');
       submitBtn.disabled = true;
@@ -1272,6 +1358,7 @@
           showToast('เข้าสู่ระบบสำเร็จ', 'success');
           enterTeacherApp();
         } else {
+          delayedReset = true;
           renderPinDots(true);
           document.getElementById('pinError').textContent = 'รหัส PIN ไม่ถูกต้อง';
           setTimeout(() => {
@@ -1279,14 +1366,15 @@
             STATE.pinVerifying = false;
             renderPinDots(false);
           }, 480);
-          return;
         }
       } catch (err) {
         document.getElementById('pinError').textContent = err.message || 'เชื่อมต่อไม่สำเร็จ';
         STATE.pinInput = '';
       } finally {
-        STATE.pinVerifying = false;
-        renderPinDots(false);
+        if (!delayedReset) {
+          STATE.pinVerifying = false;
+          renderPinDots(false);
+        }
       }
     }
 
@@ -1339,7 +1427,33 @@
     function applyPrefsToUI() { document.documentElement.classList.toggle('dark', !!STATE.prefs.dark); document.getElementById('optDark').checked = !!STATE.prefs.dark; document.getElementById('optAutoSave').checked = !!STATE.prefs.autoSave; document.getElementById('optPreventOverwrite').checked = !!STATE.prefs.preventOverwrite; document.getElementById('optBeep').checked = !!STATE.prefs.beep; document.getElementById('optVibrate').checked = !!STATE.prefs.vibrate; updateThemeIcons(); }
     function toggleDarkMode(forceVal) { STATE.prefs.dark = typeof forceVal === 'boolean' ? forceVal : !STATE.prefs.dark; safeStorageSet('tps_prefs', JSON.stringify(STATE.prefs)); applyPrefsToUI(); }
     function savePrefs() { STATE.prefs.autoSave = document.getElementById('optAutoSave').checked; STATE.prefs.preventOverwrite = document.getElementById('optPreventOverwrite').checked; STATE.prefs.beep = document.getElementById('optBeep').checked; STATE.prefs.vibrate = document.getElementById('optVibrate').checked; safeStorageSet('tps_prefs', JSON.stringify(STATE.prefs)); }
-    function copyStudentShareUrl() { navigator.clipboard.writeText(document.getElementById('studentShareUrl').value).then(() => showToast('คัดลอกลิงก์สำหรับนักเรียนแล้ว', 'success')); }
+    function copyTextSafe(text, okMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(okMsg, 'success'))
+          .catch(() => fallbackCopyText(text, okMsg));
+      } else {
+        fallbackCopyText(text, okMsg);
+      }
+    }
+    function fallbackCopyText(text, okMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) showToast(okMsg, 'success');
+        else showToast('คัดลอกไม่สำเร็จ กรุณาคัดลอกด้วยตนเอง', 'warning');
+      } catch (_) {
+        showToast('คัดลอกไม่สำเร็จ กรุณาคัดลอกด้วยตนเอง', 'warning');
+      }
+    }
+    function copyStudentShareUrl() { copyTextSafe(document.getElementById('studentShareUrl').value, 'คัดลอกลิงก์สำหรับนักเรียนแล้ว'); }
     function openProjectorQrModal() { const box = document.getElementById('projectorQrBox'); box.innerHTML = ''; if (window.QRCode) new QRCode(box, { text: document.getElementById('studentShareUrl').value, width: 210, height: 210 }); document.getElementById('modalProjectorQr').classList.remove('hidden'); }
 
     function switchTab(tab) {
@@ -1378,7 +1492,7 @@
     }
     function copyAtRiskOne(idx) {
       const s = STATE.atRiskCache[idx]; if (!s) return;
-      navigator.clipboard.writeText(`แจ้งติดตามงานค้างส่ง ห้อง ${s.sheetName}\nเลขที่ ${s.no} ${s.fullName}\nค้างส่งทั้งหมด ${s.missingCount} งาน:\n` + s.missingTitles.map((t, i) => `${i + 1}. ${t}`).join('\n')).then(() => showToast('คัดลอกข้อความแจ้งผู้ปกครอง/นักเรียนแล้ว', 'success'));
+      copyTextSafe(`แจ้งติดตามงานค้างส่ง ห้อง ${s.sheetName}\nเลขที่ ${s.no} ${s.fullName}\nค้างส่งทั้งหมด ${s.missingCount} งาน:\n` + s.missingTitles.map((t, i) => `${i + 1}. ${t}`).join('\n'), 'คัดลอกข้อความแจ้งผู้ปกครอง/นักเรียนแล้ว');
     }
 
     async function selectClass(sheetName) {
@@ -1414,7 +1528,7 @@
     function checkTorchSupport() { try { const caps = STATE.scanner && STATE.scanner.getRunningTrackCapabilities && STATE.scanner.getRunningTrackCapabilities(); document.getElementById('btnTorch').classList.toggle('hidden', !(caps && caps.torch)); } catch (_) { document.getElementById('btnTorch').classList.add('hidden'); } }
     async function toggleTorch() { if (!STATE.scanner || !STATE.cameraActive) return; STATE.torchOn = !STATE.torchOn; try { await STATE.scanner.applyVideoConstraints({ advanced: [{ torch: STATE.torchOn }] }); document.getElementById('btnTorch').classList.toggle('btn-primary', STATE.torchOn); } catch (_) { STATE.torchOn = false; } }
     async function stopCameraSafe() { if (STATE.scanner) { try { if (STATE.cameraActive) await STATE.scanner.stop(); } catch (_) {} try { STATE.scanner.clear(); } catch (_) {} STATE.scanner = null; } STATE.cameraActive = false; STATE.torchOn = false; updateCameraBtnUI(false); const ph = document.getElementById('scannerPlaceholder'); if (ph) ph.classList.remove('hidden'); const t = document.getElementById('btnTorch'); if (t) t.classList.add('hidden'); }
-    async function handlePhotoScan(e) { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const tmp = new Html5Qrcode('qr-reader'); try { onQrScanned(await tmp.scanFile(f, true)); } catch (_) { showToast('ไม่พบ QR Code ในรูปภาพนี้', 'error'); } finally { try { tmp.clear(); } catch (_) {} } }
+    async function handlePhotoScan(e) { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; if (!window.Html5Qrcode) return showToast('ไม่พบไลบรารีสแกน QR', 'error'); const tmp = new Html5Qrcode('qr-file-reader'); try { onQrScanned(await tmp.scanFile(f, false)); } catch (_) { showToast('ไม่พบ QR Code ในรูปภาพนี้', 'error'); } finally { try { tmp.clear(); } catch (_) {} } }
     function handleManualScan() { const i = document.getElementById('manualInput'); const v = i.value.trim(); if (!v) return; i.value = ''; onQrScanned(v, true); }
 
     function onQrScanned(rawText, bypass = false) {
@@ -1437,7 +1551,10 @@
       card.classList.remove('hidden'); card.classList.add('stagger-item'); card.style.setProperty('--i', '0');
       document.getElementById('curStuName').textContent = `${s.no}. ${s.fullName}`; document.getElementById('curStuMeta').textContent = `รหัส ${s.studentId}${s.nickname ? ` • ${s.nickname}` : ''}`;
       const prev = s.scores[a.colIndex]; const already = prev !== '' && prev !== null && prev !== undefined && prev !== false;
-      if (fromScan && STATE.prefs.autoSave && !(STATE.prefs.preventOverwrite && already)) recordScore(s, a, a.isCheckbox ? true : (a.maxScore !== null ? a.maxScore : 1));
+      if (fromScan && STATE.prefs.autoSave) {
+        if (STATE.prefs.preventOverwrite && already) showToast('ช่องนี้มีคะแนนอยู่แล้ว (ป้องกันการบันทึกทับ)', 'warning');
+        else recordScore(s, a, a.isCheckbox ? true : (a.maxScore !== null ? a.maxScore : 1));
+      }
       const cur = s.scores[a.colIndex]; const done = cur !== '' && cur !== null && cur !== undefined && cur !== false;
       const b = document.getElementById('curStuStatusBadge'); b.className = `badge ${done ? 'badge-success' : 'badge-danger'}`; b.textContent = done ? (a.isCheckbox ? 'ส่งแล้ว' : `ได้ ${cur}`) : 'ยังไม่ส่ง';
       document.getElementById('curStuScoreArea').innerHTML = a.isCheckbox
@@ -1446,12 +1563,38 @@
     }
     function recordScoreById(sid, val) { const s = STATE.classData && STATE.classData.students.find(x => x.studentId === sid); const a = getActiveAssignment(); if (s && a) recordScore(s, a, val); }
     async function recordScore(s, a, val) {
-      const prev = s.scores[a.colIndex]; s.scores[a.colIndex] = val === '' ? '' : (a.isCheckbox ? Boolean(val) : Number(val));
-      STATE.logs.unshift({ sheetName: STATE.currentClass, studentId: s.studentId, studentName: `${s.no}. ${s.fullName}`, colIndex: a.colIndex, assignmentTitle: a.title, newScore: val, previousScore: prev, time: new Date().toLocaleTimeString('th-TH', { hour12: false }) });
-      if (STATE.logs.length > 20) STATE.logs.pop(); renderLogs(); if (STATE.tab === 'classroom') renderClassroomSub(); showStudentForScoring(s, false);
-      const payload = { pin: STATE.pin, sheetName: STATE.currentClass, studentId: s.studentId, colIndex: a.colIndex, score: val };
-      try { await apiPost('saveScore', payload); showToast(`บันทึก ${s.fullName} เรียบร้อย`, 'success'); }
-      catch (err) { if (isNetworkError(err)) { STATE.offlineQueue.push(payload); safeStorageSet('tps_offline_queue', JSON.stringify(STATE.offlineQueue)); updateOfflineUI(); showToast('ไม่มีเน็ต — เก็บลงคิวออฟไลน์แล้ว', 'warning'); } else showToast(err.message, 'error'); }
+      const trimmedVal = (val === null || val === undefined) ? '' : (typeof val === 'boolean' ? val : String(val).trim());
+      if (!a.isCheckbox && trimmedVal !== '' && isNaN(Number(trimmedVal))) {
+        return showToast('กรุณาระบุคะแนนเป็นตัวเลขเท่านั้น', 'error');
+      }
+      const normalizedVal = a.isCheckbox ? (trimmedVal === '' ? '' : Boolean(trimmedVal)) : (trimmedVal === '' ? '' : Number(trimmedVal));
+      const prev = s.scores[a.colIndex];
+      const logEntry = { sheetName: STATE.currentClass, studentId: s.studentId, studentName: `${s.no}. ${s.fullName}`, colIndex: a.colIndex, assignmentTitle: a.title, newScore: normalizedVal, previousScore: prev, time: new Date().toLocaleTimeString('th-TH', { hour12: false }) };
+      s.scores[a.colIndex] = normalizedVal;
+      STATE.logs.unshift(logEntry);
+      if (STATE.logs.length > 20) STATE.logs.pop();
+      renderLogs(); if (STATE.tab === 'classroom') renderClassroomSub(); showStudentForScoring(s, false);
+      const payload = { pin: STATE.pin, sheetName: STATE.currentClass, studentId: s.studentId, colIndex: a.colIndex, score: normalizedVal };
+      try {
+        await apiPost('saveScore', payload);
+        showToast(`บันทึก ${s.fullName} เรียบร้อย`, 'success');
+      } catch (err) {
+        if (isNetworkError(err)) {
+          STATE.offlineQueue.push(payload);
+          safeStorageSet('tps_offline_queue', JSON.stringify(STATE.offlineQueue));
+          updateOfflineUI();
+          showToast('ไม่มีเน็ต — เก็บลงคิวออฟไลน์แล้ว', 'warning');
+        } else {
+          // Rollback optimistic update on server rejection
+          s.scores[a.colIndex] = prev;
+          const idx = STATE.logs.indexOf(logEntry);
+          if (idx !== -1) STATE.logs.splice(idx, 1);
+          renderLogs();
+          if (STATE.tab === 'classroom') renderClassroomSub();
+          if (STATE.activeStudentId === s.studentId && STATE.activeColIndex === a.colIndex) showStudentForScoring(s, false);
+          showToast(err.message, 'error');
+        }
+      }
     }
     function renderLogs() {
       const w = document.getElementById('recentLogs'); document.getElementById('scanCountBadge').textContent = `${STATE.logs.length} รายการ`;
@@ -1532,20 +1675,31 @@
       wrap.innerHTML = getFilteredStudents().map((s, idx) => {
         const midVal = (s.examScores && s.examScores.midterm !== undefined) ? s.examScores.midterm : '';
         const finVal = (s.examScores && s.examScores.final !== undefined) ? s.examScores.final : '';
-        return `<div class="exam-edit-row stagger-item" style="${idxStyle(idx)}"><div><div style="font-weight:700;font-size:14px;">${escapeHtml(s.no)}. ${escapeHtml(s.fullName)}</div><div style="font-size:12px;color:var(--text-muted);">รหัส ${escapeHtml(s.studentId)}</div></div>${exams.midterm ? `<div class="exam-input-group"><label>กลางภาค</label><input id="exm_${escapeHtml(s.studentId)}" class="input num-tab" type="number" step="0.5" value="${escapeHtml(midVal)}" placeholder="-" /><button class="btn btn-sm btn-primary" onclick="saveExamOne('${escapeJs(s.studentId)}','midterm')">บันทึก</button></div>` : ''}${exams.final ? `<div class="exam-input-group"><label>ปลายภาค</label><input id="exf_${escapeHtml(s.studentId)}" class="input num-tab" type="number" step="0.5" value="${escapeHtml(finVal)}" placeholder="-" /><button class="btn btn-sm btn-primary" onclick="saveExamOne('${escapeJs(s.studentId)}','final')">บันทึก</button></div>` : ''}</div>`;
+        return `<div class="exam-edit-row stagger-item" style="${idxStyle(idx)}"><div><div style="font-weight:700;font-size:14px;">${escapeHtml(s.no)}. ${escapeHtml(s.fullName)}</div><div style="font-size:12px;color:var(--text-muted);">รหัส ${escapeHtml(s.studentId)}</div></div>${exams.midterm ? `<div class="exam-input-group"><label>กลางภาค</label><input id="exm_${escapeHtml(s.studentId)}" class="input num-tab" type="number" step="0.5" value="${escapeHtml(midVal)}" placeholder="-" /><button class="btn btn-sm btn-primary" onclick="saveExamOne('${escapeJs(s.studentId)}','midterm',this)">บันทึก</button></div>` : ''}${exams.final ? `<div class="exam-input-group"><label>ปลายภาค</label><input id="exf_${escapeHtml(s.studentId)}" class="input num-tab" type="number" step="0.5" value="${escapeHtml(finVal)}" placeholder="-" /><button class="btn btn-sm btn-primary" onclick="saveExamOne('${escapeJs(s.studentId)}','final',this)">บันทึก</button></div>` : ''}</div>`;
       }).join('');
     }
-    async function saveExamOne(studentId, section) {
+    async function saveExamOne(studentId, section, btnEl) {
       const el = document.getElementById(`${section === 'midterm' ? 'exm' : 'exf'}_${studentId}`); if (!el) return;
-      try { const res = await apiPost('saveExamScore', { pin: STATE.pin, sheetName: STATE.currentClass, studentId, section, score: el.value.trim() }); const st = STATE.classData.students.find(x => x.studentId === studentId); if (st) { st.examScores = st.examScores || {}; st.examScores[section] = res.score; } showToast(`บันทึกคะแนนสอบ${section === 'midterm' ? 'กลางภาค' : 'ปลายภาค'}แล้ว`, 'success'); }
-      catch (err) { showToast(err.message, 'error'); }
+      const rawVal = el.value.trim();
+      if (rawVal !== '' && isNaN(Number(rawVal))) return showToast('กรุณาระบุคะแนนสอบเป็นตัวเลขเท่านั้น', 'error');
+      if (btnEl) btnEl.disabled = true;
+      try {
+        const res = await apiPost('saveExamScore', { pin: STATE.pin, sheetName: STATE.currentClass, studentId, section, score: rawVal });
+        const st = STATE.classData.students.find(x => x.studentId === studentId);
+        if (st) { st.examScores = st.examScores || {}; st.examScores[section] = res.score; }
+        showToast(`บันทึกคะแนนสอบ${section === 'midterm' ? 'กลางภาค' : 'ปลายภาค'}แล้ว`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
     }
 
     function copyMissingListForLine() {
       const a = getActiveAssignment(); if (!a || !STATE.classData) return;
       const missing = STATE.classData.students.filter(s => { const v = s.scores[a.colIndex]; return v === '' || v === null || v === undefined || v === false; });
       if (!missing.length) return showToast('ส่งครบทุกคนแล้วครับ', 'success');
-      navigator.clipboard.writeText([`แจ้งงานค้างส่ง ห้อง ${STATE.currentClass}`, `งาน: ${a.title}`, `----------------`, ...missing.map(s => `เลขที่ ${s.no} ${s.fullName}`)].join('\n')).then(() => showToast(`คัดลอกรายชื่อค้างส่ง ${missing.length} คนแล้ว`, 'success'));
+      copyTextSafe([`แจ้งงานค้างส่ง ห้อง ${STATE.currentClass}`, `งาน: ${a.title}`, `----------------`, ...missing.map(s => `เลขที่ ${s.no} ${s.fullName}`)].join('\n'), `คัดลอกรายชื่อค้างส่ง ${missing.length} คนแล้ว`);
     }
 
     function renderMatrix() {
@@ -1559,24 +1713,41 @@
       const header = ['เลขที่', 'รหัสประจำตัว', 'ชื่อ-สกุล', ...cols.map(c => c.title)];
       const rows = STATE.classData.students.map(s => [s.no, s.studentId, s.fullName, ...cols.map(c => c.isCheckbox ? (s.scores[c.colIndex] === true ? 'ส่งแล้ว' : 'ยังไม่ส่ง') : (s.scores[c.colIndex] === '' ? '' : s.scores[c.colIndex]))]);
       const csv = [header, ...rows].map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\r\n');
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })); a.download = `คะแนนห้อง_${STATE.currentClass.replace('/', '-')}.csv`; a.click();
+      const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+      const a = document.createElement('a'); a.href = url; a.download = `คะแนนห้อง_${STATE.currentClass.replace('/', '-')}.csv`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function renderQrGrid() {
       const grid = document.getElementById('qrPreviewGrid'); const list = getFilteredStudents();
       document.getElementById('qrSelectedCount').textContent = `เลือก ${STATE.qrSelectedIds.size} คน`;
       grid.innerHTML = list.map((s, idx) => { const sel = STATE.qrSelectedIds.has(s.studentId); return `<div class="qr-card stagger-item ${sel ? 'selected' : ''}" style="${idxStyle(idx)}" onclick="toggleQrSelect('${escapeJs(s.studentId)}')"><div class="qr-card-top">${sel ? ICONS.boxCheck : ICONS.boxEmpty} เลขที่ ${escapeHtml(s.no)}</div><div class="qr-box" id="qrprev_${escapeHtml(s.studentId)}"></div><div style="font-size:12px;font-weight:600;">${escapeHtml(s.fullName)}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(STATE.currentClass)} | ${escapeHtml(s.studentId)}</div></div>`; }).join('');
-      setTimeout(() => list.forEach(s => { const el = document.getElementById(`qrprev_${s.studentId}`); if (el && !el.hasChildNodes() && window.QRCode) new QRCode(el, { text: `${STATE.currentClass}|${s.studentId}`, width: 96, height: 96 }); }), 20);
+      setTimeout(() => list.forEach(s => { const el = document.getElementById(`qrprev_${s.studentId}`); if (el && !el.hasChildNodes() && window.QRCode) new QRCode(el, { text: `${STATE.currentClass}|${s.studentId}`, width: 112, height: 112, correctLevel: QRCode.CorrectLevel.M }); }), 20);
     }
     function toggleQrSelect(id) { STATE.qrSelectedIds.has(id) ? STATE.qrSelectedIds.delete(id) : STATE.qrSelectedIds.add(id); renderQrGrid(); }
     function selectAllFilteredQr(sel) { getFilteredStudents().forEach(s => sel ? STATE.qrSelectedIds.add(s.studentId) : STATE.qrSelectedIds.delete(s.studentId)); renderQrGrid(); }
+    function cleanupPrintArea() {
+      const area = document.getElementById('printArea');
+      if (!area) return;
+      area.classList.add('hidden');
+      area.innerHTML = '';
+    }
+    window.addEventListener('afterprint', cleanupPrintArea);
+
     function printSelectedQr() {
-      if (!STATE.classData) return; const selected = STATE.classData.students.filter(s => STATE.qrSelectedIds.has(s.studentId));
+      if (!STATE.classData) return;
+      const selected = STATE.classData.students.filter(s => STATE.qrSelectedIds.has(s.studentId));
       if (!selected.length) return showToast('กรุณาเลือกนักเรียนอย่างน้อย 1 คนก่อนพิมพ์ครับ', 'warning');
-      const area = document.getElementById('printArea'); area.classList.remove('hidden');
-      area.innerHTML = selected.map(s => `<div class="print-sticker"><div style="font-size:11px;font-weight:700;">ห้อง ${escapeHtml(STATE.currentClass)} • เลขที่ ${escapeHtml(s.no)}</div><div class="qr-box" id="qrprint_${escapeHtml(s.studentId)}"></div><div style="font-size:10px;font-weight:600;">${escapeHtml(s.fullName)}</div><div style="font-size:9px;color:#444;">${escapeHtml(s.studentId)}</div></div>`).join('');
-      selected.forEach(s => { const el = document.getElementById(`qrprint_${s.studentId}`); if (el && window.QRCode) new QRCode(el, { text: `${STATE.currentClass}|${s.studentId}`, width: 88, height: 88 }); });
-      setTimeout(() => { window.print(); area.classList.add('hidden'); }, 250);
+      const area = document.getElementById('printArea');
+      area.classList.remove('hidden');
+      area.innerHTML = selected.map(s => `<div class="print-sticker"><div class="print-title">ห้อง ${escapeHtml(STATE.currentClass)} • เลขที่ ${escapeHtml(s.no)}</div><div class="qr-box" id="qrprint_${escapeHtml(s.studentId)}"></div><div class="print-name">${escapeHtml(s.fullName)}</div><div class="print-id">${escapeHtml(s.studentId)}</div></div>`).join('');
+      selected.forEach(s => {
+        const el = document.getElementById(`qrprint_${s.studentId}`);
+        if (el && window.QRCode) new QRCode(el, { text: `${STATE.currentClass}|${s.studentId}`, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
+      });
+      setTimeout(() => {
+        window.print();
+      }, 300);
     }
 
     function openAddAssignmentModal() { document.getElementById('addTitle').value = ''; document.getElementById('addMax').value = ''; document.getElementById('addAllClasses').checked = false; document.getElementById('modalAddAssignment').classList.remove('hidden'); }
@@ -1610,7 +1781,7 @@
         body.innerHTML = `${missing.length ? `<button class="btn btn-sm btn-block stagger-item" style="margin-bottom:10px;${idxStyle(0)}" onclick="copyOneStudentMissing()">${ICONS.copy} คัดลอกงานค้างส่ง ${missing.length} รายการ (LINE)</button>` : `<div class="badge badge-success stagger-item" style="margin-bottom:10px;${idxStyle(0)}">${ICONS.check} ส่งครบทุกงานแล้ว</div>`}${rows}`;
       }
     }
-    function copyOneStudentMissing() { const s = STATE.profileStudent; if (!s || !STATE.classData) return; const missing = STATE.classData.assignments.filter(a => { const v = s.scores[a.colIndex]; return v === '' || v === null || v === undefined || v === false; }); navigator.clipboard.writeText(`แจ้งงานค้างส่ง ห้อง ${STATE.currentClass}\nเลขที่ ${s.no} ${s.fullName}\n` + missing.map((a, i) => `${i + 1}. ${a.title}`).join('\n')).then(() => showToast('คัดลอกรายการงานค้างส่งแล้ว', 'success')); }
+    function copyOneStudentMissing() { const s = STATE.profileStudent; if (!s || !STATE.classData) return; const missing = STATE.classData.assignments.filter(a => { const v = s.scores[a.colIndex]; return v === '' || v === null || v === undefined || v === false; }); copyTextSafe(`แจ้งงานค้างส่ง ห้อง ${STATE.currentClass}\nเลขที่ ${s.no} ${s.fullName}\n` + missing.map((a, i) => `${i + 1}. ${a.title}`).join('\n'), 'คัดลอกรายการงานค้างส่งแล้ว'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
     function playFeedback(ok) {
       if (STATE.prefs.vibrate && navigator.vibrate) navigator.vibrate(ok ? 60 : [80, 50, 80]);
