@@ -1,15 +1,23 @@
 {
-  "name": "TPS Smart Check",
+  "name": "TPS Smart Check — ระบบตรวจงานและคะแนนเก็บ",
   "short_name": "TPS Check",
-  "description": "ระบบสแกนตรวจงาน QR และตรวจสอบคะแนนเก็บ",
+  "description": "ระบบสแกน QR Code หน้าสมุดเพื่อตรวจงานและตรวจสอบคะแนนเก็บรายบุคคล โรงเรียนตากพิทยาคม",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#f5f7fc",
   "theme_color": "#4f46e5",
   "lang": "th",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%234f46e5'/%3E%3Crect x='104' y='104' width='124' height='124' rx='26' fill='none' stroke='%23fff' stroke-width='26'/%3E%3Crect x='284' y='104' width='124' height='124' rx='26' fill='none' stroke='%23fff' stroke-width='26'/%3E%3Crect x='104' y='284' width='124' height='124' rx='26' fill='none' stroke='%23fff' stroke-width='26'/%3E%3Crect x='284' y='284' width='52' height='52' rx='12' fill='%23fff'/%3E%3Crect x='356' y='356' width='52' height='52' rx='12' fill='%23fff'/%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%234f46e5'/%3E%3Crect x='38' y='38' width='48' height='48' rx='10' fill='none' stroke='%23fff' stroke-width='11'/%3E%3Crect x='106' y='38' width='48' height='48' rx='10' fill='none' stroke='%23fff' stroke-width='11'/%3E%3Crect x='38' y='106' width='48' height='48' rx='10' fill='none' stroke='%23fff' stroke-width='11'/%3E%3Crect x='106' y='106' width='20' height='20' rx='5' fill='%23fff'/%3E%3Crect x='134' y='134' width='20' height='20' rx='5' fill='%23fff'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%234f46e5'/%3E%3Crect x='100' y='100' width='128' height='128' rx='26' fill='none' stroke='%23fff' stroke-width='28'/%3E%3Crect x='284' y='100' width='128' height='128' rx='26' fill='none' stroke='%23fff' stroke-width='28'/%3E%3Crect x='100' y='284' width='128' height='128' rx='26' fill='none' stroke='%23fff' stroke-width='28'/%3E%3Crect x='284' y='284' width='52' height='52' rx='12' fill='%23fff'/%3E%3Crect x='360' y='360' width='52' height='52' rx='12' fill='%23fff'/%3E%3C/svg%3E",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
