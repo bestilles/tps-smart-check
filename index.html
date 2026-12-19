@@ -20,7 +20,7 @@
       --bg: #f5f7fc;
       --bg-subtle: #edf1fa;
       --surface: #ffffff;
-      --surface-elevated: rgba(255, 255, 255, 0.88);
+      --surface-elevated: rgba(255, 255, 255, 0.86);
       --text: #0f172a;
       --text-secondary: #475569;
       --text-muted: #64748b;
@@ -45,6 +45,7 @@
       --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
       --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.06);
       --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.12);
+      --shadow-header: 0 10px 26px rgba(15, 23, 42, 0.1);
 
       --radius-sm: 12px;
       --radius-md: 16px;
@@ -59,7 +60,7 @@
       --bg: #090d16;
       --bg-subtle: #101727;
       --surface: #111827;
-      --surface-elevated: rgba(17, 24, 39, 0.88);
+      --surface-elevated: rgba(17, 24, 39, 0.86);
       --text: #f8fafc;
       --text-secondary: #cbd5e1;
       --text-muted: #94a3b8;
@@ -78,6 +79,7 @@
       --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
       --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.38);
       --shadow-lg: 0 26px 64px rgba(0, 0, 0, 0.55);
+      --shadow-header: 0 12px 28px rgba(0, 0, 0, 0.45);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -89,6 +91,7 @@
       color: var(--text);
       min-height: 100dvh;
       overflow-x: hidden;
+      overscroll-behavior-y: contain;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -96,7 +99,6 @@
     .num-tab { font-variant-numeric: tabular-nums; }
     .hidden { display: none !important; }
 
-    /* ===== Custom Vector Icons ===== */
     .ic {
       width: 18px; height: 18px; flex-shrink: 0; display: inline-block; vertical-align: middle;
       stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
@@ -106,7 +108,50 @@
     .ic-lg { width: 26px; height: 26px; stroke-width: 1.9; }
     .ic-xl { width: 30px; height: 30px; stroke-width: 1.8; }
 
-    /* ===== Shared Components ===== */
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .is-spinning .ic { animation: spin 0.75s linear infinite; }
+
+    /* ===== Stagger Entrance Animation ===== */
+    @keyframes staggerIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .stagger-item {
+      opacity: 0;
+      animation: staggerIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation-delay: calc(var(--i, 0) * 35ms);
+      will-change: transform, opacity;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .stagger-item { opacity: 1; animation: none !important; transform: none !important; }
+    }
+
+    /* ===== Pull-to-Refresh Pill ===== */
+    .ptr-indicator {
+      position: fixed;
+      top: calc(env(safe-area-inset-top) + 6px);
+      left: 50%;
+      transform: translate(-50%, -72px);
+      z-index: 110;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow-md);
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .ptr-indicator.dragging { transition: none; }
+    .ptr-indicator.ready { color: var(--primary); border-color: var(--primary); }
+    .ptr-indicator.refreshing { color: var(--primary); opacity: 1; transform: translate(-50%, 10px); }
+
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 7px;
       border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
@@ -124,7 +169,7 @@
     .btn-ghost:hover:not(:disabled) { background: var(--bg-subtle); color: var(--text); border-color: transparent; transform: none; }
     .btn-danger-soft { background: var(--rose-soft); border-color: transparent; color: var(--rose); }
     .btn-danger-soft:hover:not(:disabled) { background: var(--rose); color: #fff; border-color: var(--rose); }
-    .btn-icon { width: 40px; height: 40px; padding: 0; border-radius: 12px; flex-shrink: 0; }
+    .btn-icon { width: 38px; height: 38px; padding: 0; border-radius: 12px; flex-shrink: 0; }
     .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
     .btn-block { width: 100%; }
 
@@ -153,7 +198,6 @@
     .dot-green { background: var(--emerald); }
     .dot-amber { background: var(--amber); }
 
-    /* ===== Entry Shell ===== */
     .entry-bg {
       min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px 16px;
       background:
@@ -161,18 +205,60 @@
         radial-gradient(ellipse 55% 45% at 88% 100%, rgba(16, 185, 129, 0.14), transparent 55%),
         var(--bg);
     }
+    .entry-bg.portal-page {
+      display: block;
+      padding: 0 0 36px;
+    }
     .entry-shell {
       width: 100%; max-width: 980px; background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); overflow: hidden;
       display: grid; grid-template-columns: 1fr; animation: rise 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .entry-shell.single { max-width: 500px; }
-    .entry-shell.portal { max-width: 980px; display: block; padding: 24px 20px 28px; }
+    .entry-shell.single { max-width: 440px; }
     @media (min-width: 860px) {
       .entry-shell.split { grid-template-columns: 1.05fr 1fr; min-height: 540px; }
-      .entry-shell.portal { padding: 28px 34px 36px; }
     }
     @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    /* Student Portal Sticky Header */
+    .portal-sticky-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface-elevated);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid transparent;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+      transition: box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+    .portal-sticky-bar.is-scrolled {
+      border-bottom-color: var(--border-strong);
+      box-shadow: var(--shadow-header);
+    }
+    .portal-sticky-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .portal-content {
+      max-width: 980px;
+      margin: 16px auto 0;
+      padding: 0 16px;
+    }
+    .portal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      padding: 22px 18px 26px;
+    }
+    @media (min-width: 860px) {
+      .portal-card { padding: 28px 34px 34px; }
+    }
 
     .hero-pane {
       padding: 36px 32px; background: linear-gradient(150deg, #312e81 0%, #4f46e5 52%, #059669 100%);
@@ -186,9 +272,9 @@
     .hero-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
     .hero-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2); }
 
-    .entry-body { padding: 28px 24px 32px; display: flex; flex-direction: column; justify-content: center; }
+    .entry-body { padding: 28px 24px 32px; display: flex; flex-direction: column; justify-content: center; width: 100%; }
     @media (min-width: 860px) { .entry-body { padding: 36px 38px; } }
-    .entry-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+    .entry-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; width: 100%; }
 
     .role-card {
       width: 100%; text-align: left; background: var(--bg); border: 1.5px solid var(--border); border-radius: 20px;
@@ -200,18 +286,25 @@
     .role-icon.student { background: var(--emerald-soft); color: var(--emerald); }
     .role-icon.teacher { background: var(--primary-soft); color: var(--primary); }
 
-    /* ===== PIN Screen ===== */
-    .pin-dots { display: flex; justify-content: center; gap: 16px; margin: 14px 0 24px; }
+    /* ===== PIN PAD ===== */
+    .pin-dots { display: flex; justify-content: center; gap: 16px; margin: 18px 0 26px; width: 100%; }
     .pin-dots.shake { animation: shake 0.35s ease; }
     @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
-    .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border-strong); transition: all 0.15s ease; }
+    .pin-dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--border-strong); transition: all 0.15s ease; }
     .pin-dot.filled { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 0 5px var(--primary-soft); transform: scale(1.1); }
     .pin-dot.error { background: var(--rose); border-color: var(--rose); box-shadow: 0 0 0 5px var(--rose-soft); }
-    .pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 288px; margin: 0 auto; }
-    .pin-key { height: 60px; border-radius: 18px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 22px; font-weight: 700; display: grid; place-items: center; cursor: pointer; transition: all 0.12s ease; }
-    .pin-key:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
-    .pin-key:active { transform: scale(0.94); }
-    .pin-key.muted { font-size: 14px; font-weight: 600; color: var(--text-muted); }
+
+    .pin-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 268px; margin: 0 auto; }
+    .pin-key {
+      width: 100%; aspect-ratio: 1 / 1; max-height: 76px; padding: 0; border-radius: 20px;
+      border: 1px solid var(--border-strong); background: var(--bg); color: var(--text);
+      font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums;
+      display: grid; place-items: center; cursor: pointer; transition: all 0.12s ease;
+    }
+    .pin-key:hover { background: var(--bg-subtle); border-color: var(--primary); color: var(--primary); }
+    .pin-key:active { transform: scale(0.94); background: var(--primary-soft); }
+    .pin-key.muted { font-size: 15px; font-weight: 600; color: var(--text-muted); border-color: transparent; background: transparent; }
+    .pin-key.muted:hover { background: var(--bg-subtle); color: var(--text); border-color: transparent; }
 
     /* ===== Student Portal ===== */
     .notice-banner {
@@ -257,7 +350,7 @@
     table.clean-table th.c, table.clean-table td.c { text-align: center; white-space: nowrap; }
     table.clean-table tfoot td { background: var(--bg-subtle); font-weight: 800; border-top: 1.5px solid var(--border); border-bottom: none; }
 
-    /* ===== Teacher App Shell ===== */
+    /* ===== Teacher App Shell + Sticky Header with Scroll Shadow ===== */
     .app-shell { display: flex; min-height: 100dvh; background: var(--bg); }
     .sidebar { display: none; width: var(--sidebar-w); flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); padding: 20px 14px; flex-direction: column; position: sticky; top: 0; height: 100dvh; z-index: 30; }
     .sidebar-brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 18px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
@@ -270,13 +363,27 @@
     .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
     .topbar {
-      position: sticky; top: 0; z-index: 25; background: var(--surface-elevated); backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); padding: 12px 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      background: var(--surface-elevated);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+    .topbar.is-scrolled {
+      border-bottom-color: var(--border-strong);
+      box-shadow: var(--shadow-header);
     }
     .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .topbar-title { font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .topbar-title { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .content-area { flex: 1; padding: 18px 16px calc(var(--bottom-h) + 28px + env(safe-area-inset-bottom)); max-width: 1240px; margin: 0 auto; width: 100%; }
 
     .bottom-nav-wrap { position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40; }
@@ -299,7 +406,6 @@
     }
     @media (max-width: 1023px) { .desktop-only { display: none !important; } }
 
-    /* ===== Cards & Grids ===== */
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-sm); margin-bottom: 16px; }
     .card-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
     .card-title { font-size: 16px; font-weight: 700; margin: 0; }
@@ -307,12 +413,11 @@
     .room-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
     @media (min-width: 640px) { .room-grid { grid-template-columns: repeat(3, 1fr); } }
     @media (min-width: 1024px) { .room-grid { grid-template-columns: repeat(4, 1fr); } }
-    .room-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); padding: 18px; cursor: pointer; text-align: left; transition: all 0.18s ease; box-shadow: var(--shadow-sm); }
+    .room-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); padding: 18px; cursor: pointer; text-align: left; transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; box-shadow: var(--shadow-sm); }
     .room-card:hover { border-color: var(--primary); transform: translateY(-3px); box-shadow: var(--shadow-md); }
     .room-card.active-room { border-color: var(--primary); background: linear-gradient(160deg, var(--primary-soft), var(--surface)); }
     .room-card .room-num { font-size: 24px; font-weight: 800; color: var(--primary); letter-spacing: -0.02em; }
 
-    /* ===== Scanner Workspace ===== */
     .assign-toolbar { display: grid; grid-template-columns: 1fr; gap: 10px; }
     @media (min-width: 760px) { .assign-toolbar { grid-template-columns: 1fr auto; align-items: end; } }
     .scan-layout { display: grid; grid-template-columns: 1fr; gap: 16px; }
@@ -330,19 +435,14 @@
     .cam-orb { width: 68px; height: 68px; border-radius: 22px; background: rgba(99, 102, 241, 0.2); border: 1px solid rgba(99, 102, 241, 0.4); color: #c7d2fe; display: grid; place-items: center; margin-bottom: 14px; }
 
     .log-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border); margin-bottom: 8px; }
-
-    /* ===== Segmented & Classroom ===== */
     .segmented { display: inline-flex; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 3px; flex-wrap: wrap; }
     .segmented button { border: none; background: transparent; color: var(--text-muted); padding: 7px 13px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.14s ease; }
     .segmented button.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
 
-    .student-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); margin-bottom: 8px; cursor: pointer; transition: all 0.14s ease; }
+    .student-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); margin-bottom: 8px; cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease; }
     .student-row:hover { border-color: var(--primary); background: var(--surface); }
 
-    .exam-edit-row {
-      display: grid; grid-template-columns: 1fr; gap: 10px; padding: 12px 14px;
-      border: 1px solid var(--border); border-radius: 14px; background: var(--bg); margin-bottom: 8px; align-items: center;
-    }
+    .exam-edit-row { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); margin-bottom: 8px; align-items: center; }
     @media (min-width: 720px) { .exam-edit-row { grid-template-columns: 1.4fr 1fr 1fr; } }
     .exam-input-group { display: flex; align-items: center; gap: 6px; }
     .exam-input-group label { font-size: 11px; font-weight: 700; color: var(--text-muted); min-width: 52px; }
@@ -359,9 +459,8 @@
     td.cell-miss { background: var(--rose-soft); color: #b91c1c; }
     html.dark td.cell-miss { color: #f87171; }
 
-    /* ===== QR Grid & Settings ===== */
     .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); gap: 12px; }
-    .qr-card { border: 1.5px solid var(--border); border-radius: 16px; padding: 12px; text-align: center; background: var(--bg); cursor: pointer; transition: all 0.14s ease; }
+    .qr-card { border: 1.5px solid var(--border); border-radius: 16px; padding: 12px; text-align: center; background: var(--bg); cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease; }
     .qr-card.selected { border-color: var(--primary); background: var(--primary-soft); }
     .qr-card-top { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; }
     .qr-box { width: 112px; height: 112px; margin: 8px auto; background: #fff; padding: 6px; border-radius: 10px; display: grid; place-items: center; }
@@ -377,7 +476,6 @@
     .toggle input:checked + .slider { background: var(--primary); }
     .toggle input:checked + .slider::before { transform: translateX(20px); }
 
-    /* ===== Banners, Modals & Toast ===== */
     .banner { padding: 12px 16px; border-radius: 14px; margin-bottom: 14px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .banner-warning { background: var(--amber-soft); color: #92400e; border: 1px solid rgba(245, 158, 11, 0.3); }
     html.dark .banner-warning { color: #fcd34d; }
@@ -385,7 +483,7 @@
     .modal-backdrop { position: fixed; inset: 0; background: rgba(9, 13, 22, 0.62); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 90; }
     .modal { width: 100%; max-width: 480px; max-height: 90dvh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 24px; padding: 22px; box-shadow: var(--shadow-lg); animation: rise 0.2s ease; }
 
-    .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; background: #0f172a; box-shadow: 0 12px 30px rgba(0,0,0,0.28); z-index: 120; max-width: calc(100% - 32px); text-align: center; }
+    .toast { position: fixed; top: calc(env(safe-area-inset-top) + 14px); left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; background: #0f172a; box-shadow: 0 12px 30px rgba(0,0,0,0.28); z-index: 120; max-width: calc(100% - 32px); text-align: center; }
     .toast.success { background: #059669; }
     .toast.error { background: #dc2626; }
     .toast.warning { background: #d97706; }
@@ -402,12 +500,18 @@
 <body>
   <div id="toast" class="toast hidden"></div>
 
+  <!-- Pull-to-Refresh Pill -->
+  <div id="ptrIndicator" class="ptr-indicator" aria-hidden="true">
+    <svg id="ptrIcon" class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+    <span id="ptrText">ดึงลงเพื่อรีเฟรช</span>
+  </div>
+
   <!-- 1. ROLE SELECTION -->
   <section id="roleSelectScreen" class="entry-bg">
     <div class="entry-shell split">
       <div class="hero-pane">
         <div>
-          <div class="hero-brand">
+          <div class="hero-brand stagger-item" style="--i:0;">
             <div class="hero-logo">
               <svg class="ic ic-lg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v3"/></svg>
             </div>
@@ -416,10 +520,10 @@
               <div style="font-size:12px;opacity:0.82;">Tak Pittayakhom School</div>
             </div>
           </div>
-          <h1 class="hero-headline">ตรวจงานไวขึ้น<br>เช็คคะแนนง่ายทุกที่</h1>
-          <p class="hero-desc">ระบบสแกน QR Code หน้าสมุดเชื่อมต่อ Google Sheets แบบเรียลไทม์ พร้อมหน้าตรวจสอบคะแนนแยกกลางภาค ปลายภาค และคะแนนสอบสำหรับนักเรียน</p>
+          <h1 class="hero-headline stagger-item" style="--i:1;">ตรวจงานไวขึ้น<br>เช็คคะแนนง่ายทุกที่</h1>
+          <p class="hero-desc stagger-item" style="--i:2;">ระบบสแกน QR Code หน้าสมุดเชื่อมต่อ Google Sheets แบบเรียลไทม์ พร้อมหน้าตรวจสอบคะแนนแยกกลางภาค ปลายภาค และคะแนนสอบสำหรับนักเรียน</p>
         </div>
-        <div class="hero-pills">
+        <div class="hero-pills stagger-item" style="--i:3;">
           <span class="hero-pill"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 12h10"/></svg>สแกนต่อเนื่อง</span>
           <span class="hero-pill"><svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>ตารางสรุป + CSV</span>
           <span class="hero-pill"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>นร.เช็คเองได้</span>
@@ -428,15 +532,15 @@
       </div>
 
       <div class="entry-body">
-        <div class="entry-top-bar">
+        <div class="entry-top-bar stagger-item" style="--i:1;">
           <span class="badge badge-primary">คะแนนเก็บ 2/69</span>
           <button class="btn btn-icon theme-toggle-btn" onclick="toggleDarkMode()" title="สลับโหมดมืด"></button>
         </div>
-        <h2 style="margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-0.02em;">เลือกประเภทผู้ใช้งาน</h2>
-        <p style="margin:0 0 20px;font-size:14px;color:var(--text-muted);">เข้าสู่หน้าทำงานที่เหมาะกับบทบาทของคุณ</p>
+        <h2 class="stagger-item" style="--i:2;margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-0.02em;">เลือกประเภทผู้ใช้งาน</h2>
+        <p class="stagger-item" style="--i:3;margin:0 0 20px;font-size:14px;color:var(--text-muted);">เข้าสู่หน้าทำงานที่เหมาะกับบทบาทของคุณ</p>
 
         <div style="display:grid;gap:12px;">
-          <button class="role-card student-role" onclick="openStudentPortal()">
+          <button class="role-card student-role stagger-item" style="--i:4;" onclick="openStudentPortal()">
             <div class="role-icon student">
               <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
             </div>
@@ -447,7 +551,7 @@
             <svg class="ic" style="color:var(--text-muted);" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
           </button>
 
-          <button class="role-card" onclick="openTeacherLogin()">
+          <button class="role-card stagger-item" style="--i:5;" onclick="openTeacherLogin()">
             <div class="role-icon teacher">
               <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>
             </div>
@@ -477,7 +581,7 @@
             <svg class="ic ic-lg" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
           </div>
           <h1 style="margin:0;font-size:22px;font-weight:800;">เข้าสู่ระบบครูผู้สอน</h1>
-          <p style="margin:6px 0 0;font-size:13px;color:var(--text-muted);">กรอกรหัส PIN 4 หลัก (รหัสเริ่มต้น 1234)</p>
+          <p style="margin:6px 0 0;font-size:13px;color:var(--text-muted);">กรอกรหัส PIN 4 หลักเพื่อเข้าสู่ระบบ</p>
         </div>
 
         <div id="pinDots" class="pin-dots">
@@ -505,50 +609,59 @@
     </div>
   </section>
 
-  <!-- 3. STUDENT SELF-CHECK PORTAL -->
-  <section id="studentPortalScreen" class="entry-bg hidden" style="align-items:flex-start;padding-top:24px;">
-    <div class="entry-shell portal">
-      <div class="entry-top-bar">
+  <!-- 3. STUDENT SELF-CHECK PORTAL (Sticky Header with Shadow) -->
+  <section id="studentPortalScreen" class="entry-bg portal-page hidden">
+    <header id="portalStickyBar" class="portal-sticky-bar">
+      <div class="portal-sticky-inner">
         <button class="btn btn-sm btn-ghost" onclick="showRoleSelectScreen()">
           <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>กลับหน้าเลือกบทบาท
         </button>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <span class="badge badge-success">สำหรับนักเรียน</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="stuRefreshBtn" class="btn btn-icon refresh-trigger-btn" onclick="refreshActiveViewData(true)" title="รีเฟรชข้อมูล">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
           <button class="btn btn-icon theme-toggle-btn" onclick="toggleDarkMode()" title="สลับโหมดมืด"></button>
         </div>
       </div>
+    </header>
 
-      <div style="margin-bottom:16px;">
-        <h1 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-0.02em;">ตรวจสอบคะแนนรายบุคคล</h1>
-        <p style="margin:4px 0 0;font-size:14px;color:var(--text-muted);">กรอกเลขที่และเลขประจำตัวให้ตรงกันเพื่อดูคะแนนเก็บและคะแนนสอบ</p>
-      </div>
-
-      <div id="studentNoticeBanner" class="notice-banner hidden">
-        <svg class="ic" style="color:var(--primary);margin-top:2px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
-        <div id="studentNoticeText" style="flex:1;"></div>
-      </div>
-
-      <form class="card" style="background:var(--bg);box-shadow:none;" onsubmit="submitStudentLookup(event)">
-        <div class="portal-form-grid">
-          <div class="field">
-            <label for="stuRoomSelect">ห้องเรียน</label>
-            <select id="stuRoomSelect" class="select"><option value="">ค้นหาทุกห้องเรียนอัตโนมัติ</option></select>
+    <div class="portal-content">
+      <div class="portal-card">
+        <div class="stagger-item" style="--i:0;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+            <h1 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-0.02em;">ตรวจสอบคะแนนรายบุคคล</h1>
+            <span class="badge badge-success">สำหรับนักเรียน</span>
           </div>
-          <div class="field">
-            <label for="stuNoInput">เลขที่</label>
-            <input id="stuNoInput" class="input num-tab" type="text" inputmode="numeric" placeholder="เช่น 12" required />
-          </div>
-          <div class="field">
-            <label for="stuIdInput">เลขประจำตัวนักเรียน</label>
-            <input id="stuIdInput" class="input num-tab" type="text" inputmode="numeric" placeholder="เช่น 12345" required />
-          </div>
-          <button id="stuLookupBtn" type="submit" class="btn btn-emerald" style="height:44px;padding:0 22px;">
-            <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ดูคะแนน
-          </button>
+          <p style="margin:0;font-size:14px;color:var(--text-muted);">กรอกเลขที่และเลขประจำตัวให้ตรงกันเพื่อดูคะแนนเก็บและคะแนนสอบ</p>
         </div>
-      </form>
 
-      <div id="studentResultArea" class="hidden"></div>
+        <div id="studentNoticeBanner" class="notice-banner hidden">
+          <svg class="ic" style="color:var(--primary);margin-top:2px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+          <div id="studentNoticeText" style="flex:1;"></div>
+        </div>
+
+        <form class="card stagger-item" style="--i:1;background:var(--bg);box-shadow:none;" onsubmit="submitStudentLookup(event)">
+          <div class="portal-form-grid">
+            <div class="field">
+              <label for="stuRoomSelect">ห้องเรียน</label>
+              <select id="stuRoomSelect" class="select"><option value="">ค้นหาทุกห้องเรียนอัตโนมัติ</option></select>
+            </div>
+            <div class="field">
+              <label for="stuNoInput">เลขที่</label>
+              <input id="stuNoInput" class="input num-tab" type="text" inputmode="numeric" placeholder="เช่น 12" required />
+            </div>
+            <div class="field">
+              <label for="stuIdInput">เลขประจำตัวนักเรียน</label>
+              <input id="stuIdInput" class="input num-tab" type="text" inputmode="numeric" placeholder="เช่น 12345" required />
+            </div>
+            <button id="stuLookupBtn" type="submit" class="btn btn-emerald" style="height:44px;padding:0 22px;">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ดูคะแนน
+            </button>
+          </div>
+        </form>
+
+        <div id="studentResultArea" class="hidden"></div>
+      </div>
     </div>
   </section>
 
@@ -599,7 +712,7 @@
     </aside>
 
     <div class="workspace">
-      <header class="topbar">
+      <header id="teacherTopbar" class="topbar">
         <div class="topbar-left">
           <div class="brand-square mobile-only" style="width:34px;height:34px;border-radius:11px;">
             <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v3"/></svg>
@@ -609,6 +722,9 @@
         </div>
         <div class="topbar-right">
           <span id="netStatusBadge" class="badge badge-success desktop-only"><span class="dot dot-green"></span> ออนไลน์</span>
+          <button id="topbarRefreshBtn" class="btn btn-icon refresh-trigger-btn" onclick="refreshActiveViewData(true)" title="รีเฟรชข้อมูล">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
           <button class="btn btn-sm desktop-only" onclick="openProjectorQrModal()">
             <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
             QR นร.
@@ -631,47 +747,22 @@
           <button id="wrongClassSwitchBtn" class="btn btn-sm btn-primary">สลับห้อง</button>
         </div>
 
-        <!-- TAB 1: OVERVIEW + AT-RISK TRACKER -->
+        <!-- TAB 1: OVERVIEW -->
         <section id="viewOverview">
           <div class="kpi-row four">
-            <div class="kpi-card">
-              <div class="kpi-label">จำนวนห้องเรียน</div>
-              <div id="kpiRooms" class="kpi-value">-</div>
-              <div class="kpi-sub">เชื่อมต่อ Google Sheet</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">นักเรียนทั้งหมด</div>
-              <div id="kpiStudents" class="kpi-value">-</div>
-              <div class="kpi-sub">รวมทุกห้องที่เปิดสอน</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">ห้องที่กำลังเปิด</div>
-              <div id="kpiActiveRoom" class="kpi-value" style="color:var(--primary);">-</div>
-              <div class="kpi-sub">แตะห้องด้านล่างเพื่อสลับ</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">คิวออฟไลน์</div>
-              <div id="kpiOffline" class="kpi-value">0</div>
-              <div class="kpi-sub">รายการรอซิงก์</div>
-            </div>
+            <div class="kpi-card stagger-item" style="--i:0;"><div class="kpi-label">จำนวนห้องเรียน</div><div id="kpiRooms" class="kpi-value">-</div><div class="kpi-sub">เชื่อมต่อ Google Sheet</div></div>
+            <div class="kpi-card stagger-item" style="--i:1;"><div class="kpi-label">นักเรียนทั้งหมด</div><div id="kpiStudents" class="kpi-value">-</div><div class="kpi-sub">รวมทุกห้องที่เปิดสอน</div></div>
+            <div class="kpi-card stagger-item" style="--i:2;"><div class="kpi-label">ห้องที่กำลังเปิด</div><div id="kpiActiveRoom" class="kpi-value" style="color:var(--primary);">-</div><div class="kpi-sub">แตะห้องด้านล่างเพื่อสลับ</div></div>
+            <div class="kpi-card stagger-item" style="--i:3;"><div class="kpi-label">คิวออฟไลน์</div><div id="kpiOffline" class="kpi-value">0</div><div class="kpi-sub">รายการรอซิงก์</div></div>
           </div>
 
           <div class="card-header" style="margin-top:8px;">
-            <div>
-              <h2 style="margin:0;font-size:18px;font-weight:800;">เลือกห้องเรียน</h2>
-              <div style="font-size:13px;color:var(--text-muted);">แตะห้องเพื่อเข้าหน้าสแกนตรวจงานทันที</div>
-            </div>
-            <button class="btn btn-sm" onclick="loadClassOverview()">
-              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
-              รีเฟรช
-            </button>
+            <div><h2 style="margin:0;font-size:18px;font-weight:800;">เลือกห้องเรียน</h2><div style="font-size:13px;color:var(--text-muted);">แตะห้องเพื่อเข้าหน้าสแกนตรวจงานทันที</div></div>
+            <button class="btn btn-sm" onclick="loadClassOverview()"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>รีเฟรช</button>
           </div>
-          <div id="classGrid" class="room-grid" style="margin-bottom:20px;">
-            <div style="color:var(--text-muted);font-size:14px;">กำลังโหลดรายชื่อห้องเรียน...</div>
-          </div>
+          <div id="classGrid" class="room-grid" style="margin-bottom:20px;"><div style="color:var(--text-muted);font-size:14px;">กำลังโหลดรายชื่อห้องเรียน...</div></div>
 
-          <!-- At-Risk Students Tracker -->
-          <div class="card">
+          <div class="card stagger-item" style="--i:4;">
             <div class="card-header">
               <div style="display:flex;align-items:center;gap:8px;">
                 <svg class="ic" style="color:var(--rose);" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
@@ -683,103 +774,65 @@
                   <option value="3" selected>ค้างตั้งแต่ 3 งาน</option>
                   <option value="5">ค้างตั้งแต่ 5 งาน</option>
                 </select>
-                <button class="btn btn-sm btn-primary" onclick="loadAtRiskStudents()">
-                  <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                  ตรวจสอบ
-                </button>
+                <button class="btn btn-sm btn-primary" onclick="loadAtRiskStudents()"><svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ตรวจสอบ</button>
               </div>
             </div>
-            <div id="atRiskContainer" style="color:var(--text-muted);font-size:13px;">
-              กดปุ่ม “ตรวจสอบ” เพื่อดึงรายชื่อนักเรียนที่ค้างส่งงานหลายช่องจากทุกห้องเรียน
-            </div>
+            <div id="atRiskContainer" style="color:var(--text-muted);font-size:13px;">กดปุ่ม “ตรวจสอบ” เพื่อดึงรายชื่อนักเรียนที่ค้างส่งงานหลายช่องจากทุกห้องเรียน</div>
           </div>
         </section>
 
         <!-- TAB 2: SCAN -->
         <section id="viewScan" class="hidden">
-          <div class="card">
+          <div class="card stagger-item" style="--i:0;">
             <div class="assign-toolbar">
-              <div class="field" style="margin-bottom:0;">
-                <label for="assignmentSelect">ช่องงานที่กำลังตรวจ</label>
-                <select id="assignmentSelect" class="select" onchange="onAssignmentChange()"></select>
-              </div>
+              <div class="field" style="margin-bottom:0;"><label for="assignmentSelect">ช่องงานที่กำลังตรวจ</label><select id="assignmentSelect" class="select" onchange="onAssignmentChange()"></select></div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-sm" onclick="switchTab('overview')">
-                  <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>เปลี่ยนห้อง
-                </button>
-                <button class="btn btn-sm btn-primary" onclick="openAddAssignmentModal()">
-                  <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เพิ่มงาน
-                </button>
-                <button class="btn btn-sm btn-icon" onclick="openEditAssignmentModal()" title="แก้ไขชื่องาน">
-                  <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                </button>
+                <button class="btn btn-sm" onclick="switchTab('overview')"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>เปลี่ยนห้อง</button>
+                <button class="btn btn-sm btn-primary" onclick="openAddAssignmentModal()"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เพิ่มงาน</button>
+                <button class="btn btn-sm btn-icon" onclick="openEditAssignmentModal()" title="แก้ไขชื่องาน"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
               </div>
             </div>
           </div>
 
           <div class="scan-layout">
-            <div class="card">
-              <div class="card-header">
-                <h3 class="card-title">สแกน QR หน้าสมุด</h3>
-                <span id="assignmentModeBadge" class="badge badge-primary">พร้อมสแกน</span>
-              </div>
+            <div class="card stagger-item" style="--i:1;">
+              <div class="card-header"><h3 class="card-title">สแกน QR หน้าสมุด</h3><span id="assignmentModeBadge" class="badge badge-primary">พร้อมสแกน</span></div>
               <div class="scanner-stage">
                 <div id="qr-reader"></div>
                 <div id="scannerPlaceholder" class="scanner-placeholder">
-                  <div class="cam-orb">
-                    <svg class="ic ic-xl" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
-                  </div>
+                  <div class="cam-orb"><svg class="ic ic-xl" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
                   <div style="font-weight:700;color:#fff;font-size:15px;margin-bottom:4px;">กล้องพร้อมใช้งาน</div>
                   <div style="font-size:12px;opacity:0.85;">กด “เปิดกล้องสแกน” เพื่อสแกนต่อเนื่อง<br>หรือเลือก “ถ่ายรูปสแกน” บน iPhone</div>
                 </div>
               </div>
               <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
                 <button id="btnToggleCam" class="btn btn-primary" onclick="toggleCamera()"></button>
-                <button id="btnTorch" class="btn hidden" onclick="toggleTorch()">
-                  <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><path d="M6 6h12M12 12v2"/></svg>ไฟฉาย
-                </button>
-                <label class="btn" style="cursor:pointer;">
-                  <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>ถ่ายรูปสแกน
-                  <input id="photoScanInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoScan(event)" />
-                </label>
+                <button id="btnTorch" class="btn hidden" onclick="toggleTorch()"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><path d="M6 6h12M12 12v2"/></svg>ไฟฉาย</button>
+                <label class="btn" style="cursor:pointer;"><svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>ถ่ายรูปสแกน<input id="photoScanInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoScan(event)" /></label>
               </div>
               <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);display:flex;gap:8px;">
                 <input id="manualInput" class="input" type="text" placeholder="พิมพ์เลขที่ / รหัส / ชื่อ เช่น 12" onkeydown="if(event.key==='Enter') handleManualScan()" />
-                <button class="btn btn-primary" onclick="handleManualScan()">
-                  <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ค้นหา
-                </button>
+                <button class="btn btn-primary" onclick="handleManualScan()"><svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ค้นหา</button>
               </div>
             </div>
 
             <div>
               <div id="currentStudentCard" class="card hidden" style="border-color:var(--primary);">
-                <div class="card-header" style="margin-bottom:10px;">
-                  <div>
-                    <h3 id="curStuName" class="card-title" style="font-size:18px;">-</h3>
-                    <div id="curStuMeta" style="font-size:12px;color:var(--text-muted);">-</div>
-                  </div>
-                  <span id="curStuStatusBadge" class="badge badge-primary">-</span>
-                </div>
+                <div class="card-header" style="margin-bottom:10px;"><div><h3 id="curStuName" class="card-title" style="font-size:18px;">-</h3><div id="curStuMeta" style="font-size:12px;color:var(--text-muted);">-</div></div><span id="curStuStatusBadge" class="badge badge-primary">-</span></div>
                 <div id="curStuScoreArea"></div>
               </div>
-              <div class="card">
-                <div class="card-header">
-                  <h3 class="card-title">ประวัติสแกนรอบนี้</h3>
-                  <span id="scanCountBadge" class="badge badge-success">0 รายการ</span>
-                </div>
-                <div id="recentLogs">
-                  <div style="color:var(--text-muted);font-size:13px;text-align:center;padding:18px 0;">ยังไม่มีรายการสแกนในรอบนี้</div>
-                </div>
+              <div class="card stagger-item" style="--i:2;">
+                <div class="card-header"><h3 class="card-title">ประวัติสแกนรอบนี้</h3><span id="scanCountBadge" class="badge badge-success">0 รายการ</span></div>
+                <div id="recentLogs"><div style="color:var(--text-muted);font-size:13px;text-align:center;padding:18px 0;">ยังไม่มีรายการสแกนในรอบนี้</div></div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- TAB 3: CLASSROOM (List + Bulk Check, Exams, Matrix, QR Print) -->
+        <!-- TAB 3: CLASSROOM -->
         <section id="viewClassroom" class="hidden">
           <div id="clsStatsStrip" class="kpi-row"></div>
-
-          <div class="card">
+          <div class="card stagger-item" style="--i:2;">
             <div class="card-header">
               <div class="segmented">
                 <button id="subBtnList" class="active" onclick="switchClassSub('list')">รายชื่อ</button>
@@ -787,16 +840,10 @@
                 <button id="subBtnMatrix" onclick="switchClassSub('matrix')">ตารางสรุป</button>
                 <button id="subBtnQr" onclick="switchClassSub('qr')">พิมพ์ QR</button>
               </div>
-              <button class="btn btn-sm" onclick="refreshCurrentClass()">
-                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>โหลดใหม่
-              </button>
+              <button class="btn btn-sm" onclick="refreshCurrentClass()"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>โหลดใหม่</button>
             </div>
+            <div style="margin-bottom:14px;"><input id="clsSearchInput" class="input" placeholder="ค้นหาชื่อ ชื่อเล่น เลขที่ หรือรหัสนักเรียน..." oninput="renderClassroomSub()" /></div>
 
-            <div style="margin-bottom:14px;">
-              <input id="clsSearchInput" class="input" placeholder="ค้นหาชื่อ ชื่อเล่น เลขที่ หรือรหัสนักเรียน..." oninput="renderClassroomSub()" />
-            </div>
-
-            <!-- Sub-view: Status List + Bulk Check -->
             <div id="subViewList">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
                 <div class="segmented">
@@ -805,43 +852,30 @@
                   <button id="fltDone" onclick="setStatusFilter('done')">ส่งแล้ว</button>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button class="btn btn-sm btn-emerald" onclick="bulkCheckFiltered(true)">
-                    <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>ส่งครบยกชุด
-                  </button>
+                  <button class="btn btn-sm btn-emerald" onclick="bulkCheckFiltered(true)"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>ส่งครบยกชุด</button>
                   <button class="btn btn-sm btn-danger-soft" onclick="bulkCheckFiltered(false)">ล้างยกชุด</button>
-                  <button class="btn btn-sm" onclick="copyMissingListForLine()">
-                    <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>คัดลอก (LINE)
-                  </button>
+                  <button class="btn btn-sm" onclick="copyMissingListForLine()"><svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>คัดลอก (LINE)</button>
                 </div>
               </div>
               <div id="studentListContainer"></div>
             </div>
 
-            <!-- Sub-view: Midterm / Final Exam Editor -->
             <div id="subViewExams" class="hidden">
               <div id="examHeaderInfo" style="margin-bottom:12px;font-size:13px;color:var(--text-muted);"></div>
               <div id="examListContainer"></div>
             </div>
 
-            <!-- Sub-view: Matrix -->
             <div id="subViewMatrix" class="hidden">
-              <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
-                <button class="btn btn-sm btn-primary" onclick="exportMatrixCsv()">
-                  <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>ส่งออก CSV
-                </button>
-              </div>
+              <div style="display:flex;justify-content:flex-end;margin-bottom:10px;"><button class="btn btn-sm btn-primary" onclick="exportMatrixCsv()"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>ส่งออก CSV</button></div>
               <div id="matrixContainer" class="matrix-wrap"></div>
             </div>
 
-            <!-- Sub-view: QR Print -->
             <div id="subViewQr" class="hidden">
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
                 <button class="btn btn-sm" onclick="selectAllFilteredQr(true)">เลือกทั้งหมด (ตามค้นหา)</button>
                 <button class="btn btn-sm" onclick="selectAllFilteredQr(false)">ล้างที่เลือก</button>
                 <span id="qrSelectedCount" class="badge badge-primary">เลือก 0 คน</span>
-                <button class="btn btn-sm btn-primary" style="margin-left:auto;" onclick="printSelectedQr()">
-                  <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>พิมพ์ที่เลือก
-                </button>
+                <button class="btn btn-sm btn-primary" style="margin-left:auto;" onclick="printSelectedQr()"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>พิมพ์ที่เลือก</button>
               </div>
               <div id="qrPreviewGrid" class="qr-grid"></div>
             </div>
@@ -852,64 +886,36 @@
         <section id="viewSettings" class="hidden">
           <div class="settings-grid">
             <div>
-              <div class="card">
+              <div class="card stagger-item" style="--i:0;">
                 <h3 class="card-title" style="margin-bottom:8px;">การสแกนและการแสดงผล</h3>
-                <div class="switch-row">
-                  <div><div style="font-weight:600;font-size:14px;">โหมดมืด (Dark Mode)</div><div style="font-size:12px;color:var(--text-muted);">ปรับสีหน้าจอให้สบายตาในที่แสงน้อย</div></div>
-                  <label class="toggle"><input id="optDark" type="checkbox" onchange="toggleDarkMode(this.checked)" /><span class="slider"></span></label>
-                </div>
-                <div class="switch-row">
-                  <div><div style="font-weight:600;font-size:14px;">บันทึกอัตโนมัติทันทีที่สแกน</div><div style="font-size:12px;color:var(--text-muted);">เหมาะกับงาน Checkbox หรือให้คะแนนเต็มทันที</div></div>
-                  <label class="toggle"><input id="optAutoSave" type="checkbox" onchange="savePrefs()" /><span class="slider"></span></label>
-                </div>
-                <div class="switch-row">
-                  <div><div style="font-weight:600;font-size:14px;">ป้องกันการบันทึกทับ</div><div style="font-size:12px;color:var(--text-muted);">เตือนก่อนถ้าช่องนั้นมีคะแนนอยู่แล้ว</div></div>
-                  <label class="toggle"><input id="optPreventOverwrite" type="checkbox" onchange="savePrefs()" /><span class="slider"></span></label>
-                </div>
-                <div class="switch-row">
-                  <div><div style="font-weight:600;font-size:14px;">เสียง Beep เมื่อสแกนติด</div><div style="font-size:12px;color:var(--text-muted);">ส่งเสียงสั้น ๆ ยืนยันการตรวจงาน</div></div>
-                  <label class="toggle"><input id="optBeep" type="checkbox" onchange="savePrefs()" /><span class="slider"></span></label>
-                </div>
-                <div class="switch-row">
-                  <div><div style="font-weight:600;font-size:14px;">สั่นแจ้งเตือน (Vibrate)</div><div style="font-size:12px;color:var(--text-muted);">รองรับบนอุปกรณ์ที่เปิดใช้งานการสั่น</div></div>
-                  <label class="toggle"><input id="optVibrate" type="checkbox" onchange="savePrefs()" /><span class="slider"></span></label>
-                </div>
+                <div class="switch-row"><div><div style="font-weight:600;font-size:14px;">โหมดมืด (Dark Mode)</div><div style="font-size:12px;color:var(--text-muted);">ปรับสีหน้าจอให้สบายตาในที่แสงน้อย</div></div><label class="toggle"><input id="optDark" type="checkbox" onchange="toggleDarkMode(this.checked)" /><span class="slider"></span></label></div>
+                <div class="switch-row"><div><div style="font-weight:600;font-size:14px;">บันทึกอัตโนมัติทันทีที่สแกน</div><div style="font-size:12px;color:var(--text-muted);">เหมาะกับงาน Checkbox หรือให้คะแนนเต็มทันที</div></div><label class="toggle"><input id="optAutoSave" type="checkbox" onchange="savePrefs()" /><span class="slider"></span></label></div>
+                <div class="switch-row"><div><div style="font-weight:600;font-size:14px;">ป้องกันการบันทึกทับ</div><div style="font-size:12px;color:var(--text-muted);">เตือนก่อนถ้าช่องนั้นมีคะแนนอยู่แล้ว</div></div><label class="toggle"><input id="optPreventOverwrite" type="checkbox" onchange="savePrefs()" /><span class="slider"></span></label></div>
+                <div class="switch-row"><div><div style="font-weight:600;font-size:14px;">เสียง Beep เมื่อสแกนติด</div><div style="font-size:12px;color:var(--text-muted);">ส่งเสียงสั้น ๆ ยืนยันการตรวจงาน</div></div><label class="toggle"><input id="optBeep" type="checkbox" onchange="savePrefs()" /><span class="slider"></span></label></div>
+                <div class="switch-row"><div><div style="font-weight:600;font-size:14px;">สั่นแจ้งเตือน (Vibrate)</div><div style="font-size:12px;color:var(--text-muted);">รองรับบนอุปกรณ์ที่เปิดใช้งานการสั่น</div></div><label class="toggle"><input id="optVibrate" type="checkbox" onchange="savePrefs()" /><span class="slider"></span></label></div>
               </div>
 
-              <div class="card">
+              <div class="card stagger-item" style="--i:1;">
                 <h3 class="card-title" style="margin-bottom:8px;">ตั้งค่าหน้านักเรียน (ประกาศ &amp; คะแนนสอบ)</h3>
-                <div class="field">
-                  <label for="portalNoticeInput">ข้อความประกาศถึงนักเรียน (เว้นว่างเพื่อซ่อน)</label>
-                  <textarea id="portalNoticeInput" class="textarea" placeholder="เช่น ส่งงานค้างส่งได้ถึงวันศุกร์นี้ เวลา 16:00 น."></textarea>
-                </div>
-                <div class="switch-row">
-                  <div><div style="font-weight:600;font-size:14px;">แสดงคะแนนสอบกลางภาคให้นักเรียนเห็น</div></div>
-                  <label class="toggle"><input id="optShowMidExam" type="checkbox" checked /><span class="slider"></span></label>
-                </div>
-                <div class="switch-row">
-                  <div><div style="font-weight:600;font-size:14px;">แสดงคะแนนสอบปลายภาคให้นักเรียนเห็น</div></div>
-                  <label class="toggle"><input id="optShowFinalExam" type="checkbox" checked /><span class="slider"></span></label>
-                </div>
+                <div class="field"><label for="portalNoticeInput">ข้อความประกาศถึงนักเรียน (เว้นว่างเพื่อซ่อน)</label><textarea id="portalNoticeInput" class="textarea" placeholder="เช่น ส่งงานค้างส่งได้ถึงวันศุกร์นี้ เวลา 16:00 น."></textarea></div>
+                <div class="switch-row"><div><div style="font-weight:600;font-size:14px;">แสดงคะแนนสอบกลางภาคให้นักเรียนเห็น</div></div><label class="toggle"><input id="optShowMidExam" type="checkbox" checked /><span class="slider"></span></label></div>
+                <div class="switch-row"><div><div style="font-weight:600;font-size:14px;">แสดงคะแนนสอบปลายภาคให้นักเรียนเห็น</div></div><label class="toggle"><input id="optShowFinalExam" type="checkbox" checked /><span class="slider"></span></label></div>
                 <button id="btnSavePortalCfg" class="btn btn-primary btn-block" style="margin-top:10px;" onclick="savePortalConfigToServer()">บันทึกการตั้งค่าหน้านักเรียน</button>
               </div>
             </div>
 
             <div>
-              <div class="card">
+              <div class="card stagger-item" style="--i:2;">
                 <h3 class="card-title" style="margin-bottom:8px;">แชร์หน้าเช็คคะแนนให้นักเรียน</h3>
                 <p style="font-size:13px;color:var(--text-muted);margin:0 0 10px;">ส่งลิงก์เข้ากลุ่ม LINE หรือเปิด QR Code ขึ้นจอโปรเจกเตอร์หน้าห้อง</p>
                 <div style="display:flex;gap:8px;margin-bottom:10px;">
                   <input id="studentShareUrl" class="input" type="text" readonly />
-                  <button class="btn btn-primary" onclick="copyStudentShareUrl()">
-                    <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>คัดลอก
-                  </button>
+                  <button class="btn btn-primary" onclick="copyStudentShareUrl()"><svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>คัดลอก</button>
                 </div>
-                <button class="btn btn-emerald btn-block" onclick="openProjectorQrModal()">
-                  <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>เปิด QR Code เต็มจอหน้าห้อง
-                </button>
+                <button class="btn btn-emerald btn-block" onclick="openProjectorQrModal()"><svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>เปิด QR Code เต็มจอหน้าห้อง</button>
               </div>
 
-              <div class="card">
+              <div class="card stagger-item" style="--i:3;">
                 <h3 class="card-title" style="margin-bottom:10px;">ความปลอดภัย (PIN ครูผู้สอน)</h3>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                   <div class="field"><label for="oldPinInput">PIN เดิม</label><input id="oldPinInput" class="input" type="password" inputmode="numeric" placeholder="****" /></div>
@@ -917,9 +923,7 @@
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button class="btn btn-primary" onclick="submitChangePin()">บันทึก PIN ใหม่</button>
-                  <button class="btn btn-danger-soft" onclick="lockApp(true)">
-                    <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>ล็อกระบบ
-                  </button>
+                  <button class="btn btn-danger-soft" onclick="lockApp(true)"><svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>ล็อกระบบ</button>
                 </div>
               </div>
             </div>
@@ -930,18 +934,10 @@
 
     <div class="bottom-nav-wrap">
       <nav class="bottom-nav">
-        <button class="active" data-tab="overview" onclick="switchTab('overview')">
-          <svg class="ic ic-md" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>ภาพรวม
-        </button>
-        <button data-tab="scan" onclick="switchTab('scan')">
-          <svg class="ic ic-md" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 12h10"/></svg>สแกน
-        </button>
-        <button data-tab="classroom" onclick="switchTab('classroom')">
-          <svg class="ic ic-md" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>ห้องเรียน
-        </button>
-        <button data-tab="settings" onclick="switchTab('settings')">
-          <svg class="ic ic-md" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>ตั้งค่า
-        </button>
+        <button class="active" data-tab="overview" onclick="switchTab('overview')"><svg class="ic ic-md" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>ภาพรวม</button>
+        <button data-tab="scan" onclick="switchTab('scan')"><svg class="ic ic-md" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 12h10"/></svg>สแกน</button>
+        <button data-tab="classroom" onclick="switchTab('classroom')"><svg class="ic ic-md" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>ห้องเรียน</button>
+        <button data-tab="settings" onclick="switchTab('settings')"><svg class="ic ic-md" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>ตั้งค่า</button>
       </nav>
     </div>
   </div>
@@ -949,10 +945,7 @@
   <!-- MODALS -->
   <div id="modalProjectorQr" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modalProjectorQr')">
     <div class="modal" style="text-align:center;">
-      <div class="card-header">
-        <h3 class="card-title">สแกนเพื่อเช็คคะแนนของตัวเอง</h3>
-        <button class="btn btn-sm btn-icon" onclick="closeModal('modalProjectorQr')"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-      </div>
+      <div class="card-header"><h3 class="card-title">สแกนเพื่อเช็คคะแนนของตัวเอง</h3><button class="btn btn-sm btn-icon" onclick="closeModal('modalProjectorQr')"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <div style="background:#fff;padding:18px;border-radius:20px;display:inline-grid;place-items:center;margin:6px auto 14px;border:1px solid #e2e8f0;"><div id="projectorQrBox"></div></div>
       <div style="font-size:14px;font-weight:700;margin-bottom:4px;">ให้นักเรียนสแกนแล้วกรอก “เลขที่ + เลขประจำตัว”</div>
       <div id="projectorUrlText" style="font-size:12px;color:var(--text-muted);word-break:break-all;margin-bottom:14px;"></div>
@@ -962,10 +955,7 @@
 
   <div id="modalAddAssignment" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modalAddAssignment')">
     <div class="modal">
-      <div class="card-header">
-        <h3 class="card-title">เพิ่มช่องงานใหม่</h3>
-        <button class="btn btn-sm btn-icon" onclick="closeModal('modalAddAssignment')"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-      </div>
+      <div class="card-header"><h3 class="card-title">เพิ่มช่องงานใหม่</h3><button class="btn btn-sm btn-icon" onclick="closeModal('modalAddAssignment')"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <div class="field"><label for="addSection">ช่วงคะแนน</label><select id="addSection" class="select"><option value="กลางภาค">กลางภาค</option><option value="ปลายภาค">ปลายภาค</option></select></div>
       <div class="field"><label for="addTitle">ชื่องาน</label><input id="addTitle" class="input" type="text" placeholder="เช่น คำศัพท์บทที่ 6 หน้า 58" /></div>
       <div class="field"><label for="addMax">คะแนนเต็ม (เว้นว่างได้)</label><input id="addMax" class="input" type="text" placeholder="เช่น 5 หรือ 10" /></div>
@@ -976,10 +966,7 @@
 
   <div id="modalEditAssignment" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modalEditAssignment')">
     <div class="modal">
-      <div class="card-header">
-        <h3 class="card-title">แก้ไขช่องงาน</h3>
-        <button class="btn btn-sm btn-icon" onclick="closeModal('modalEditAssignment')"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-      </div>
+      <div class="card-header"><h3 class="card-title">แก้ไขช่องงาน</h3><button class="btn btn-sm btn-icon" onclick="closeModal('modalEditAssignment')"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <div class="field"><label for="editTitle">ชื่องาน</label><input id="editTitle" class="input" type="text" /></div>
       <div class="field"><label for="editMax">คะแนนเต็ม</label><input id="editMax" class="input" type="text" placeholder="เช่น 5" /></div>
       <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn" onclick="closeModal('modalEditAssignment')">ยกเลิก</button><button id="btnConfirmEdit" class="btn btn-primary" onclick="submitEditAssignment()">บันทึกการแก้ไข</button></div>
@@ -988,14 +975,8 @@
 
   <div id="modalStudentProfile" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modalStudentProfile')">
     <div class="modal">
-      <div class="card-header">
-        <div><h3 id="profName" class="card-title">-</h3><div id="profMeta" style="font-size:12px;color:var(--text-muted);">-</div></div>
-        <button class="btn btn-sm btn-icon" onclick="closeModal('modalStudentProfile')"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-      </div>
-      <div class="segmented" style="margin-bottom:14px;">
-        <button id="profTabCurrent" class="active" onclick="switchProfileTab('current')">เช็คงานปัจจุบัน</button>
-        <button id="profTabAll" onclick="switchProfileTab('all')">สรุปทั้งเทอม</button>
-      </div>
+      <div class="card-header"><div><h3 id="profName" class="card-title">-</h3><div id="profMeta" style="font-size:12px;color:var(--text-muted);">-</div></div><button class="btn btn-sm btn-icon" onclick="closeModal('modalStudentProfile')"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <div class="segmented" style="margin-bottom:14px;"><button id="profTabCurrent" class="active" onclick="switchProfileTab('current')">เช็คงานปัจจุบัน</button><button id="profTabAll" onclick="switchProfileTab('all')">สรุปทั้งเทอม</button></div>
       <div id="profBody"></div>
     </div>
   </div>
@@ -1039,6 +1020,7 @@
       torchOn: false,
       lastScanText: '',
       lastScanAt: 0,
+      isRefreshing: false,
       prefs: Object.assign({ dark: false, autoSave: true, preventOverwrite: true, beep: true, vibrate: true }, JSON.parse(localStorage.getItem('tps_prefs') || '{}'))
     };
 
@@ -1049,6 +1031,8 @@
       updateCameraBtnUI(false);
       updateOfflineUI();
       updateNetBadge();
+      initStickyHeaderShadow();
+      initPullToRefresh();
       const studentUrl = `${window.location.href.split('?')[0]}?mode=student`;
       document.getElementById('studentShareUrl').value = studentUrl;
       document.getElementById('projectorUrlText').textContent = studentUrl;
@@ -1067,346 +1051,303 @@
       else showRoleSelectScreen();
     })();
 
-    function updateCameraBtnUI(active) {
-      const btn = document.getElementById('btnToggleCam');
-      if (!btn) return;
-      btn.innerHTML = active ? ICONS.camOff : ICONS.camOn;
-      btn.classList.toggle('btn-primary', !active);
-      btn.classList.toggle('btn-danger-soft', active);
+    // ===== Sticky Header Scroll Shadow =====
+    function initStickyHeaderShadow() {
+      const update = () => {
+        const scrolled = (window.scrollY || document.documentElement.scrollTop || 0) > 8;
+        const tb = document.getElementById('teacherTopbar');
+        const pb = document.getElementById('portalStickyBar');
+        if (tb) tb.classList.toggle('is-scrolled', scrolled);
+        if (pb) pb.classList.toggle('is-scrolled', scrolled);
+      };
+      window.addEventListener('scroll', update, { passive: true });
+      update();
     }
 
-    function updateThemeIcons() {
-      const isDark = document.documentElement.classList.contains('dark');
-      document.querySelectorAll('.theme-toggle-btn').forEach(btn => { btn.innerHTML = isDark ? ICONS.sun : ICONS.moon; });
+    // ===== Re-trigger Stagger Animation Helper =====
+    function replayStagger(containerEl) {
+      if (!containerEl) return;
+      containerEl.querySelectorAll('.stagger-item').forEach((el, idx) => {
+        el.style.setProperty('--i', String(Math.min(idx, 12)));
+        el.style.animation = 'none';
+        void el.offsetWidth;
+        el.style.animation = '';
+      });
     }
 
-    function updateNetBadge() {
-      const b = document.getElementById('netStatusBadge');
-      if (!b) return;
-      b.className = `badge ${navigator.onLine ? 'badge-success' : 'badge-warning'} desktop-only`;
-      b.innerHTML = navigator.onLine ? '<span class="dot dot-green"></span> ออนไลน์' : '<span class="dot dot-amber"></span> ออฟไลน์';
+    function idxStyle(i) {
+      return `--i:${Math.min(i, 14)};`;
     }
 
-    function hideAllScreens() {
-      stopCameraSafe();
-      ['roleSelectScreen', 'pinScreen', 'studentPortalScreen', 'teacherApp'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    // ===== Pull-to-Refresh + Smart Global Refresh =====
+    function setRefreshSpinning(active) {
+      document.querySelectorAll('.refresh-trigger-btn').forEach(btn => {
+        btn.classList.toggle('is-spinning', active);
+        btn.disabled = active;
+      });
     }
 
-    function showRoleSelectScreen() { hideAllScreens(); document.getElementById('roleSelectScreen').classList.remove('hidden'); STATE.pinInput = ''; renderPinDots(); document.getElementById('pinError').textContent = ''; }
-
-    function openTeacherLogin() {
-      hideAllScreens();
-      if (STATE.pin) { verifySavedPinAndEnter(); return; }
-      STATE.pinInput = ''; renderPinDots(); document.getElementById('pinError').textContent = ''; document.getElementById('pinScreen').classList.remove('hidden');
-    }
-
-    async function verifySavedPinAndEnter() {
-      document.getElementById('pinScreen').classList.remove('hidden');
-      document.getElementById('pinError').textContent = 'กำลังตรวจสอบรหัสผ่าน...';
+    async function refreshActiveViewData(showFeedback = true) {
+      if (STATE.isRefreshing) return;
+      STATE.isRefreshing = true;
+      setRefreshSpinning(true);
       try {
-        const res = await apiGet('verifyPin', { pin: STATE.pin });
-        if (res && res.valid) enterTeacherApp();
-        else { STATE.pin = ''; localStorage.removeItem('tps_pin'); STATE.pinInput = ''; renderPinDots(); document.getElementById('pinError').textContent = 'รหัส PIN ถูกเปลี่ยนแล้ว กรุณากรอกรหัสใหม่'; }
-      } catch (_) { STATE.pinInput = ''; renderPinDots(); document.getElementById('pinError').textContent = ''; }
+        const studentVisible = !document.getElementById('studentPortalScreen').classList.contains('hidden');
+        const teacherVisible = !document.getElementById('teacherApp').classList.contains('hidden');
+
+        if (studentVisible) {
+          await Promise.all([loadPublicClassNames(), loadPortalConfigForStudent()]);
+          const no = document.getElementById('stuNoInput').value.trim();
+          const sid = document.getElementById('stuIdInput').value.trim();
+          const sheetName = document.getElementById('stuRoomSelect').value.trim();
+          if (no && sid && !document.getElementById('studentResultArea').classList.contains('hidden')) {
+            renderStudentReport(await apiGet('getStudentScoreReport', { no, studentId: sid, sheetName }));
+          }
+          if (showFeedback) showToast('รีเฟรชข้อมูลล่าสุดแล้ว', 'success');
+        } else if (teacherVisible) {
+          if (STATE.tab === 'overview') {
+            await loadClassOverview();
+            if (STATE.atRiskCache.length > 0) await loadAtRiskStudents();
+          } else if (STATE.tab === 'scan' || STATE.tab === 'classroom') {
+            if (STATE.currentClass) await refreshCurrentClass();
+            else await loadClassOverview();
+          } else if (STATE.tab === 'settings') {
+            await loadPortalConfigForTeacher();
+          }
+          if (showFeedback) showToast('รีเฟรชข้อมูลล่าสุดแล้ว', 'success');
+        }
+      } catch (err) {
+        if (showFeedback) showToast(err.message || 'รีเฟรชไม่สำเร็จ', 'error');
+      } finally {
+        STATE.isRefreshing = false;
+        setRefreshSpinning(false);
+      }
     }
 
-    function openStudentPortal() { hideAllScreens(); document.getElementById('studentPortalScreen').classList.remove('hidden'); loadPublicClassNames(); loadPortalConfigForStudent(); }
+    function initPullToRefresh() {
+      const indicator = document.getElementById('ptrIndicator');
+      const icon = document.getElementById('ptrIcon');
+      const text = document.getElementById('ptrText');
+      const TRIGGER_PX = 72;
+      const MAX_PX = 110;
+      let startY = 0;
+      let pulling = false;
+      let pullDist = 0;
 
-    function enterTeacherApp() {
-      hideAllScreens(); document.getElementById('teacherApp').classList.remove('hidden');
-      switchTab('overview'); loadPortalConfigForTeacher();
-      if (STATE.offlineQueue.length > 0 && navigator.onLine) flushOfflineQueue();
+      function canPull(target) {
+        if (STATE.isRefreshing || window.scrollY > 2) return false;
+        const onRole = !document.getElementById('roleSelectScreen').classList.contains('hidden');
+        const onPin = !document.getElementById('pinScreen').classList.contains('hidden');
+        if (onRole || onPin) return false;
+        if (document.querySelector('.modal-backdrop:not(.hidden)')) return false;
+        if (target && target.closest('input, select, textarea, .matrix-wrap, #qr-reader')) return false;
+        return true;
+      }
+
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1 || !canPull(e.target)) { pulling = false; return; }
+        startY = e.touches[0].clientY; pullDist = 0; pulling = true;
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!pulling) return;
+        const delta = e.touches[0].clientY - startY;
+        if (delta <= 0 || window.scrollY > 2) {
+          pullDist = 0; indicator.classList.remove('dragging', 'ready');
+          indicator.style.transform = 'translate(-50%, -72px)'; indicator.style.opacity = '0';
+          return;
+        }
+        pullDist = Math.min(MAX_PX, delta * 0.55);
+        const progress = Math.min(1, pullDist / TRIGGER_PX);
+        indicator.classList.add('dragging'); indicator.classList.toggle('ready', pullDist >= TRIGGER_PX);
+        indicator.style.transform = `translate(-50%, ${Math.round(pullDist - 54)}px)`;
+        indicator.style.opacity = String(progress);
+        icon.style.transform = `rotate(${Math.round(progress * 270)}deg)`;
+        text.textContent = pullDist >= TRIGGER_PX ? 'ปล่อยเพื่อรีเฟรช' : 'ดึงลงเพื่อรีเฟรช';
+      }, { passive: true });
+
+      document.addEventListener('touchend', async () => {
+        if (!pulling) return;
+        pulling = false; indicator.classList.remove('dragging', 'ready'); icon.style.transform = '';
+        if (pullDist >= TRIGGER_PX) {
+          indicator.classList.add('refreshing', 'is-spinning');
+          indicator.style.transform = ''; indicator.style.opacity = '';
+          text.textContent = 'กำลังรีเฟรช...';
+          await refreshActiveViewData(true);
+          setTimeout(() => {
+            indicator.classList.remove('refreshing', 'is-spinning');
+            indicator.style.transform = 'translate(-50%, -72px)'; indicator.style.opacity = '0';
+            text.textContent = 'ดึงลงเพื่อรีเฟรช';
+          }, 260);
+        } else {
+          indicator.style.transform = 'translate(-50%, -72px)'; indicator.style.opacity = '0';
+        }
+        pullDist = 0;
+      }, { passive: true });
     }
 
-    function lockApp(returnToRoleSelect = true) {
-      stopCameraSafe(); STATE.pin = ''; STATE.pinInput = ''; localStorage.removeItem('tps_pin');
-      if (returnToRoleSelect) showRoleSelectScreen();
-      else { hideAllScreens(); renderPinDots(); document.getElementById('pinError').textContent = ''; document.getElementById('pinScreen').classList.remove('hidden'); }
+    function updateCameraBtnUI(active) { const btn = document.getElementById('btnToggleCam'); if (!btn) return; btn.innerHTML = active ? ICONS.camOff : ICONS.camOn; btn.classList.toggle('btn-primary', !active); btn.classList.toggle('btn-danger-soft', active); }
+    function updateThemeIcons() { const isDark = document.documentElement.classList.contains('dark'); document.querySelectorAll('.theme-toggle-btn').forEach(btn => { btn.innerHTML = isDark ? ICONS.sun : ICONS.moon; }); }
+    function updateNetBadge() { const b = document.getElementById('netStatusBadge'); if (!b) return; b.className = `badge ${navigator.onLine ? 'badge-success' : 'badge-warning'} desktop-only`; b.innerHTML = navigator.onLine ? '<span class="dot dot-green"></span> ออนไลน์' : '<span class="dot dot-amber"></span> ออฟไลน์'; }
+    function hideAllScreens() { stopCameraSafe(); ['roleSelectScreen', 'pinScreen', 'studentPortalScreen', 'teacherApp'].forEach(id => document.getElementById(id).classList.add('hidden')); }
+    function showRoleSelectScreen() { hideAllScreens(); const el = document.getElementById('roleSelectScreen'); el.classList.remove('hidden'); replayStagger(el); STATE.pinInput = ''; renderPinDots(); document.getElementById('pinError').textContent = ''; window.scrollTo(0, 0); }
+    function openTeacherLogin() { hideAllScreens(); if (STATE.pin) { verifySavedPinAndEnter(); return; } STATE.pinInput = ''; renderPinDots(); document.getElementById('pinError').textContent = ''; document.getElementById('pinScreen').classList.remove('hidden'); window.scrollTo(0, 0); }
+    async function verifySavedPinAndEnter() {
+      document.getElementById('pinScreen').classList.remove('hidden'); document.getElementById('pinError').textContent = 'กำลังตรวจสอบรหัสผ่าน...';
+      try { const res = await apiGet('verifyPin', { pin: STATE.pin }); if (res && res.valid) enterTeacherApp(); else { STATE.pin = ''; localStorage.removeItem('tps_pin'); STATE.pinInput = ''; renderPinDots(); document.getElementById('pinError').textContent = 'รหัส PIN ถูกเปลี่ยนแล้ว กรุณากรอกรหัสใหม่'; } }
+      catch (_) { STATE.pinInput = ''; renderPinDots(); document.getElementById('pinError').textContent = ''; }
     }
-
+    function openStudentPortal() { hideAllScreens(); const el = document.getElementById('studentPortalScreen'); el.classList.remove('hidden'); replayStagger(el); loadPublicClassNames(); loadPortalConfigForStudent(); window.scrollTo(0, 0); }
+    function enterTeacherApp() { hideAllScreens(); document.getElementById('teacherApp').classList.remove('hidden'); switchTab('overview'); loadPortalConfigForTeacher(); if (STATE.offlineQueue.length > 0 && navigator.onLine) flushOfflineQueue(); }
+    function lockApp(returnToRoleSelect = true) { stopCameraSafe(); STATE.pin = ''; STATE.pinInput = ''; localStorage.removeItem('tps_pin'); if (returnToRoleSelect) showRoleSelectScreen(); else { hideAllScreens(); renderPinDots(); document.getElementById('pinError').textContent = ''; document.getElementById('pinScreen').classList.remove('hidden'); } }
     function isNetworkError(err) { return !navigator.onLine || (err && err.name === 'TypeError'); }
 
     async function apiGet(action, params = {}) {
       const qs = new URLSearchParams(Object.assign({ action }, params));
       const res = await fetch(`${DEFAULT_API_URL}?${qs.toString()}`, { method: 'GET' });
       const json = await res.json();
-      if (!json.ok) {
-        if (String(json.error || '').includes('PIN ไม่ถูกต้อง') && STATE.pin && action !== 'verifyPin') { showToast('รหัส PIN ถูกเปลี่ยนจากเครื่องอื่น กรุณาเข้าสู่ระบบใหม่', 'warning'); lockApp(false); }
-        throw new Error(json.error || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์');
-      }
+      if (!json.ok) { if (String(json.error || '').includes('PIN ไม่ถูกต้อง') && STATE.pin && action !== 'verifyPin') { showToast('รหัส PIN ถูกเปลี่ยนจากเครื่องอื่น กรุณาเข้าสู่ระบบใหม่', 'warning'); lockApp(false); } throw new Error(json.error || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์'); }
       return json.data;
     }
-
     async function apiPost(action, body = {}) {
       const res = await fetch(DEFAULT_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action }, body)) });
       const json = await res.json();
-      if (!json.ok) {
-        if (String(json.error || '').includes('PIN ไม่ถูกต้อง') && STATE.pin && action !== 'verifyPin' && action !== 'changePin') { showToast('รหัส PIN ถูกเปลี่ยนจากเครื่องอื่น กรุณาเข้าสู่ระบบใหม่', 'warning'); lockApp(false); }
-        throw new Error(json.error || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์');
-      }
+      if (!json.ok) { if (String(json.error || '').includes('PIN ไม่ถูกต้อง') && STATE.pin && action !== 'verifyPin' && action !== 'changePin') { showToast('รหัส PIN ถูกเปลี่ยนจากเครื่องอื่น กรุณาเข้าสู่ระบบใหม่', 'warning'); lockApp(false); } throw new Error(json.error || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์'); }
       return json.data;
     }
 
-    // ===== Portal Config (Notice & Hide/Show Exam Scores) =====
     async function loadPortalConfigForStudent() {
-      try {
-        const cfg = await apiGet('getPortalConfig');
-        const banner = document.getElementById('studentNoticeBanner');
-        if (cfg && cfg.notice) { document.getElementById('studentNoticeText').textContent = cfg.notice; banner.classList.remove('hidden'); }
-        else banner.classList.add('hidden');
-      } catch (_) {}
+      try { const cfg = await apiGet('getPortalConfig'); const b = document.getElementById('studentNoticeBanner'); if (cfg && cfg.notice) { document.getElementById('studentNoticeText').textContent = cfg.notice; b.classList.remove('hidden'); } else b.classList.add('hidden'); } catch (_) {}
     }
-
     async function loadPortalConfigForTeacher() {
-      try {
-        const cfg = await apiGet('getPortalConfig');
-        document.getElementById('portalNoticeInput').value = cfg.notice || '';
-        document.getElementById('optShowMidExam').checked = cfg.showMidtermExam !== false;
-        document.getElementById('optShowFinalExam').checked = cfg.showFinalExam !== false;
-      } catch (_) {}
+      try { const cfg = await apiGet('getPortalConfig'); document.getElementById('portalNoticeInput').value = cfg.notice || ''; document.getElementById('optShowMidExam').checked = cfg.showMidtermExam !== false; document.getElementById('optShowFinalExam').checked = cfg.showFinalExam !== false; } catch (_) {}
     }
-
     async function savePortalConfigToServer() {
-      const btn = document.getElementById('btnSavePortalCfg');
-      btn.disabled = true;
-      try {
-        await apiPost('savePortalConfig', {
-          pin: STATE.pin,
-          notice: document.getElementById('portalNoticeInput').value.trim(),
-          showMidtermExam: document.getElementById('optShowMidExam').checked,
-          showFinalExam: document.getElementById('optShowFinalExam').checked
-        });
-        showToast('บันทึกการตั้งค่าหน้านักเรียนแล้ว', 'success');
-      } catch (err) { showToast(err.message, 'error'); }
-      finally { btn.disabled = false; }
+      const btn = document.getElementById('btnSavePortalCfg'); btn.disabled = true;
+      try { await apiPost('savePortalConfig', { pin: STATE.pin, notice: document.getElementById('portalNoticeInput').value.trim(), showMidtermExam: document.getElementById('optShowMidExam').checked, showFinalExam: document.getElementById('optShowFinalExam').checked }); showToast('บันทึกการตั้งค่าหน้านักเรียนแล้ว', 'success'); }
+      catch (err) { showToast(err.message, 'error'); } finally { btn.disabled = false; }
     }
 
-    // ===== PIN =====
-    function renderPinDots(isError = false) {
-      const wrap = document.getElementById('pinDots');
-      wrap.classList.toggle('shake', isError);
-      wrap.querySelectorAll('.pin-dot').forEach((d, idx) => { d.classList.toggle('filled', idx < STATE.pinInput.length); d.classList.toggle('error', isError); });
-    }
+    function renderPinDots(isError = false) { const wrap = document.getElementById('pinDots'); wrap.classList.toggle('shake', isError); wrap.querySelectorAll('.pin-dot').forEach((d, idx) => { d.classList.toggle('filled', idx < STATE.pinInput.length); d.classList.toggle('error', isError); }); }
     function pinPress(d) { if (STATE.pinInput.length >= 4) return; STATE.pinInput += d; document.getElementById('pinError').textContent = ''; renderPinDots(); if (STATE.pinInput.length === 4) verifyEnteredPin(); }
     function pinBackspace() { STATE.pinInput = STATE.pinInput.slice(0, -1); renderPinDots(); }
     function pinClear() { STATE.pinInput = ''; document.getElementById('pinError').textContent = ''; renderPinDots(); }
     async function verifyEnteredPin() {
-      const attempt = STATE.pinInput;
-      document.getElementById('pinError').textContent = 'กำลังตรวจสอบ...';
-      try {
-        const res = await apiGet('verifyPin', { pin: attempt });
-        if (res && res.valid) { STATE.pin = attempt; localStorage.setItem('tps_pin', attempt); showToast('เข้าสู่ระบบสำเร็จ', 'success'); enterTeacherApp(); }
-        else { renderPinDots(true); document.getElementById('pinError').textContent = 'รหัส PIN ไม่ถูกต้อง'; setTimeout(() => { STATE.pinInput = ''; renderPinDots(false); }, 480); }
-      } catch (err) { document.getElementById('pinError').textContent = err.message || 'เชื่อมต่อไม่สำเร็จ'; STATE.pinInput = ''; renderPinDots(false); }
+      const attempt = STATE.pinInput; document.getElementById('pinError').textContent = 'กำลังตรวจสอบ...';
+      try { const res = await apiGet('verifyPin', { pin: attempt }); if (res && res.valid) { STATE.pin = attempt; localStorage.setItem('tps_pin', attempt); showToast('เข้าสู่ระบบสำเร็จ', 'success'); enterTeacherApp(); } else { renderPinDots(true); document.getElementById('pinError').textContent = 'รหัส PIN ไม่ถูกต้อง'; setTimeout(() => { STATE.pinInput = ''; renderPinDots(false); }, 480); } }
+      catch (err) { document.getElementById('pinError').textContent = err.message || 'เชื่อมต่อไม่สำเร็จ'; STATE.pinInput = ''; renderPinDots(false); }
     }
     async function submitChangePin() {
-      const oldPin = document.getElementById('oldPinInput').value.trim();
-      const newPin = document.getElementById('newPinInput').value.trim();
+      const oldPin = document.getElementById('oldPinInput').value.trim(); const newPin = document.getElementById('newPinInput').value.trim();
       if (!oldPin || !/^\d{4,8}$/.test(newPin)) return showToast('กรุณากรอก PIN เดิม และ PIN ใหม่ 4–8 หลัก', 'error');
-      try {
-        await apiPost('changePin', { oldPin, newPin }); STATE.pin = newPin; localStorage.setItem('tps_pin', newPin);
-        document.getElementById('oldPinInput').value = ''; document.getElementById('newPinInput').value = '';
-        showToast('เปลี่ยนรหัส PIN เรียบร้อยแล้ว', 'success');
-      } catch (err) { showToast(err.message, 'error'); }
+      try { await apiPost('changePin', { oldPin, newPin }); STATE.pin = newPin; localStorage.setItem('tps_pin', newPin); document.getElementById('oldPinInput').value = ''; document.getElementById('newPinInput').value = ''; showToast('เปลี่ยนรหัส PIN เรียบร้อยแล้ว', 'success'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
 
-    // ===== Student Portal =====
-    async function loadPublicClassNames() {
-      const sel = document.getElementById('stuRoomSelect');
-      if (sel.options.length > 1) return;
-      try {
-        const list = await apiGet('getPublicClassNames');
-        if (Array.isArray(list)) list.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = `ห้อง ${n}`; sel.appendChild(o); });
-      } catch (_) {}
-    }
-
+    async function loadPublicClassNames() { const sel = document.getElementById('stuRoomSelect'); if (sel.options.length > 1) return; try { const list = await apiGet('getPublicClassNames'); if (Array.isArray(list)) list.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = `ห้อง ${n}`; sel.appendChild(o); }); } catch (_) {} }
     async function submitStudentLookup(e) {
-      e.preventDefault();
-      const no = document.getElementById('stuNoInput').value.trim();
-      const studentId = document.getElementById('stuIdInput').value.trim();
-      const sheetName = document.getElementById('stuRoomSelect').value.trim();
-      const btn = document.getElementById('stuLookupBtn');
-      const area = document.getElementById('studentResultArea');
-      if (!no || !studentId) return;
-      btn.disabled = true; btn.textContent = 'กำลังค้นหา...'; area.classList.add('hidden');
+      e.preventDefault(); const no = document.getElementById('stuNoInput').value.trim(); const studentId = document.getElementById('stuIdInput').value.trim(); const sheetName = document.getElementById('stuRoomSelect').value.trim(); const btn = document.getElementById('stuLookupBtn'); const area = document.getElementById('studentResultArea');
+      if (!no || !studentId) return; btn.disabled = true; btn.textContent = 'กำลังค้นหา...'; area.classList.add('hidden');
       try { renderStudentReport(await apiGet('getStudentScoreReport', { no, studentId, sheetName })); }
-      catch (err) { area.classList.remove('hidden'); area.innerHTML = `<div class="banner banner-warning" style="justify-content:center;">${escapeHtml(err.message)}</div>`; }
+      catch (err) { area.classList.remove('hidden'); area.innerHTML = `<div class="banner banner-warning stagger-item" style="justify-content:center;${idxStyle(0)}">${escapeHtml(err.message)}</div>`; }
       finally { btn.disabled = false; btn.innerHTML = `${ICONS.search} ดูคะแนน`; }
     }
-
-    function buildCleanScoreTable(title, rows, totalText) {
+    function buildCleanScoreTable(title, rows, totalText, cardIdx) {
       const done = rows.filter(x => x.submitted).length;
-      if (!rows.length) return `<div class="stu-table-card"><div class="stu-table-head"><span>${escapeHtml(title)}</span><span class="badge badge-primary">0 งาน</span></div><div style="padding:22px;text-align:center;font-size:13px;color:var(--text-muted);">ยังไม่มีช่องงานในส่วนนี้</div></div>`;
-      const tbody = rows.map((item, idx) => `<tr><td class="c num-tab" style="color:var(--text-muted);width:38px;">${idx + 1}</td><td style="font-weight:600;">${escapeHtml(item.title)}</td><td class="c"><span class="badge ${item.submitted ? 'badge-success' : 'badge-danger'}">${escapeHtml(item.scoreText)}</span></td><td class="c num-tab" style="color:var(--text-muted);width:58px;">${escapeHtml(item.maxScore !== null ? item.maxScore : (item.rawMaxScore || '-'))}</td></tr>`).join('');
+      if (!rows.length) return `<div class="stu-table-card stagger-item" style="${idxStyle(cardIdx)}"><div class="stu-table-head"><span>${escapeHtml(title)}</span><span class="badge badge-primary">0 งาน</span></div><div style="padding:22px;text-align:center;font-size:13px;color:var(--text-muted);">ยังไม่มีช่องงานในส่วนนี้</div></div>`;
+      const tbody = rows.map((item, idx) => `<tr class="stagger-item" style="${idxStyle(idx)}"><td class="c num-tab" style="color:var(--text-muted);width:38px;">${idx + 1}</td><td style="font-weight:600;">${escapeHtml(item.title)}</td><td class="c"><span class="badge ${item.submitted ? 'badge-success' : 'badge-danger'}">${escapeHtml(item.scoreText)}</span></td><td class="c num-tab" style="color:var(--text-muted);width:58px;">${escapeHtml(item.maxScore !== null ? item.maxScore : (item.rawMaxScore || '-'))}</td></tr>`).join('');
       const tfoot = totalText ? `<tfoot><tr><td colspan="2">รวม${escapeHtml(title)}</td><td class="c num-tab" colspan="2" style="color:var(--primary);">${escapeHtml(totalText)}</td></tr></tfoot>` : '';
-      return `<div class="stu-table-card"><div class="stu-table-head"><span>${escapeHtml(title)}</span><span class="badge ${done === rows.length ? 'badge-success' : 'badge-primary'}">ส่งแล้ว ${done}/${rows.length}</span></div><div style="overflow-x:auto;"><table class="clean-table"><thead><tr><th class="c">#</th><th>รายการงาน</th><th class="c">คะแนน/สถานะ</th><th class="c">เต็ม</th></tr></thead><tbody>${tbody}</tbody>${tfoot}</table></div></div>`;
+      return `<div class="stu-table-card stagger-item" style="${idxStyle(cardIdx)}"><div class="stu-table-head"><span>${escapeHtml(title)}</span><span class="badge ${done === rows.length ? 'badge-success' : 'badge-primary'}">ส่งแล้ว ${done}/${rows.length}</span></div><div style="overflow-x:auto;"><table class="clean-table"><thead><tr><th class="c">#</th><th>รายการงาน</th><th class="c">คะแนน/สถานะ</th><th class="c">เต็ม</th></tr></thead><tbody>${tbody}</tbody>${tfoot}</table></div></div>`;
     }
-
-    function renderExamCard(label, examObj) {
-      const isHidden = examObj && examObj.hidden;
-      const hasScore = !isHidden && examObj && examObj.score !== null && examObj.score !== '';
+    function renderExamCard(label, examObj, i) {
+      const isHidden = examObj && examObj.hidden; const hasScore = !isHidden && examObj && examObj.score !== null && examObj.score !== '';
       const val = isHidden ? `<span class="badge badge-warning">${ICONS.lock} ยังไม่ประกาศ</span>` : (hasScore ? escapeHtml(examObj.score) : '-');
       const sub = isHidden ? 'รอครูเปิดประกาศผล' : (examObj && (examObj.maxScore !== null || examObj.rawMaxScore) ? `เต็ม ${escapeHtml(examObj.maxScore !== null ? examObj.maxScore : examObj.rawMaxScore)}` : (hasScore ? 'คะแนนสอบ' : 'ยังไม่มีคะแนน'));
-      return `<div class="exam-card"><div style="display:flex;align-items:center;gap:10px;"><div class="exam-icon-wrap">${ICONS.fileText}</div><div><div style="font-size:12px;font-weight:700;color:var(--text-secondary);">${escapeHtml(label)}</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${sub}</div></div></div><div class="score" style="${hasScore ? '' : 'color:var(--text-muted);font-size:14px;'}">${val}</div></div>`;
+      return `<div class="exam-card stagger-item" style="${idxStyle(i)}"><div style="display:flex;align-items:center;gap:10px;"><div class="exam-icon-wrap">${ICONS.fileText}</div><div><div style="font-size:12px;font-weight:700;color:var(--text-secondary);">${escapeHtml(label)}</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${sub}</div></div></div><div class="score" style="${hasScore ? '' : 'color:var(--text-muted);font-size:14px;'}">${val}</div></div>`;
     }
-
     function renderStudentReport(d) {
       const area = document.getElementById('studentResultArea'); area.classList.remove('hidden');
-      if (d.portalConfig) {
-        const bn = document.getElementById('studentNoticeBanner');
-        if (d.portalConfig.notice) { document.getElementById('studentNoticeText').textContent = d.portalConfig.notice; bn.classList.remove('hidden'); }
-        else bn.classList.add('hidden');
-      }
+      if (d.portalConfig) { const bn = document.getElementById('studentNoticeBanner'); if (d.portalConfig.notice) { document.getElementById('studentNoticeText').textContent = d.portalConfig.notice; bn.classList.remove('hidden'); } else bn.classList.add('hidden'); }
       const gradeLabels = new Set(['4', '3.5', '3', '2.5', '2', '1.5', '1', '0', 'ร', 'มส', 'ผ', 'มผ']);
       const clean = arr => (arr || []).filter(item => !(gradeLabels.has(String(item.title || '').trim()) && !item.isCheckbox && !item.rawMaxScore));
       const mid = Array.isArray(d.midtermItems) ? clean(d.midtermItems) : clean(d.items).filter(x => x.section === 'กลางภาค');
       const fin = Array.isArray(d.finalItems) ? clean(d.finalItems) : clean(d.items).filter(x => x.section !== 'กลางภาค');
-      const all = [...mid, ...fin];
-      const done = all.filter(x => x.submitted).length;
-      const total = all.length;
-      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const all = [...mid, ...fin]; const done = all.filter(x => x.submitted).length; const total = all.length; const pct = total > 0 ? Math.round((done / total) * 100) : 0;
       const initial = (d.fullName || 'น').replace(/^(เด็กชาย|เด็กหญิง|นาย|นางสาว|ด\.ช\.|ด\.ญ\.)/, '').trim().charAt(0) || 'น';
-      const badges = [];
-      if (d.grandTotal) badges.push(`<span class="badge badge-success">คะแนนรวม ${escapeHtml(d.grandTotal)}</span>`);
-      if (d.grade) badges.push(`<span class="badge badge-success">เกรด ${escapeHtml(d.grade)}</span>`);
-      area.innerHTML = `
-        <div class="stu-hero">
-          <div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1;">
-            <div class="stu-avatar">${escapeHtml(initial)}</div>
-            <div style="min-width:0;flex:1;">
-              <div style="font-size:19px;font-weight:800;line-height:1.25;">${escapeHtml(d.fullName)}${d.nickname ? ` (${escapeHtml(d.nickname)})` : ''}</div>
-              <div style="font-size:13px;color:var(--text-secondary);">ห้อง ${escapeHtml(d.sheetName)} • เลขที่ ${escapeHtml(d.no)} • รหัส ${escapeHtml(d.studentId)}</div>
-              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-            </div>
-          </div>
-          <div style="text-align:right;"><div class="num-tab" style="font-size:28px;font-weight:800;color:var(--primary);line-height:1;">${pct}%</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px;">ความคืบหน้าการส่ง</div></div>
-        </div>
-        <div class="kpi-row">
-          <div class="kpi-card"><div class="kpi-label">ส่งแล้ว</div><div class="kpi-value" style="color:var(--emerald);">${done}</div></div>
-          <div class="kpi-card"><div class="kpi-label">ยังไม่ส่ง</div><div class="kpi-value" style="color:var(--rose);">${Math.max(0, total - done)}</div></div>
-          <div class="kpi-card"><div class="kpi-label">งานทั้งหมด</div><div class="kpi-value">${total}</div></div>
-        </div>
-        ${badges.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">${badges.join('')}</div>` : ''}
-        <div class="exam-grid">${renderExamCard('สอบกลางภาค', d.midtermExam)}${renderExamCard('สอบปลายภาค', d.finalExam)}</div>
-        <div class="portal-tables-grid">${buildCleanScoreTable('คะแนนเก็บกลางภาค', mid, d.midtermTotal)}${buildCleanScoreTable('คะแนนเก็บปลายภาค', fin, d.finalTotal)}</div>
-      `;
+      const badges = []; if (d.grandTotal) badges.push(`<span class="badge badge-success">คะแนนรวม ${escapeHtml(d.grandTotal)}</span>`); if (d.grade) badges.push(`<span class="badge badge-success">เกรด ${escapeHtml(d.grade)}</span>`);
+      area.innerHTML = `<div class="stu-hero stagger-item" style="${idxStyle(0)}"><div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1;"><div class="stu-avatar">${escapeHtml(initial)}</div><div style="min-width:0;flex:1;"><div style="font-size:19px;font-weight:800;line-height:1.25;">${escapeHtml(d.fullName)}${d.nickname ? ` (${escapeHtml(d.nickname)})` : ''}</div><div style="font-size:13px;color:var(--text-secondary);">ห้อง ${escapeHtml(d.sheetName)} • เลขที่ ${escapeHtml(d.no)} • รหัส ${escapeHtml(d.studentId)}</div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div></div><div style="text-align:right;"><div class="num-tab" style="font-size:28px;font-weight:800;color:var(--primary);line-height:1;">${pct}%</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px;">ความคืบหน้าการส่ง</div></div></div><div class="kpi-row"><div class="kpi-card stagger-item" style="${idxStyle(1)}"><div class="kpi-label">ส่งแล้ว</div><div class="kpi-value" style="color:var(--emerald);">${done}</div></div><div class="kpi-card stagger-item" style="${idxStyle(2)}"><div class="kpi-label">ยังไม่ส่ง</div><div class="kpi-value" style="color:var(--rose);">${Math.max(0, total - done)}</div></div><div class="kpi-card stagger-item" style="${idxStyle(3)}"><div class="kpi-label">งานทั้งหมด</div><div class="kpi-value">${total}</div></div></div>${badges.length ? `<div class="stagger-item" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;${idxStyle(4)}">${badges.join('')}</div>` : ''}<div class="exam-grid">${renderExamCard('สอบกลางภาค', d.midtermExam, 4)}${renderExamCard('สอบปลายภาค', d.finalExam, 5)}</div><div class="portal-tables-grid">${buildCleanScoreTable('คะแนนเก็บกลางภาค', mid, d.midtermTotal, 6)}${buildCleanScoreTable('คะแนนเก็บปลายภาค', fin, d.finalTotal, 7)}</div>`;
     }
 
-    // ===== Preferences & Share =====
-    function applyPrefsToUI() {
-      document.documentElement.classList.toggle('dark', !!STATE.prefs.dark);
-      document.getElementById('optDark').checked = !!STATE.prefs.dark;
-      document.getElementById('optAutoSave').checked = !!STATE.prefs.autoSave;
-      document.getElementById('optPreventOverwrite').checked = !!STATE.prefs.preventOverwrite;
-      document.getElementById('optBeep').checked = !!STATE.prefs.beep;
-      document.getElementById('optVibrate').checked = !!STATE.prefs.vibrate;
-      updateThemeIcons();
-    }
+    function applyPrefsToUI() { document.documentElement.classList.toggle('dark', !!STATE.prefs.dark); document.getElementById('optDark').checked = !!STATE.prefs.dark; document.getElementById('optAutoSave').checked = !!STATE.prefs.autoSave; document.getElementById('optPreventOverwrite').checked = !!STATE.prefs.preventOverwrite; document.getElementById('optBeep').checked = !!STATE.prefs.beep; document.getElementById('optVibrate').checked = !!STATE.prefs.vibrate; updateThemeIcons(); }
     function toggleDarkMode(forceVal) { STATE.prefs.dark = typeof forceVal === 'boolean' ? forceVal : !STATE.prefs.dark; localStorage.setItem('tps_prefs', JSON.stringify(STATE.prefs)); applyPrefsToUI(); }
     function savePrefs() { STATE.prefs.autoSave = document.getElementById('optAutoSave').checked; STATE.prefs.preventOverwrite = document.getElementById('optPreventOverwrite').checked; STATE.prefs.beep = document.getElementById('optBeep').checked; STATE.prefs.vibrate = document.getElementById('optVibrate').checked; localStorage.setItem('tps_prefs', JSON.stringify(STATE.prefs)); }
     function copyStudentShareUrl() { navigator.clipboard.writeText(document.getElementById('studentShareUrl').value).then(() => showToast('คัดลอกลิงก์สำหรับนักเรียนแล้ว', 'success')); }
-    function openProjectorQrModal() {
-      const box = document.getElementById('projectorQrBox'); box.innerHTML = '';
-      if (window.QRCode) new QRCode(box, { text: document.getElementById('studentShareUrl').value, width: 210, height: 210 });
-      document.getElementById('modalProjectorQr').classList.remove('hidden');
-    }
+    function openProjectorQrModal() { const box = document.getElementById('projectorQrBox'); box.innerHTML = ''; if (window.QRCode) new QRCode(box, { text: document.getElementById('studentShareUrl').value, width: 210, height: 210 }); document.getElementById('modalProjectorQr').classList.remove('hidden'); }
 
-    // ===== Teacher Navigation & Overview =====
     function switchTab(tab) {
       if ((tab === 'scan' || tab === 'classroom') && !STATE.currentClass) { showToast('กรุณาเลือกห้องเรียนก่อนครับ', 'warning'); tab = 'overview'; }
-      STATE.tab = tab;
-      document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
+      STATE.tab = tab; document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
       document.getElementById('topbarTitle').textContent = PAGE_TITLES[tab] || 'TPS Smart Check';
       ['viewOverview', 'viewScan', 'viewClassroom', 'viewSettings'].forEach(id => document.getElementById(id).classList.add('hidden'));
-      if (tab === 'overview') { stopCameraSafe(); document.getElementById('viewOverview').classList.remove('hidden'); loadClassOverview(); }
-      else if (tab === 'scan') document.getElementById('viewScan').classList.remove('hidden');
-      else if (tab === 'classroom') { stopCameraSafe(); document.getElementById('viewClassroom').classList.remove('hidden'); renderClassroomSub(); }
-      else if (tab === 'settings') { stopCameraSafe(); document.getElementById('viewSettings').classList.remove('hidden'); loadPortalConfigForTeacher(); }
+      const map = { overview: 'viewOverview', scan: 'viewScan', classroom: 'viewClassroom', settings: 'viewSettings' };
+      const targetView = document.getElementById(map[tab]);
+      if (tab === 'overview') { stopCameraSafe(); targetView.classList.remove('hidden'); loadClassOverview(); }
+      else if (tab === 'scan') { targetView.classList.remove('hidden'); }
+      else if (tab === 'classroom') { stopCameraSafe(); targetView.classList.remove('hidden'); renderClassroomSub(); }
+      else if (tab === 'settings') { stopCameraSafe(); targetView.classList.remove('hidden'); loadPortalConfigForTeacher(); }
+      replayStagger(targetView);
+      window.scrollTo(0, 0);
     }
 
     async function loadClassOverview() {
-      const grid = document.getElementById('classGrid');
-      if (!STATE.classes.length) grid.innerHTML = '<div style="color:var(--text-muted);font-size:14px;">กำลังโหลดรายชื่อห้องเรียน...</div>';
+      const grid = document.getElementById('classGrid'); if (!STATE.classes.length) grid.innerHTML = '<div style="color:var(--text-muted);font-size:14px;">กำลังโหลดรายชื่อห้องเรียน...</div>';
       try {
-        const list = await apiGet('getClassOverviewList', { pin: STATE.pin });
-        STATE.classes = list || [];
+        STATE.classes = await apiGet('getClassOverviewList', { pin: STATE.pin }) || [];
         document.getElementById('kpiRooms').textContent = STATE.classes.length;
         document.getElementById('kpiStudents').textContent = STATE.classes.reduce((s, c) => s + (c.studentCount || 0), 0);
         document.getElementById('kpiActiveRoom').textContent = STATE.currentClass || '-';
-        grid.innerHTML = STATE.classes.map(c => `<button class="room-card ${STATE.currentClass === c.name ? 'active-room' : ''}" onclick="selectClass('${escapeJs(c.name)}')"><div style="display:flex;justify-content:space-between;align-items:center;"><div class="room-num">${escapeHtml(c.name)}</div>${STATE.currentClass === c.name ? '<span class="badge badge-primary">กำลังเปิด</span>' : ''}</div><div style="font-size:13px;color:var(--text-secondary);margin-top:10px;font-weight:600;">นักเรียน ${c.studentCount} คน</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">งาน ${c.namedAssignmentCount} ช่อง</div></button>`).join('');
+        grid.innerHTML = STATE.classes.map((c, idx) => `<button class="room-card stagger-item ${STATE.currentClass === c.name ? 'active-room' : ''}" style="${idxStyle(idx)}" onclick="selectClass('${escapeJs(c.name)}')"><div style="display:flex;justify-content:space-between;align-items:center;"><div class="room-num">${escapeHtml(c.name)}</div>${STATE.currentClass === c.name ? '<span class="badge badge-primary">กำลังเปิด</span>' : ''}</div><div style="font-size:13px;color:var(--text-secondary);margin-top:10px;font-weight:600;">นักเรียน ${c.studentCount} คน</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">งาน ${c.namedAssignmentCount} ช่อง</div></button>`).join('');
       } catch (err) { grid.innerHTML = `<div style="color:var(--rose);font-size:13px;">${escapeHtml(err.message)}</div>`; }
     }
 
     async function loadAtRiskStudents() {
-      const wrap = document.getElementById('atRiskContainer');
-      const threshold = document.getElementById('atRiskThreshold').value;
-      wrap.innerHTML = 'กำลังสแกนทุกห้องเรียน...';
+      const wrap = document.getElementById('atRiskContainer'); const threshold = document.getElementById('atRiskThreshold').value; wrap.innerHTML = 'กำลังสแกนทุกห้องเรียน...';
       try {
-        const res = await apiGet('getAtRiskStudents', { pin: STATE.pin, threshold });
-        const list = res.students || [];
-        STATE.atRiskCache = list;
-        if (!list.length) { wrap.innerHTML = `<div class="badge badge-success">${ICONS.check} ไม่พบนักเรียนที่ค้างส่งตั้งแต่ ${threshold} งานขึ้นไป</div>`; return; }
-        wrap.innerHTML = list.map((s, idx) => `
-          <div class="log-item">
-            <div style="min-width:0;flex:1;">
-              <div style="font-weight:700;font-size:14px;">ห้อง ${escapeHtml(s.sheetName)} • เลขที่ ${escapeHtml(s.no)} ${escapeHtml(s.fullName)}</div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">ค้าง: ${escapeHtml(s.missingTitles.join(', '))}</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span class="badge badge-danger">${s.missingCount}/${s.totalCount}</span>
-              <button class="btn btn-sm btn-icon" onclick="copyAtRiskOne(${idx})" title="คัดลอกแจ้ง LINE">${ICONS.copy}</button>
-            </div>
-          </div>
-        `).join('');
+        const res = await apiGet('getAtRiskStudents', { pin: STATE.pin, threshold }); const list = res.students || []; STATE.atRiskCache = list;
+        if (!list.length) { wrap.innerHTML = `<div class="badge badge-success stagger-item" style="${idxStyle(0)}">${ICONS.check} ไม่พบนักเรียนที่ค้างส่งตั้งแต่ ${threshold} งานขึ้นไป</div>`; return; }
+        wrap.innerHTML = list.map((s, idx) => `<div class="log-item stagger-item" style="${idxStyle(idx)}"><div style="min-width:0;flex:1;"><div style="font-weight:700;font-size:14px;">ห้อง ${escapeHtml(s.sheetName)} • เลขที่ ${escapeHtml(s.no)} ${escapeHtml(s.fullName)}</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">ค้าง: ${escapeHtml(s.missingTitles.join(', '))}</div></div><div style="display:flex;align-items:center;gap:6px;"><span class="badge badge-danger">${s.missingCount}/${s.totalCount}</span><button class="btn btn-sm btn-icon" onclick="copyAtRiskOne(${idx})" title="คัดลอกแจ้ง LINE">${ICONS.copy}</button></div></div>`).join('');
       } catch (err) { wrap.innerHTML = `<div style="color:var(--rose);">${escapeHtml(err.message)}</div>`; }
     }
-
     function copyAtRiskOne(idx) {
-      const s = STATE.atRiskCache[idx];
-      if (!s) return;
-      const msg = `แจ้งติดตามงานค้างส่ง ห้อง ${s.sheetName}\nเลขที่ ${s.no} ${s.fullName}\nค้างส่งทั้งหมด ${s.missingCount} งาน:\n` + s.missingTitles.map((t, i) => `${i + 1}. ${t}`).join('\n');
-      navigator.clipboard.writeText(msg).then(() => showToast('คัดลอกข้อความแจ้งผู้ปกครอง/นักเรียนแล้ว', 'success'));
+      const s = STATE.atRiskCache[idx]; if (!s) return;
+      navigator.clipboard.writeText(`แจ้งติดตามงานค้างส่ง ห้อง ${s.sheetName}\nเลขที่ ${s.no} ${s.fullName}\nค้างส่งทั้งหมด ${s.missingCount} งาน:\n` + s.missingTitles.map((t, i) => `${i + 1}. ${t}`).join('\n')).then(() => showToast('คัดลอกข้อความแจ้งผู้ปกครอง/นักเรียนแล้ว', 'success'));
     }
 
     async function selectClass(sheetName) {
       STATE.currentClass = sheetName; STATE.lastScanText = ''; STATE.lastScanAt = 0; STATE.qrSelectedIds.clear();
-      document.getElementById('topbarRoomBadge').textContent = `ห้อง ${sheetName}`;
-      document.getElementById('topbarRoomBadge').classList.remove('hidden');
-      document.getElementById('sidebarRoomPill').textContent = `ห้องเรียนปัจจุบัน: ${sheetName}`;
-      document.getElementById('kpiActiveRoom').textContent = sheetName;
-      document.getElementById('wrongClassBanner').classList.add('hidden');
-      showToast(`กำลังโหลดห้อง ${sheetName}...`);
+      document.getElementById('topbarRoomBadge').textContent = `ห้อง ${sheetName}`; document.getElementById('topbarRoomBadge').classList.remove('hidden');
+      document.getElementById('sidebarRoomPill').textContent = `ห้องเรียนปัจจุบัน: ${sheetName}`; document.getElementById('kpiActiveRoom').textContent = sheetName;
+      document.getElementById('wrongClassBanner').classList.add('hidden'); showToast(`กำลังโหลดห้อง ${sheetName}...`);
       try { STATE.classData = await apiGet('getClassData', { pin: STATE.pin, sheetName }); populateAssignmentSelect(); switchTab('scan'); showToast(`พร้อมตรวจงานห้อง ${sheetName}`, 'success'); }
       catch (err) { showToast(err.message, 'error'); }
     }
-
-    async function refreshCurrentClass() {
-      if (!STATE.currentClass) return;
-      try { STATE.classData = await apiGet('getClassData', { pin: STATE.pin, sheetName: STATE.currentClass }); populateAssignmentSelect(STATE.activeColIndex); renderClassroomSub(); showToast('อัปเดตข้อมูลล่าสุดแล้ว', 'success'); }
-      catch (err) { showToast(err.message, 'error'); }
-    }
-
+    async function refreshCurrentClass() { if (!STATE.currentClass) return; try { STATE.classData = await apiGet('getClassData', { pin: STATE.pin, sheetName: STATE.currentClass }); populateAssignmentSelect(STATE.activeColIndex); renderClassroomSub(); showToast('อัปเดตข้อมูลล่าสุดแล้ว', 'success'); } catch (err) { showToast(err.message, 'error'); } }
     function populateAssignmentSelect(preferColIndex) {
-      const sel = document.getElementById('assignmentSelect');
-      const list = (STATE.classData && STATE.classData.assignments) || [];
+      const sel = document.getElementById('assignmentSelect'); const list = (STATE.classData && STATE.classData.assignments) || [];
       sel.innerHTML = list.map(a => `<option value="${a.colIndex}">${escapeHtml(a.label)}${a.maxScore !== null ? ` (เต็ม ${a.maxScore})` : ''}</option>`).join('');
       if (preferColIndex && list.some(a => a.colIndex === Number(preferColIndex))) sel.value = String(preferColIndex);
       else if (list.length) { const lastNamed = [...list].reverse().find(a => a.rawTitle && a.rawTitle !== 'ชื่องาน') || list[0]; sel.value = String(lastNamed.colIndex); }
-      STATE.activeColIndex = Number(sel.value) || null;
-      updateAssignmentModeBadge();
+      STATE.activeColIndex = Number(sel.value) || null; updateAssignmentModeBadge();
     }
-
     function getActiveAssignment() { return (STATE.classData && STATE.activeColIndex) ? STATE.classData.assignments.find(a => a.colIndex === STATE.activeColIndex) || null : null; }
     function onAssignmentChange() { STATE.activeColIndex = Number(document.getElementById('assignmentSelect').value) || null; STATE.lastScanText = ''; STATE.lastScanAt = 0; updateAssignmentModeBadge(); document.getElementById('currentStudentCard').classList.add('hidden'); if (STATE.tab === 'classroom') renderClassroomSub(); }
     function updateAssignmentModeBadge() { const a = getActiveAssignment(); document.getElementById('assignmentModeBadge').textContent = !a ? 'ยังไม่มีช่องงาน' : (a.isCheckbox ? 'Checkbox • ติ๊กส่ง' : (a.maxScore !== null ? `เต็ม ${a.maxScore} คะแนน` : 'บันทึกคะแนน')); }
 
-    // ===== Scanner =====
     async function toggleCamera() {
       if (STATE.cameraActive) { await stopCameraSafe(); return; }
       if (!window.Html5Qrcode) return showToast('ไม่พบไลบรารีสแกน QR', 'error');
       try {
-        document.getElementById('scannerPlaceholder').classList.add('hidden');
-        STATE.scanner = new Html5Qrcode('qr-reader');
+        document.getElementById('scannerPlaceholder').classList.add('hidden'); STATE.scanner = new Html5Qrcode('qr-reader');
         await STATE.scanner.start({ facingMode: 'environment' }, { fps: 12, qrbox: (w, h) => { const s = Math.round(Math.min(w, h) * 0.68); return { width: s, height: s }; } }, (decoded) => onQrScanned(decoded), () => {});
         STATE.cameraActive = true; updateCameraBtnUI(true); checkTorchSupport();
       } catch (_) { await stopCameraSafe(); showToast('เปิดกล้องไม่สำเร็จ กรุณาอนุญาตสิทธิ์กล้องหรือใช้ปุ่มถ่ายรูป', 'warning'); }
@@ -1423,11 +1364,7 @@
       STATE.lastScanText = text; STATE.lastScanAt = now;
       let targetClass = STATE.currentClass, identifier = text;
       if (text.includes('|')) { const p = text.split('|'); targetClass = p[0].trim(); identifier = p[1].trim(); }
-      if (targetClass && targetClass !== STATE.currentClass) {
-        document.getElementById('wrongClassText').textContent = `QR นี้เป็นของห้อง ${targetClass} (กำลังเปิดห้อง ${STATE.currentClass})`;
-        document.getElementById('wrongClassSwitchBtn').onclick = () => selectClass(targetClass);
-        document.getElementById('wrongClassBanner').classList.remove('hidden'); playFeedback(false); return;
-      }
+      if (targetClass && targetClass !== STATE.currentClass) { document.getElementById('wrongClassText').textContent = `QR นี้เป็นของห้อง ${targetClass} (กำลังเปิดห้อง ${STATE.currentClass})`; document.getElementById('wrongClassSwitchBtn').onclick = () => selectClass(targetClass); document.getElementById('wrongClassBanner').classList.remove('hidden'); playFeedback(false); return; }
       document.getElementById('wrongClassBanner').classList.add('hidden');
       const s = STATE.classData.students.find(x => x.studentId === identifier || x.no === identifier || x.fullName.includes(identifier));
       if (!s) { playFeedback(false); return showToast(`ไม่พบนักเรียน "${identifier}" ในห้อง ${STATE.currentClass}`, 'error'); }
@@ -1436,136 +1373,85 @@
 
     function showStudentForScoring(s, fromScan = false) {
       const a = getActiveAssignment(); if (!a) return showToast('กรุณาเลือกช่องงานก่อน', 'warning');
-      document.getElementById('currentStudentCard').classList.remove('hidden');
-      document.getElementById('curStuName').textContent = `${s.no}. ${s.fullName}`;
-      document.getElementById('curStuMeta').textContent = `รหัส ${s.studentId}${s.nickname ? ` • ${s.nickname}` : ''}`;
-      const prev = s.scores[a.colIndex];
-      const already = prev !== '' && prev !== null && prev !== undefined && prev !== false;
+      const card = document.getElementById('currentStudentCard');
+      card.classList.remove('hidden'); card.classList.add('stagger-item'); card.style.setProperty('--i', '0');
+      document.getElementById('curStuName').textContent = `${s.no}. ${s.fullName}`; document.getElementById('curStuMeta').textContent = `รหัส ${s.studentId}${s.nickname ? ` • ${s.nickname}` : ''}`;
+      const prev = s.scores[a.colIndex]; const already = prev !== '' && prev !== null && prev !== undefined && prev !== false;
       if (fromScan && STATE.prefs.autoSave && !(STATE.prefs.preventOverwrite && already)) recordScore(s, a, a.isCheckbox ? true : (a.maxScore !== null ? a.maxScore : 1));
-      const cur = s.scores[a.colIndex];
-      const done = cur !== '' && cur !== null && cur !== undefined && cur !== false;
+      const cur = s.scores[a.colIndex]; const done = cur !== '' && cur !== null && cur !== undefined && cur !== false;
       const b = document.getElementById('curStuStatusBadge'); b.className = `badge ${done ? 'badge-success' : 'badge-danger'}`; b.textContent = done ? (a.isCheckbox ? 'ส่งแล้ว' : `ได้ ${cur}`) : 'ยังไม่ส่ง';
       document.getElementById('curStuScoreArea').innerHTML = a.isCheckbox
         ? `<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-emerald btn-sm" onclick="recordScoreById('${escapeJs(s.studentId)}', true)">${ICONS.check} ติ๊กส่งแล้ว</button><button class="btn btn-danger-soft btn-sm" onclick="recordScoreById('${escapeJs(s.studentId)}', '')">ล้างสถานะ</button></div>`
         : `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><input id="quickScoreInput" class="input num-tab" style="max-width:120px;" type="number" step="0.5" value="${done ? escapeHtml(cur) : ''}" placeholder="คะแนน" /><button class="btn btn-primary btn-sm" onclick="recordScoreById('${escapeJs(s.studentId)}', document.getElementById('quickScoreInput').value)">บันทึก</button>${a.maxScore !== null ? `<button class="btn btn-emerald btn-sm" onclick="recordScoreById('${escapeJs(s.studentId)}', ${a.maxScore})">ให้เต็ม (${a.maxScore})</button>` : ''}<button class="btn btn-danger-soft btn-sm" onclick="recordScoreById('${escapeJs(s.studentId)}', '')">ล้าง</button></div>`;
     }
-
     function recordScoreById(sid, val) { const s = STATE.classData && STATE.classData.students.find(x => x.studentId === sid); const a = getActiveAssignment(); if (s && a) recordScore(s, a, val); }
     async function recordScore(s, a, val) {
-      const prev = s.scores[a.colIndex];
-      s.scores[a.colIndex] = val === '' ? '' : (a.isCheckbox ? Boolean(val) : Number(val));
+      const prev = s.scores[a.colIndex]; s.scores[a.colIndex] = val === '' ? '' : (a.isCheckbox ? Boolean(val) : Number(val));
       STATE.logs.unshift({ sheetName: STATE.currentClass, studentId: s.studentId, studentName: `${s.no}. ${s.fullName}`, colIndex: a.colIndex, assignmentTitle: a.title, newScore: val, previousScore: prev, time: new Date().toLocaleTimeString('th-TH', { hour12: false }) });
-      if (STATE.logs.length > 20) STATE.logs.pop();
-      renderLogs(); if (STATE.tab === 'classroom') renderClassroomSub(); showStudentForScoring(s, false);
+      if (STATE.logs.length > 20) STATE.logs.pop(); renderLogs(); if (STATE.tab === 'classroom') renderClassroomSub(); showStudentForScoring(s, false);
       const payload = { pin: STATE.pin, sheetName: STATE.currentClass, studentId: s.studentId, colIndex: a.colIndex, score: val };
       try { await apiPost('saveScore', payload); showToast(`บันทึก ${s.fullName} เรียบร้อย`, 'success'); }
-      catch (err) {
-        if (isNetworkError(err)) { STATE.offlineQueue.push(payload); localStorage.setItem('tps_offline_queue', JSON.stringify(STATE.offlineQueue)); updateOfflineUI(); showToast('ไม่มีเน็ต — เก็บลงคิวออฟไลน์แล้ว', 'warning'); }
-        else showToast(err.message, 'error');
-      }
+      catch (err) { if (isNetworkError(err)) { STATE.offlineQueue.push(payload); localStorage.setItem('tps_offline_queue', JSON.stringify(STATE.offlineQueue)); updateOfflineUI(); showToast('ไม่มีเน็ต — เก็บลงคิวออฟไลน์แล้ว', 'warning'); } else showToast(err.message, 'error'); }
     }
     function renderLogs() {
-      const w = document.getElementById('recentLogs');
-      document.getElementById('scanCountBadge').textContent = `${STATE.logs.length} รายการ`;
-      w.innerHTML = STATE.logs.length ? STATE.logs.map((l, i) => `<div class="log-item"><div style="min-width:0;"><div style="font-weight:700;font-size:13px;">${escapeHtml(l.studentName)}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(l.assignmentTitle)} • ${l.time} • ค่า: ${l.newScore === '' ? 'ล้าง' : (l.newScore === true ? 'ส่งแล้ว' : l.newScore)}</div></div><button class="btn btn-sm" onclick="undoLog(${i})">ย้อนกลับ</button></div>`).join('') : '<div style="color:var(--text-muted);font-size:13px;text-align:center;padding:18px 0;">ยังไม่มีรายการสแกนในรอบนี้</div>';
+      const w = document.getElementById('recentLogs'); document.getElementById('scanCountBadge').textContent = `${STATE.logs.length} รายการ`;
+      w.innerHTML = STATE.logs.length ? STATE.logs.map((l, i) => `<div class="log-item stagger-item" style="${idxStyle(i)}"><div style="min-width:0;"><div style="font-weight:700;font-size:13px;">${escapeHtml(l.studentName)}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(l.assignmentTitle)} • ${l.time} • ค่า: ${l.newScore === '' ? 'ล้าง' : (l.newScore === true ? 'ส่งแล้ว' : l.newScore)}</div></div><button class="btn btn-sm" onclick="undoLog(${i})">ย้อนกลับ</button></div>`).join('') : '<div style="color:var(--text-muted);font-size:13px;text-align:center;padding:18px 0;">ยังไม่มีรายการสแกนในรอบนี้</div>';
     }
     async function undoLog(i) {
       const l = STATE.logs[i]; if (!l) return;
-      try {
-        await apiPost('undoScore', { pin: STATE.pin, sheetName: l.sheetName, studentId: l.studentId, colIndex: l.colIndex, previousScore: l.previousScore });
-        if (STATE.currentClass === l.sheetName && STATE.classData) { const st = STATE.classData.students.find(x => x.studentId === l.studentId); if (st) st.scores[l.colIndex] = l.previousScore; }
-        STATE.logs.splice(i, 1); renderLogs(); if (STATE.tab === 'classroom') renderClassroomSub(); showToast('ย้อนกลับคะแนนแล้ว', 'success');
-      } catch (err) { showToast(err.message, 'error'); }
+      try { await apiPost('undoScore', { pin: STATE.pin, sheetName: l.sheetName, studentId: l.studentId, colIndex: l.colIndex, previousScore: l.previousScore }); if (STATE.currentClass === l.sheetName && STATE.classData) { const st = STATE.classData.students.find(x => x.studentId === l.studentId); if (st) st.scores[l.colIndex] = l.previousScore; } STATE.logs.splice(i, 1); renderLogs(); if (STATE.tab === 'classroom') renderClassroomSub(); showToast('ย้อนกลับคะแนนแล้ว', 'success'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
     function updateOfflineUI() { const n = STATE.offlineQueue.length; document.getElementById('kpiOffline').textContent = n; const b = document.getElementById('offlineBanner'); if (n > 0) { document.getElementById('offlineBannerText').textContent = `มีรายการรอซิงก์ ${n} รายการ`; b.classList.remove('hidden'); } else b.classList.add('hidden'); }
     async function flushOfflineQueue() {
-      if (!STATE.offlineQueue.length) return;
-      const rem = [];
+      if (!STATE.offlineQueue.length) return; const rem = [];
       for (const item of STATE.offlineQueue) { try { await apiPost('saveScore', Object.assign({}, item, { pin: STATE.pin })); } catch (err) { if (isNetworkError(err)) rem.push(item); } }
       STATE.offlineQueue = rem; localStorage.setItem('tps_offline_queue', JSON.stringify(rem)); updateOfflineUI();
       if (!rem.length) { showToast('ซิงก์คิวออฟไลน์สำเร็จครบแล้ว', 'success'); if (STATE.currentClass) refreshCurrentClass(); }
     }
 
-    // ===== Classroom Sub-views (List + Bulk, Exams, Matrix, QR Print) =====
-    function switchClassSub(sub) {
-      STATE.classSub = sub;
-      ['list', 'exams', 'matrix', 'qr'].forEach(k => {
-        document.getElementById(`subBtn${k.charAt(0).toUpperCase() + k.slice(1)}`).classList.toggle('active', k === sub);
-        document.getElementById(`subView${k.charAt(0).toUpperCase() + k.slice(1)}`).classList.toggle('hidden', k !== sub);
-      });
-      renderClassroomSub();
-    }
+    function switchClassSub(sub) { STATE.classSub = sub; ['list', 'exams', 'matrix', 'qr'].forEach(k => { document.getElementById(`subBtn${k.charAt(0).toUpperCase() + k.slice(1)}`).classList.toggle('active', k === sub); document.getElementById(`subView${k.charAt(0).toUpperCase() + k.slice(1)}`).classList.toggle('hidden', k !== sub); }); renderClassroomSub(); }
     function setStatusFilter(f) { STATE.statusFilter = f; document.getElementById('fltAll').classList.toggle('active', f === 'all'); document.getElementById('fltMiss').classList.toggle('active', f === 'missing'); document.getElementById('fltDone').classList.toggle('active', f === 'done'); renderClassroomSub(); }
     function getFilteredStudents() { if (!STATE.classData) return []; const q = document.getElementById('clsSearchInput').value.trim().toLowerCase(); return STATE.classData.students.filter(s => !q || s.fullName.toLowerCase().includes(q) || s.no.includes(q) || s.studentId.includes(q) || (s.nickname || '').toLowerCase().includes(q)); }
 
     function renderClassroomSub() {
-      if (!STATE.classData) return;
-      const a = getActiveAssignment();
-      const total = STATE.classData.students.length;
+      if (!STATE.classData) return; const a = getActiveAssignment(); const total = STATE.classData.students.length;
       const done = a ? STATE.classData.students.filter(s => { const v = s.scores[a.colIndex]; return v !== '' && v !== null && v !== undefined && v !== false; }).length : 0;
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-      document.getElementById('clsStatsStrip').innerHTML = `<div class="kpi-card"><div class="kpi-label">ส่งแล้ว</div><div class="kpi-value" style="color:var(--emerald);">${done}</div><div class="kpi-sub">จาก ${total} คน</div></div><div class="kpi-card"><div class="kpi-label">ค้างส่ง</div><div class="kpi-value" style="color:var(--rose);">${Math.max(0, total - done)}</div><div class="kpi-sub">${a ? escapeHtml(a.title) : '-'}</div></div><div class="kpi-card"><div class="kpi-label">คิดเป็น</div><div class="kpi-value" style="color:var(--primary);">${pct}%</div><div class="kpi-sub">ห้อง ${escapeHtml(STATE.currentClass)}</div></div>`;
-      if (STATE.classSub === 'list') renderStatusList();
-      else if (STATE.classSub === 'exams') renderExamEditor();
-      else if (STATE.classSub === 'matrix') renderMatrix();
-      else if (STATE.classSub === 'qr') renderQrGrid();
+      document.getElementById('clsStatsStrip').innerHTML = `<div class="kpi-card stagger-item" style="${idxStyle(0)}"><div class="kpi-label">ส่งแล้ว</div><div class="kpi-value" style="color:var(--emerald);">${done}</div><div class="kpi-sub">จาก ${total} คน</div></div><div class="kpi-card stagger-item" style="${idxStyle(1)}"><div class="kpi-label">ค้างส่ง</div><div class="kpi-value" style="color:var(--rose);">${Math.max(0, total - done)}</div><div class="kpi-sub">${a ? escapeHtml(a.title) : '-'}</div></div><div class="kpi-card stagger-item" style="${idxStyle(2)}"><div class="kpi-label">คิดเป็น</div><div class="kpi-value" style="color:var(--primary);">${pct}%</div><div class="kpi-sub">ห้อง ${escapeHtml(STATE.currentClass)}</div></div>`;
+      if (STATE.classSub === 'list') renderStatusList(); else if (STATE.classSub === 'exams') renderExamEditor(); else if (STATE.classSub === 'matrix') renderMatrix(); else if (STATE.classSub === 'qr') renderQrGrid();
     }
 
     function renderStatusList() {
       const a = getActiveAssignment(); const w = document.getElementById('studentListContainer');
       if (!a) { w.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">ยังไม่มีช่องงาน</div>'; return; }
       const list = getFilteredStudents().filter(s => { const v = s.scores[a.colIndex]; const done = v !== '' && v !== null && v !== undefined && v !== false; return STATE.statusFilter === 'missing' ? !done : (STATE.statusFilter === 'done' ? done : true); });
-      w.innerHTML = list.length ? list.map(s => { const v = s.scores[a.colIndex]; const done = v !== '' && v !== null && v !== undefined && v !== false; return `<div class="student-row" onclick="openStudentProfile('${escapeJs(s.studentId)}')"><div><div style="font-weight:700;font-size:14px;">${escapeHtml(s.no)}. ${escapeHtml(s.fullName)}</div><div style="font-size:12px;color:var(--text-muted);">รหัส ${escapeHtml(s.studentId)}${s.nickname ? ` • ${escapeHtml(s.nickname)}` : ''}</div></div><span class="badge ${done ? 'badge-success' : 'badge-danger'}">${done ? (a.isCheckbox ? `${ICONS.check} ส่งแล้ว` : escapeHtml(v)) : 'ค้างส่ง'}</span></div>`; }).join('') : '<div style="color:var(--text-muted);font-size:13px;padding:14px 0;text-align:center;">ไม่พบรายการที่ตรงเงื่อนไข</div>';
+      w.innerHTML = list.length ? list.map((s, idx) => { const v = s.scores[a.colIndex]; const done = v !== '' && v !== null && v !== undefined && v !== false; return `<div class="student-row stagger-item" style="${idxStyle(idx)}" onclick="openStudentProfile('${escapeJs(s.studentId)}')"><div><div style="font-weight:700;font-size:14px;">${escapeHtml(s.no)}. ${escapeHtml(s.fullName)}</div><div style="font-size:12px;color:var(--text-muted);">รหัส ${escapeHtml(s.studentId)}${s.nickname ? ` • ${escapeHtml(s.nickname)}` : ''}</div></div><span class="badge ${done ? 'badge-success' : 'badge-danger'}">${done ? (a.isCheckbox ? `${ICONS.check} ส่งแล้ว` : escapeHtml(v)) : 'ค้างส่ง'}</span></div>`; }).join('') : '<div style="color:var(--text-muted);font-size:13px;padding:14px 0;text-align:center;">ไม่พบรายการที่ตรงเงื่อนไข</div>';
     }
 
     async function bulkCheckFiltered(markDone) {
       const a = getActiveAssignment(); if (!a || !STATE.classData) return;
-      const targets = getFilteredStudents();
-      if (!targets.length) return showToast('ไม่พบรายชื่อนักเรียนตามตัวกรองนี้', 'warning');
+      const targets = getFilteredStudents(); if (!targets.length) return showToast('ไม่พบรายชื่อนักเรียนตามตัวกรองนี้', 'warning');
       const val = markDone ? (a.isCheckbox ? true : (a.maxScore !== null ? a.maxScore : 1)) : '';
-      const msg = markDone ? `ต้องการติ๊กส่งครบ (${a.isCheckbox ? 'ส่งแล้ว' : val}) ให้กับนักเรียน ${targets.length} คน ในงาน "${a.title}" ใช่ไหมครับ?` : `ต้องการล้างสถานะ/คะแนนของนักเรียน ${targets.length} คน ในงาน "${a.title}" ใช่ไหมครับ?`;
-      if (!confirm(msg)) return;
-      try {
-        const res = await apiPost('bulkSetAssignmentStatus', { pin: STATE.pin, sheetName: STATE.currentClass, colIndex: a.colIndex, score: val, studentIds: targets.map(s => s.studentId) });
-        targets.forEach(s => { s.scores[a.colIndex] = val; });
-        renderClassroomSub(); showToast(`อัปเดตสำเร็จ ${res.updatedCount} คน`, 'success');
-      } catch (err) { showToast(err.message, 'error'); }
+      if (!confirm(markDone ? `ต้องการติ๊กส่งครบ (${a.isCheckbox ? 'ส่งแล้ว' : val}) ให้กับนักเรียน ${targets.length} คน ในงาน "${a.title}" ใช่ไหมครับ?` : `ต้องการล้างสถานะ/คะแนนของนักเรียน ${targets.length} คน ในงาน "${a.title}" ใช่ไหมครับ?`)) return;
+      try { const res = await apiPost('bulkSetAssignmentStatus', { pin: STATE.pin, sheetName: STATE.currentClass, colIndex: a.colIndex, score: val, studentIds: targets.map(s => s.studentId) }); targets.forEach(s => { s.scores[a.colIndex] = val; }); renderClassroomSub(); showToast(`อัปเดตสำเร็จ ${res.updatedCount} คน`, 'success'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
 
     function renderExamEditor() {
-      const exams = (STATE.classData && STATE.classData.exams) || { midterm: null, final: null };
-      const info = document.getElementById('examHeaderInfo');
-      const wrap = document.getElementById('examListContainer');
-      if (!exams.midterm && !exams.final) {
-        info.textContent = '';
-        wrap.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:16px;text-align:center;">ไม่พบคอลัมน์ “สอบ” ในชีตห้องนี้</div>';
-        return;
-      }
+      const exams = (STATE.classData && STATE.classData.exams) || { midterm: null, final: null }; const info = document.getElementById('examHeaderInfo'); const wrap = document.getElementById('examListContainer');
+      if (!exams.midterm && !exams.final) { info.textContent = ''; wrap.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:16px;text-align:center;">ไม่พบคอลัมน์ “สอบ” ในชีตห้องนี้</div>'; return; }
       info.textContent = `ห้อง ${STATE.currentClass} • ` + [exams.midterm ? `กลางภาค (${exams.midterm.rawMaxScore || exams.midterm.maxScore || 'ไม่ระบุเต็ม'})` : '', exams.final ? `ปลายภาค (${exams.final.rawMaxScore || exams.final.maxScore || 'ไม่ระบุเต็ม'})` : ''].filter(Boolean).join(' • ');
-      const list = getFilteredStudents();
-      wrap.innerHTML = list.map(s => {
+      wrap.innerHTML = getFilteredStudents().map((s, idx) => {
         const midVal = (s.examScores && s.examScores.midterm !== undefined) ? s.examScores.midterm : '';
         const finVal = (s.examScores && s.examScores.final !== undefined) ? s.examScores.final : '';
-        return `
-          <div class="exam-edit-row">
-            <div><div style="font-weight:700;font-size:14px;">${escapeHtml(s.no)}. ${escapeHtml(s.fullName)}</div><div style="font-size:12px;color:var(--text-muted);">รหัส ${escapeHtml(s.studentId)}</div></div>
-            ${exams.midterm ? `<div class="exam-input-group"><label>กลางภาค</label><input id="exm_${escapeHtml(s.studentId)}" class="input num-tab" type="number" step="0.5" value="${escapeHtml(midVal)}" placeholder="-" /><button class="btn btn-sm btn-primary" onclick="saveExamOne('${escapeJs(s.studentId)}','midterm')">บันทึก</button></div>` : ''}
-            ${exams.final ? `<div class="exam-input-group"><label>ปลายภาค</label><input id="exf_${escapeHtml(s.studentId)}" class="input num-tab" type="number" step="0.5" value="${escapeHtml(finVal)}" placeholder="-" /><button class="btn btn-sm btn-primary" onclick="saveExamOne('${escapeJs(s.studentId)}','final')">บันทึก</button></div>` : ''}
-          </div>
-        `;
+        return `<div class="exam-edit-row stagger-item" style="${idxStyle(idx)}"><div><div style="font-weight:700;font-size:14px;">${escapeHtml(s.no)}. ${escapeHtml(s.fullName)}</div><div style="font-size:12px;color:var(--text-muted);">รหัส ${escapeHtml(s.studentId)}</div></div>${exams.midterm ? `<div class="exam-input-group"><label>กลางภาค</label><input id="exm_${escapeHtml(s.studentId)}" class="input num-tab" type="number" step="0.5" value="${escapeHtml(midVal)}" placeholder="-" /><button class="btn btn-sm btn-primary" onclick="saveExamOne('${escapeJs(s.studentId)}','midterm')">บันทึก</button></div>` : ''}${exams.final ? `<div class="exam-input-group"><label>ปลายภาค</label><input id="exf_${escapeHtml(s.studentId)}" class="input num-tab" type="number" step="0.5" value="${escapeHtml(finVal)}" placeholder="-" /><button class="btn btn-sm btn-primary" onclick="saveExamOne('${escapeJs(s.studentId)}','final')">บันทึก</button></div>` : ''}</div>`;
       }).join('');
     }
-
     async function saveExamOne(studentId, section) {
-      const el = document.getElementById(`${section === 'midterm' ? 'exm' : 'exf'}_${studentId}`);
-      if (!el) return;
-      const val = el.value.trim();
-      try {
-        const res = await apiPost('saveExamScore', { pin: STATE.pin, sheetName: STATE.currentClass, studentId, section, score: val });
-        const st = STATE.classData.students.find(x => x.studentId === studentId);
-        if (st) { st.examScores = st.examScores || {}; st.examScores[section] = res.score; }
-        showToast(`บันทึกคะแนนสอบ${section === 'midterm' ? 'กลางภาค' : 'ปลายภาค'}แล้ว`, 'success');
-      } catch (err) { showToast(err.message, 'error'); }
+      const el = document.getElementById(`${section === 'midterm' ? 'exm' : 'exf'}_${studentId}`); if (!el) return;
+      try { const res = await apiPost('saveExamScore', { pin: STATE.pin, sheetName: STATE.currentClass, studentId, section, score: el.value.trim() }); const st = STATE.classData.students.find(x => x.studentId === studentId); if (st) { st.examScores = st.examScores || {}; st.examScores[section] = res.score; } showToast(`บันทึกคะแนนสอบ${section === 'midterm' ? 'กลางภาค' : 'ปลายภาค'}แล้ว`, 'success'); }
+      catch (err) { showToast(err.message, 'error'); }
     }
 
     function copyMissingListForLine() {
@@ -1581,10 +1467,8 @@
       const body = rows.map(s => `<tr><td class="sticky-col" style="cursor:pointer;" onclick="openStudentProfile('${escapeJs(s.studentId)}')">${escapeHtml(s.no)}. ${escapeHtml(s.fullName)}</td>${cols.map(c => { const v = s.scores[c.colIndex]; const done = v !== '' && v !== null && v !== undefined && v !== false; return `<td class="${done ? 'cell-done' : 'cell-miss'}">${done ? (c.isCheckbox ? ICONS.check : escapeHtml(v)) : '–'}</td>`; }).join('')}</tr>`).join('');
       wrap.innerHTML = `<table class="matrix"><thead>${head}</thead><tbody>${body}</tbody></table>`;
     }
-
     function exportMatrixCsv() {
-      if (!STATE.classData) return;
-      const cols = STATE.classData.assignments;
+      if (!STATE.classData) return; const cols = STATE.classData.assignments;
       const header = ['เลขที่', 'รหัสประจำตัว', 'ชื่อ-สกุล', ...cols.map(c => c.title)];
       const rows = STATE.classData.students.map(s => [s.no, s.studentId, s.fullName, ...cols.map(c => c.isCheckbox ? (s.scores[c.colIndex] === true ? 'ส่งแล้ว' : 'ยังไม่ส่ง') : (s.scores[c.colIndex] === '' ? '' : s.scores[c.colIndex]))]);
       const csv = [header, ...rows].map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\r\n');
@@ -1594,14 +1478,13 @@
     function renderQrGrid() {
       const grid = document.getElementById('qrPreviewGrid'); const list = getFilteredStudents();
       document.getElementById('qrSelectedCount').textContent = `เลือก ${STATE.qrSelectedIds.size} คน`;
-      grid.innerHTML = list.map(s => { const sel = STATE.qrSelectedIds.has(s.studentId); return `<div class="qr-card ${sel ? 'selected' : ''}" onclick="toggleQrSelect('${escapeJs(s.studentId)}')"><div class="qr-card-top">${sel ? ICONS.boxCheck : ICONS.boxEmpty} เลขที่ ${escapeHtml(s.no)}</div><div class="qr-box" id="qrprev_${escapeHtml(s.studentId)}"></div><div style="font-size:12px;font-weight:600;">${escapeHtml(s.fullName)}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(STATE.currentClass)} | ${escapeHtml(s.studentId)}</div></div>`; }).join('');
+      grid.innerHTML = list.map((s, idx) => { const sel = STATE.qrSelectedIds.has(s.studentId); return `<div class="qr-card stagger-item ${sel ? 'selected' : ''}" style="${idxStyle(idx)}" onclick="toggleQrSelect('${escapeJs(s.studentId)}')"><div class="qr-card-top">${sel ? ICONS.boxCheck : ICONS.boxEmpty} เลขที่ ${escapeHtml(s.no)}</div><div class="qr-box" id="qrprev_${escapeHtml(s.studentId)}"></div><div style="font-size:12px;font-weight:600;">${escapeHtml(s.fullName)}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(STATE.currentClass)} | ${escapeHtml(s.studentId)}</div></div>`; }).join('');
       setTimeout(() => list.forEach(s => { const el = document.getElementById(`qrprev_${s.studentId}`); if (el && !el.hasChildNodes() && window.QRCode) new QRCode(el, { text: `${STATE.currentClass}|${s.studentId}`, width: 96, height: 96 }); }), 20);
     }
     function toggleQrSelect(id) { STATE.qrSelectedIds.has(id) ? STATE.qrSelectedIds.delete(id) : STATE.qrSelectedIds.add(id); renderQrGrid(); }
     function selectAllFilteredQr(sel) { getFilteredStudents().forEach(s => sel ? STATE.qrSelectedIds.add(s.studentId) : STATE.qrSelectedIds.delete(s.studentId)); renderQrGrid(); }
     function printSelectedQr() {
-      if (!STATE.classData) return;
-      const selected = STATE.classData.students.filter(s => STATE.qrSelectedIds.has(s.studentId));
+      if (!STATE.classData) return; const selected = STATE.classData.students.filter(s => STATE.qrSelectedIds.has(s.studentId));
       if (!selected.length) return showToast('กรุณาเลือกนักเรียนอย่างน้อย 1 คนก่อนพิมพ์ครับ', 'warning');
       const area = document.getElementById('printArea'); area.classList.remove('hidden');
       area.innerHTML = selected.map(s => `<div class="print-sticker"><div style="font-size:11px;font-weight:700;">ห้อง ${escapeHtml(STATE.currentClass)} • เลขที่ ${escapeHtml(s.no)}</div><div class="qr-box" id="qrprint_${escapeHtml(s.studentId)}"></div><div style="font-size:10px;font-weight:600;">${escapeHtml(s.fullName)}</div><div style="font-size:9px;color:#444;">${escapeHtml(s.studentId)}</div></div>`).join('');
@@ -1609,28 +1492,19 @@
       setTimeout(() => { window.print(); area.classList.add('hidden'); }, 250);
     }
 
-    // ===== Modals =====
     function openAddAssignmentModal() { document.getElementById('addTitle').value = ''; document.getElementById('addMax').value = ''; document.getElementById('addAllClasses').checked = false; document.getElementById('modalAddAssignment').classList.remove('hidden'); }
     async function submitAddAssignment() {
       const section = document.getElementById('addSection').value; const newTitle = document.getElementById('addTitle').value.trim(); const newMaxScore = document.getElementById('addMax').value.trim(); const applyAllClasses = document.getElementById('addAllClasses').checked;
-      if (!newTitle) return showToast('กรุณาระบุชื่องาน', 'error');
-      const btn = document.getElementById('btnConfirmAdd'); btn.disabled = true;
-      try {
-        const res = await apiPost('addAssignment', { pin: STATE.pin, sheetName: STATE.currentClass, section, newTitle, newMaxScore, applyAllClasses });
-        closeModal('modalAddAssignment'); STATE.classData = await apiGet('getClassData', { pin: STATE.pin, sheetName: STATE.currentClass });
-        populateAssignmentSelect(res.colIndex); renderClassroomSub(); showToast(`เพิ่มงานเรียบร้อย (${res.updatedCount} ห้อง)`, 'success');
-      } catch (err) { showToast(err.message, 'error'); } finally { btn.disabled = false; }
+      if (!newTitle) return showToast('กรุณาระบุชื่องาน', 'error'); const btn = document.getElementById('btnConfirmAdd'); btn.disabled = true;
+      try { const res = await apiPost('addAssignment', { pin: STATE.pin, sheetName: STATE.currentClass, section, newTitle, newMaxScore, applyAllClasses }); closeModal('modalAddAssignment'); STATE.classData = await apiGet('getClassData', { pin: STATE.pin, sheetName: STATE.currentClass }); populateAssignmentSelect(res.colIndex); renderClassroomSub(); showToast(`เพิ่มงานเรียบร้อย (${res.updatedCount} ห้อง)`, 'success'); }
+      catch (err) { showToast(err.message, 'error'); } finally { btn.disabled = false; }
     }
     function openEditAssignmentModal() { const a = getActiveAssignment(); if (!a) return; document.getElementById('editTitle').value = a.title; document.getElementById('editMax').value = a.rawMaxScore || (a.maxScore !== null ? a.maxScore : ''); document.getElementById('modalEditAssignment').classList.remove('hidden'); }
     async function submitEditAssignment() {
       const a = getActiveAssignment(); if (!a) return; const newTitle = document.getElementById('editTitle').value.trim(); const newMaxScore = document.getElementById('editMax').value.trim();
-      if (!newTitle) return showToast('กรุณาระบุชื่องาน', 'error');
-      const btn = document.getElementById('btnConfirmEdit'); btn.disabled = true;
-      try {
-        await apiPost('updateAssignmentMeta', { pin: STATE.pin, sheetName: STATE.currentClass, colIndex: a.colIndex, newTitle, newMaxScore });
-        closeModal('modalEditAssignment'); STATE.classData = await apiGet('getClassData', { pin: STATE.pin, sheetName: STATE.currentClass });
-        populateAssignmentSelect(a.colIndex); renderClassroomSub(); showToast('แก้ไขข้อมูลงานเรียบร้อย', 'success');
-      } catch (err) { showToast(err.message, 'error'); } finally { btn.disabled = false; }
+      if (!newTitle) return showToast('กรุณาระบุชื่องาน', 'error'); const btn = document.getElementById('btnConfirmEdit'); btn.disabled = true;
+      try { await apiPost('updateAssignmentMeta', { pin: STATE.pin, sheetName: STATE.currentClass, colIndex: a.colIndex, newTitle, newMaxScore }); closeModal('modalEditAssignment'); STATE.classData = await apiGet('getClassData', { pin: STATE.pin, sheetName: STATE.currentClass }); populateAssignmentSelect(a.colIndex); renderClassroomSub(); showToast('แก้ไขข้อมูลงานเรียบร้อย', 'success'); }
+      catch (err) { showToast(err.message, 'error'); } finally { btn.disabled = false; }
     }
     function openStudentProfile(sid) {
       const s = STATE.classData && STATE.classData.students.find(x => x.studentId === sid); if (!s) return;
@@ -1642,18 +1516,14 @@
       const s = STATE.profileStudent; const body = document.getElementById('profBody'); if (!s) return;
       if (tab === 'current') {
         const a = getActiveAssignment(); if (!a) return; const v = s.scores[a.colIndex]; const done = v !== '' && v !== null && v !== undefined && v !== false;
-        body.innerHTML = `<div style="margin-bottom:12px;"><div style="font-weight:700;margin-bottom:6px;">${escapeHtml(a.label)}</div><span class="badge ${done ? 'badge-success' : 'badge-danger'}">${done ? (a.isCheckbox ? `${ICONS.check} ส่งแล้ว` : `ได้ ${v}`) : 'ค้างส่ง'}</span></div>${a.isCheckbox ? `<div style="display:flex;gap:8px;"><button class="btn btn-emerald btn-sm" onclick="recordScoreById('${escapeJs(s.studentId)}', true); closeModal('modalStudentProfile');">${ICONS.check} ติ๊กส่งแล้ว</button><button class="btn btn-danger-soft btn-sm" onclick="recordScoreById('${escapeJs(s.studentId)}', ''); closeModal('modalStudentProfile');">ล้างสถานะ</button></div>` : `<div style="display:flex;gap:8px;"><input id="profScoreInput" class="input num-tab" style="max-width:120px;" type="number" step="0.5" value="${done ? escapeHtml(v) : ''}" /><button class="btn btn-primary btn-sm" onclick="recordScoreById('${escapeJs(s.studentId)}', document.getElementById('profScoreInput').value); closeModal('modalStudentProfile');">บันทึก</button></div>`}`;
+        body.innerHTML = `<div class="stagger-item" style="margin-bottom:12px;${idxStyle(0)}"><div style="font-weight:700;margin-bottom:6px;">${escapeHtml(a.label)}</div><span class="badge ${done ? 'badge-success' : 'badge-danger'}">${done ? (a.isCheckbox ? `${ICONS.check} ส่งแล้ว` : `ได้ ${v}`) : 'ค้างส่ง'}</span></div>${a.isCheckbox ? `<div class="stagger-item" style="display:flex;gap:8px;${idxStyle(1)}"><button class="btn btn-emerald btn-sm" onclick="recordScoreById('${escapeJs(s.studentId)}', true); closeModal('modalStudentProfile');">${ICONS.check} ติ๊กส่งแล้ว</button><button class="btn btn-danger-soft btn-sm" onclick="recordScoreById('${escapeJs(s.studentId)}', ''); closeModal('modalStudentProfile');">ล้างสถานะ</button></div>` : `<div class="stagger-item" style="display:flex;gap:8px;${idxStyle(1)}"><input id="profScoreInput" class="input num-tab" style="max-width:120px;" type="number" step="0.5" value="${done ? escapeHtml(v) : ''}" /><button class="btn btn-primary btn-sm" onclick="recordScoreById('${escapeJs(s.studentId)}', document.getElementById('profScoreInput').value); closeModal('modalStudentProfile');">บันทึก</button></div>`}`;
       } else {
         const missing = [];
-        const rows = STATE.classData.assignments.map(a => { const v = s.scores[a.colIndex]; const done = v !== '' && v !== null && v !== undefined && v !== false; if (!done) missing.push(a.title); return `<div class="log-item"><div><div style="font-weight:600;font-size:13px;">${escapeHtml(a.title)}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(a.section)}</div></div><span class="badge ${done ? 'badge-success' : 'badge-danger'}">${done ? (a.isCheckbox ? ICONS.check : escapeHtml(v)) : 'ค้างส่ง'}</span></div>`; }).join('');
-        body.innerHTML = `${missing.length ? `<button class="btn btn-sm btn-block" style="margin-bottom:10px;" onclick="copyOneStudentMissing()">${ICONS.copy} คัดลอกงานค้างส่ง ${missing.length} รายการ (LINE)</button>` : `<div class="badge badge-success" style="margin-bottom:10px;">${ICONS.check} ส่งครบทุกงานแล้ว</div>`}${rows}`;
+        const rows = STATE.classData.assignments.map((a, idx) => { const v = s.scores[a.colIndex]; const done = v !== '' && v !== null && v !== undefined && v !== false; if (!done) missing.push(a.title); return `<div class="log-item stagger-item" style="${idxStyle(idx)}"><div><div style="font-weight:600;font-size:13px;">${escapeHtml(a.title)}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(a.section)}</div></div><span class="badge ${done ? 'badge-success' : 'badge-danger'}">${done ? (a.isCheckbox ? ICONS.check : escapeHtml(v)) : 'ค้างส่ง'}</span></div>`; }).join('');
+        body.innerHTML = `${missing.length ? `<button class="btn btn-sm btn-block stagger-item" style="margin-bottom:10px;${idxStyle(0)}" onclick="copyOneStudentMissing()">${ICONS.copy} คัดลอกงานค้างส่ง ${missing.length} รายการ (LINE)</button>` : `<div class="badge badge-success stagger-item" style="margin-bottom:10px;${idxStyle(0)}">${ICONS.check} ส่งครบทุกงานแล้ว</div>`}${rows}`;
       }
     }
-    function copyOneStudentMissing() {
-      const s = STATE.profileStudent; if (!s || !STATE.classData) return;
-      const missing = STATE.classData.assignments.filter(a => { const v = s.scores[a.colIndex]; return v === '' || v === null || v === undefined || v === false; });
-      navigator.clipboard.writeText(`แจ้งงานค้างส่ง ห้อง ${STATE.currentClass}\nเลขที่ ${s.no} ${s.fullName}\n` + missing.map((a, i) => `${i + 1}. ${a.title}`).join('\n')).then(() => showToast('คัดลอกรายการงานค้างส่งแล้ว', 'success'));
-    }
+    function copyOneStudentMissing() { const s = STATE.profileStudent; if (!s || !STATE.classData) return; const missing = STATE.classData.assignments.filter(a => { const v = s.scores[a.colIndex]; return v === '' || v === null || v === undefined || v === false; }); navigator.clipboard.writeText(`แจ้งงานค้างส่ง ห้อง ${STATE.currentClass}\nเลขที่ ${s.no} ${s.fullName}\n` + missing.map((a, i) => `${i + 1}. ${a.title}`).join('\n')).then(() => showToast('คัดลอกรายการงานค้างส่งแล้ว', 'success')); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
     function playFeedback(ok) {
       if (STATE.prefs.vibrate && navigator.vibrate) navigator.vibrate(ok ? 60 : [80, 50, 80]);
