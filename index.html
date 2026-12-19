@@ -467,21 +467,38 @@
         display: none !important;
       }
       #printArea {
-        display: grid !important;
+        display: block !important;
         position: static !important;
         width: 100% !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 4mm;
         padding: 0 !important;
         margin: 0 !important;
         background: #fff !important;
         color: #000 !important;
+      }
+      .print-page {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 3.5mm;
+        width: 100%;
         align-content: start;
+        page-break-after: always;
+        break-after: page;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
       }
       .print-sticker {
         border: 0.35mm dashed #64748b;
         border-radius: 2mm;
-        padding: 2.5mm 2mm;
+        padding: 3mm 2mm;
+        height: 49mm;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
         text-align: center;
         break-inside: avoid;
         page-break-inside: avoid;
@@ -493,26 +510,28 @@
         font-weight: 700;
         line-height: 1.25;
         color: #000;
-        margin-bottom: 1.5mm;
+        margin-bottom: 2mm;
       }
       .print-sticker .qr-box {
-        width: 22mm !important;
-        height: 22mm !important;
+        width: 26mm !important;
+        height: 26mm !important;
         padding: 0 !important;
-        margin: 0 auto 1.5mm !important;
+        margin: 0 auto 2mm !important;
         border-radius: 0 !important;
         background: #fff !important;
+        flex-shrink: 0;
       }
       .print-sticker .qr-box canvas,
       .print-sticker .qr-box img {
-        width: 22mm !important;
-        height: 22mm !important;
+        width: 26mm !important;
+        height: 26mm !important;
         display: block !important;
       }
       .print-sticker .print-name {
+        width: 100%;
         font-size: 8.5px;
         font-weight: 600;
-        line-height: 1.2;
+        line-height: 1.25;
         color: #000;
         white-space: nowrap;
         overflow: hidden;
@@ -522,7 +541,7 @@
         font-size: 8px;
         line-height: 1.2;
         color: #475569;
-        margin-top: 0.5mm;
+        margin-top: 0.6mm;
       }
     }
   </style>
@@ -1739,15 +1758,24 @@
       const selected = STATE.classData.students.filter(s => STATE.qrSelectedIds.has(s.studentId));
       if (!selected.length) return showToast('กรุณาเลือกนักเรียนอย่างน้อย 1 คนก่อนพิมพ์ครับ', 'warning');
       const area = document.getElementById('printArea');
+      const PER_PAGE = 20; // 4 columns x 5 rows per A4 portrait sheet
+      const pages = [];
+      for (let i = 0; i < selected.length; i += PER_PAGE) {
+        pages.push(selected.slice(i, i + PER_PAGE));
+      }
       area.classList.remove('hidden');
-      area.innerHTML = selected.map(s => `<div class="print-sticker"><div class="print-title">ห้อง ${escapeHtml(STATE.currentClass)} • เลขที่ ${escapeHtml(s.no)}</div><div class="qr-box" id="qrprint_${escapeHtml(s.studentId)}"></div><div class="print-name">${escapeHtml(s.fullName)}</div><div class="print-id">${escapeHtml(s.studentId)}</div></div>`).join('');
+      area.innerHTML = pages.map(group => `
+        <div class="print-page">
+          ${group.map(s => `<div class="print-sticker"><div class="print-title">ห้อง ${escapeHtml(STATE.currentClass)} • เลขที่ ${escapeHtml(s.no)}</div><div class="qr-box" id="qrprint_${escapeHtml(s.studentId)}"></div><div class="print-name">${escapeHtml(s.fullName)}</div><div class="print-id">${escapeHtml(s.studentId)}</div></div>`).join('')}
+        </div>
+      `).join('');
       selected.forEach(s => {
         const el = document.getElementById(`qrprint_${s.studentId}`);
-        if (el && window.QRCode) new QRCode(el, { text: `${STATE.currentClass}|${s.studentId}`, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
+        if (el && window.QRCode) new QRCode(el, { text: `${STATE.currentClass}|${s.studentId}`, width: 140, height: 140, correctLevel: QRCode.CorrectLevel.M });
       });
       setTimeout(() => {
         window.print();
-      }, 300);
+      }, 320);
     }
 
     function openAddAssignmentModal() { document.getElementById('addTitle').value = ''; document.getElementById('addMax').value = ''; document.getElementById('addAllClasses').checked = false; document.getElementById('modalAddAssignment').classList.remove('hidden'); }
