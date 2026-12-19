@@ -349,7 +349,7 @@
     .bottom-nav {
       background: var(--surface-elevated); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--border-strong); border-radius: 22px; box-shadow: var(--shadow-lg);
-      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px;
+      display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px;
     }
     .bottom-nav button {
       border: none; background: transparent; color: var(--text-muted); font-size: 11px; font-weight: 700;
@@ -422,8 +422,9 @@
     .qr-card { border: 1.5px solid var(--border); border-radius: 16px; padding: 12px; text-align: center; background: var(--bg); cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease; }
     .qr-card.selected { border-color: var(--primary); background: var(--primary-soft); }
     .qr-card-top { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; }
-    .qr-box { width: 112px; height: 112px; margin: 8px auto; background: #fff; padding: 6px; border-radius: 10px; display: grid; place-items: center; }
-    .qr-box canvas, .qr-box img { width: 100% !important; height: 100% !important; display: block; margin: 0 auto; object-fit: contain; }
+    .qr-box { width: 112px; height: 112px; margin: 8px auto; background: #fff; padding: 6px; border-radius: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .qr-box img { width: 100% !important; height: 100% !important; display: block; margin: 0 auto; object-fit: contain; }
+    .qr-box canvas { display: none !important; }
 
     .settings-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
     @media (min-width: 900px) { .settings-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
@@ -491,14 +492,16 @@
         break-after: auto;
       }
       .print-sticker {
+        box-sizing: border-box;
         border: 0.35mm dashed #64748b;
         border-radius: 2mm;
         padding: 3mm 2mm;
-        height: 49mm;
+        height: 50mm;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
+        gap: 1.6mm;
         text-align: center;
         break-inside: avoid;
         page-break-inside: avoid;
@@ -506,26 +509,36 @@
         overflow: hidden;
       }
       .print-sticker .print-title {
+        width: 100%;
         font-size: 9px;
         font-weight: 700;
-        line-height: 1.25;
+        line-height: 1.2;
         color: #000;
-        margin-bottom: 2mm;
+        margin: 0;
+        flex-shrink: 0;
       }
       .print-sticker .qr-box {
+        display: block !important;
         width: 26mm !important;
         height: 26mm !important;
+        min-height: 26mm !important;
+        max-height: 26mm !important;
         padding: 0 !important;
-        margin: 0 auto 2mm !important;
+        margin: 0 auto !important;
         border-radius: 0 !important;
         background: #fff !important;
         flex-shrink: 0;
+        overflow: hidden;
       }
-      .print-sticker .qr-box canvas,
       .print-sticker .qr-box img {
         width: 26mm !important;
         height: 26mm !important;
         display: block !important;
+        margin: 0 auto !important;
+        object-fit: contain;
+      }
+      .print-sticker .qr-box canvas {
+        display: none !important;
       }
       .print-sticker .print-name {
         width: 100%;
@@ -536,12 +549,16 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        margin: 0;
+        flex-shrink: 0;
       }
       .print-sticker .print-id {
+        width: 100%;
         font-size: 8px;
         line-height: 1.2;
         color: #475569;
-        margin-top: 0.6mm;
+        margin: 0;
+        flex-shrink: 0;
       }
     }
   </style>
@@ -746,6 +763,10 @@
         <svg class="ic" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         รายชื่อ &amp; คะแนน
       </button>
+      <button class="nav-btn" data-tab="printqr" onclick="switchTab('printqr')">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        พิมพ์ QR Code
+      </button>
       <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
         <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
         ตั้งค่าระบบ
@@ -893,7 +914,6 @@
                 <button id="subBtnList" class="active" onclick="switchClassSub('list')">รายชื่อ</button>
                 <button id="subBtnExams" onclick="switchClassSub('exams')">คะแนนสอบ</button>
                 <button id="subBtnMatrix" onclick="switchClassSub('matrix')">ตารางสรุป</button>
-                <button id="subBtnQr" onclick="switchClassSub('qr')">พิมพ์ QR</button>
               </div>
               <button class="btn btn-sm" onclick="refreshCurrentClass()"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>โหลดใหม่</button>
             </div>
@@ -925,14 +945,49 @@
               <div id="matrixContainer" class="matrix-wrap"></div>
             </div>
 
-            <div id="subViewQr" class="hidden">
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
-                <button class="btn btn-sm" onclick="selectAllFilteredQr(true)">เลือกทั้งหมด (ตามค้นหา)</button>
-                <button class="btn btn-sm" onclick="selectAllFilteredQr(false)">ล้างที่เลือก</button>
-                <span id="qrSelectedCount" class="badge badge-primary">เลือก 0 คน</span>
-                <button class="btn btn-sm btn-primary" style="margin-left:auto;" onclick="printSelectedQr()"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>พิมพ์ที่เลือก</button>
+            <div style="display:none;"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3.5: DEDICATED PRINT QR -->
+        <section id="viewPrintQr" class="hidden">
+          <div class="card stagger-item" style="--i:0;">
+            <div class="card-header" style="margin-bottom:12px;">
+              <div>
+                <h2 style="margin:0;font-size:18px;font-weight:800;">พิมพ์ QR Code หน้าสมุด</h2>
+                <div style="font-size:13px;color:var(--text-muted);">เลือกห้องเรียนที่ต้องการพิมพ์ สติกเกอร์จัดหน้า A4 แนวตั้งอัตโนมัติ (หน้าละ 20 ดวง • 4×5)</div>
               </div>
-              <div id="qrPreviewGrid" class="qr-grid"></div>
+              <span id="qrRoomCountBadge" class="badge badge-primary">ยังไม่เลือกห้อง</span>
+            </div>
+            <div class="assign-toolbar">
+              <div class="field" style="margin-bottom:0;">
+                <label for="qrRoomSelect">เลือกห้องเรียน</label>
+                <select id="qrRoomSelect" class="select" onchange="onQrRoomChange()">
+                  <option value="">กำลังโหลดรายชื่อห้องเรียน...</option>
+                </select>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm" onclick="reloadQrRoom()">
+                  <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>โหลดรายชื่อใหม่
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card stagger-item" style="--i:1;">
+            <div style="margin-bottom:12px;">
+              <input id="qrSearchInput" class="input" placeholder="ค้นหาชื่อ ชื่อเล่น เลขที่ หรือรหัสนักเรียน..." oninput="renderQrGrid()" />
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
+              <button class="btn btn-sm" onclick="selectAllFilteredQr(true)">เลือกทั้งหมด (ตามค้นหา)</button>
+              <button class="btn btn-sm" onclick="selectAllFilteredQr(false)">ล้างที่เลือก</button>
+              <span id="qrSelectedCount" class="badge badge-primary">เลือก 0 คน</span>
+              <button class="btn btn-sm btn-primary" style="margin-left:auto;" onclick="printSelectedQr()">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>พิมพ์ที่เลือก (A4)
+              </button>
+            </div>
+            <div id="qrPreviewGrid" class="qr-grid">
+              <div style="color:var(--text-muted);font-size:13px;grid-column:1/-1;text-align:center;padding:24px 0;">กรุณาเลือกห้องเรียนด้านบนเพื่อแสดง QR Code</div>
             </div>
           </div>
         </section>
@@ -992,6 +1047,7 @@
         <button class="active" data-tab="overview" onclick="switchTab('overview')"><svg class="ic ic-md" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>ภาพรวม</button>
         <button data-tab="scan" onclick="switchTab('scan')"><svg class="ic ic-md" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 12h10"/></svg>สแกน</button>
         <button data-tab="classroom" onclick="switchTab('classroom')"><svg class="ic ic-md" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>ห้องเรียน</button>
+        <button data-tab="printqr" onclick="switchTab('printqr')"><svg class="ic ic-md" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>พิมพ์ QR</button>
         <button data-tab="settings" onclick="switchTab('settings')"><svg class="ic ic-md" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>ตั้งค่า</button>
       </nav>
     </div>
@@ -1084,6 +1140,8 @@
       logs: [],
       offlineQueue: JSON.parse(safeStorageGet('tps_offline_queue', '[]') || '[]'),
       qrSelectedIds: new Set(),
+      qrRoomName: '',
+      qrClassData: null,
       atRiskCache: [],
       profileStudent: null,
       scanner: null,
@@ -1095,7 +1153,7 @@
       prefs: Object.assign({ dark: false, autoSave: true, preventOverwrite: true, beep: true, vibrate: true }, JSON.parse(safeStorageGet('tps_prefs', '{}') || '{}'))
     };
 
-    const PAGE_TITLES = { overview: 'ภาพรวม & เลือกห้องเรียน', scan: 'สแกนตรวจงาน', classroom: 'รายชื่อ & คะแนน', settings: 'ตั้งค่าระบบ' };
+    const PAGE_TITLES = { overview: 'ภาพรวม & เลือกห้องเรียน', scan: 'สแกนตรวจงาน', classroom: 'รายชื่อ & คะแนน', printqr: 'พิมพ์ QR Code', settings: 'ตั้งค่าระบบ' };
 
     (function init() {
       applyPrefsToUI();
@@ -1179,6 +1237,8 @@
           } else if (STATE.tab === 'scan' || STATE.tab === 'classroom') {
             if (STATE.currentClass) await refreshCurrentClass();
             else await loadClassOverview();
+          } else if (STATE.tab === 'printqr') {
+            await reloadQrRoom();
           } else if (STATE.tab === 'settings') {
             await loadPortalConfigForTeacher();
           }
@@ -1473,18 +1533,19 @@
       }
     }
     function copyStudentShareUrl() { copyTextSafe(document.getElementById('studentShareUrl').value, 'คัดลอกลิงก์สำหรับนักเรียนแล้ว'); }
-    function openProjectorQrModal() { const box = document.getElementById('projectorQrBox'); box.innerHTML = ''; if (window.QRCode) new QRCode(box, { text: document.getElementById('studentShareUrl').value, width: 210, height: 210 }); document.getElementById('modalProjectorQr').classList.remove('hidden'); }
+    function openProjectorQrModal() { const box = document.getElementById('projectorQrBox'); renderQrImage(box, document.getElementById('studentShareUrl').value, 220); document.getElementById('modalProjectorQr').classList.remove('hidden'); }
 
     function switchTab(tab) {
       if ((tab === 'scan' || tab === 'classroom') && !STATE.currentClass) { showToast('กรุณาเลือกห้องเรียนก่อนครับ', 'warning'); tab = 'overview'; }
       STATE.tab = tab; document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
       document.getElementById('topbarTitle').textContent = PAGE_TITLES[tab] || 'TPS Smart Check';
-      ['viewOverview', 'viewScan', 'viewClassroom', 'viewSettings'].forEach(id => document.getElementById(id).classList.add('hidden'));
-      const map = { overview: 'viewOverview', scan: 'viewScan', classroom: 'viewClassroom', settings: 'viewSettings' };
+      ['viewOverview', 'viewScan', 'viewClassroom', 'viewPrintQr', 'viewSettings'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      const map = { overview: 'viewOverview', scan: 'viewScan', classroom: 'viewClassroom', printqr: 'viewPrintQr', settings: 'viewSettings' };
       const targetView = document.getElementById(map[tab]);
       if (tab === 'overview') { stopCameraSafe(); targetView.classList.remove('hidden'); loadClassOverview(); }
       else if (tab === 'scan') { targetView.classList.remove('hidden'); }
       else if (tab === 'classroom') { stopCameraSafe(); targetView.classList.remove('hidden'); renderClassroomSub(); }
+      else if (tab === 'printqr') { stopCameraSafe(); targetView.classList.remove('hidden'); initPrintQrTab(); }
       else if (tab === 'settings') { stopCameraSafe(); targetView.classList.remove('hidden'); loadPortalConfigForTeacher(); }
       replayStagger(targetView);
       window.scrollTo(0, 0);
@@ -1515,7 +1576,7 @@
     }
 
     async function selectClass(sheetName) {
-      STATE.currentClass = sheetName; STATE.lastScanText = ''; STATE.lastScanAt = 0; STATE.qrSelectedIds.clear(); STATE.activeStudentId = null;
+      STATE.currentClass = sheetName; STATE.lastScanText = ''; STATE.lastScanAt = 0; STATE.activeStudentId = null;
       document.getElementById('topbarRoomBadge').textContent = `ห้อง ${sheetName}`; document.getElementById('topbarRoomBadge').classList.remove('hidden');
       document.getElementById('sidebarRoomPill').textContent = `ห้องเรียนปัจจุบัน: ${sheetName}`; document.getElementById('kpiActiveRoom').textContent = sheetName;
       document.getElementById('wrongClassBanner').classList.add('hidden'); document.getElementById('currentStudentCard').classList.add('hidden');
@@ -1648,7 +1709,7 @@
       else if (!rem.length) { showToast(`ซิงก์คิวออฟไลน์สำเร็จครบ ${syncedCount} รายการ`, 'success'); if (STATE.currentClass) refreshCurrentClass(); }
     }
 
-    function switchClassSub(sub) { STATE.classSub = sub; ['list', 'exams', 'matrix', 'qr'].forEach(k => { document.getElementById(`subBtn${k.charAt(0).toUpperCase() + k.slice(1)}`).classList.toggle('active', k === sub); document.getElementById(`subView${k.charAt(0).toUpperCase() + k.slice(1)}`).classList.toggle('hidden', k !== sub); }); renderClassroomSub(); }
+    function switchClassSub(sub) { if (sub === 'qr') { switchTab('printqr'); return; } STATE.classSub = sub; ['list', 'exams', 'matrix'].forEach(k => { document.getElementById(`subBtn${k.charAt(0).toUpperCase() + k.slice(1)}`).classList.toggle('active', k === sub); document.getElementById(`subView${k.charAt(0).toUpperCase() + k.slice(1)}`).classList.toggle('hidden', k !== sub); }); renderClassroomSub(); }
     function setStatusFilter(f) { STATE.statusFilter = f; document.getElementById('fltAll').classList.toggle('active', f === 'all'); document.getElementById('fltMiss').classList.toggle('active', f === 'missing'); document.getElementById('fltDone').classList.toggle('active', f === 'done'); renderClassroomSub(); }
     function getFilteredStudents() { if (!STATE.classData) return []; const q = document.getElementById('clsSearchInput').value.trim().toLowerCase(); return STATE.classData.students.filter(s => !q || s.fullName.toLowerCase().includes(q) || s.no.includes(q) || s.studentId.includes(q) || (s.nickname || '').toLowerCase().includes(q)); }
 
@@ -1667,7 +1728,7 @@
       const done = a ? STATE.classData.students.filter(s => { const v = s.scores[a.colIndex]; return v !== '' && v !== null && v !== undefined && v !== false; }).length : 0;
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
       document.getElementById('clsStatsStrip').innerHTML = `<div class="kpi-card stagger-item" style="${idxStyle(0)}"><div class="kpi-label">ส่งแล้ว</div><div class="kpi-value" style="color:var(--emerald);">${done}</div><div class="kpi-sub">จาก ${total} คน</div></div><div class="kpi-card stagger-item" style="${idxStyle(1)}"><div class="kpi-label">ค้างส่ง</div><div class="kpi-value" style="color:var(--rose);">${Math.max(0, total - done)}</div><div class="kpi-sub">${a ? escapeHtml(a.title) : '-'}</div></div><div class="kpi-card stagger-item" style="${idxStyle(2)}"><div class="kpi-label">คิดเป็น</div><div class="kpi-value" style="color:var(--primary);">${pct}%</div><div class="kpi-sub">ห้อง ${escapeHtml(STATE.currentClass)}</div></div>`;
-      if (STATE.classSub === 'list') renderStatusList(); else if (STATE.classSub === 'exams') renderExamEditor(); else if (STATE.classSub === 'matrix') renderMatrix(); else if (STATE.classSub === 'qr') renderQrGrid();
+      if (STATE.classSub === 'list') renderStatusList(); else if (STATE.classSub === 'exams') renderExamEditor(); else if (STATE.classSub === 'matrix') renderMatrix();
     }
 
     function renderStatusList() {
@@ -1737,14 +1798,148 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function renderQrGrid() {
-      const grid = document.getElementById('qrPreviewGrid'); const list = getFilteredStudents();
-      document.getElementById('qrSelectedCount').textContent = `เลือก ${STATE.qrSelectedIds.size} คน`;
-      grid.innerHTML = list.map((s, idx) => { const sel = STATE.qrSelectedIds.has(s.studentId); return `<div class="qr-card stagger-item ${sel ? 'selected' : ''}" style="${idxStyle(idx)}" onclick="toggleQrSelect('${escapeJs(s.studentId)}')"><div class="qr-card-top">${sel ? ICONS.boxCheck : ICONS.boxEmpty} เลขที่ ${escapeHtml(s.no)}</div><div class="qr-box" id="qrprev_${escapeHtml(s.studentId)}"></div><div style="font-size:12px;font-weight:600;">${escapeHtml(s.fullName)}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(STATE.currentClass)} | ${escapeHtml(s.studentId)}</div></div>`; }).join('');
-      setTimeout(() => list.forEach(s => { const el = document.getElementById(`qrprev_${s.studentId}`); if (el && !el.hasChildNodes() && window.QRCode) new QRCode(el, { text: `${STATE.currentClass}|${s.studentId}`, width: 112, height: 112, correctLevel: QRCode.CorrectLevel.M }); }), 20);
+    // Generate a pure single <img> QR code data URL so qrcodejs NEVER stacks <canvas> + <img>!
+    function generateQrDataUrl(text, size = 240) {
+      if (!window.QRCode) return '';
+      const tmp = document.createElement('div');
+      tmp.style.cssText = 'position:fixed;left:-9999px;top:-9999px;visibility:hidden;pointer-events:none;';
+      document.body.appendChild(tmp);
+      let url = '';
+      try {
+        new QRCode(tmp, { text: String(text), width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+        const canvas = tmp.querySelector('canvas');
+        if (canvas && canvas.toDataURL) {
+          url = canvas.toDataURL('image/png');
+        } else {
+          const img = tmp.querySelector('img');
+          if (img && img.src) url = img.src;
+        }
+      } catch (_) {
+        url = '';
+      } finally {
+        document.body.removeChild(tmp);
+      }
+      return url;
     }
-    function toggleQrSelect(id) { STATE.qrSelectedIds.has(id) ? STATE.qrSelectedIds.delete(id) : STATE.qrSelectedIds.add(id); renderQrGrid(); }
-    function selectAllFilteredQr(sel) { getFilteredStudents().forEach(s => sel ? STATE.qrSelectedIds.add(s.studentId) : STATE.qrSelectedIds.delete(s.studentId)); renderQrGrid(); }
+
+    function renderQrImage(targetEl, text, size = 160) {
+      if (!targetEl) return null;
+      targetEl.innerHTML = '';
+      const url = generateQrDataUrl(text, size);
+      if (!url) return null;
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = 'QR';
+      img.style.width = size + 'px';
+      img.style.height = size + 'px';
+      img.style.display = 'block';
+      targetEl.appendChild(img);
+      return img;
+    }
+
+    function getQrFilteredStudents() {
+      if (!STATE.qrClassData || !Array.isArray(STATE.qrClassData.students)) return [];
+      const inp = document.getElementById('qrSearchInput');
+      const q = inp ? inp.value.trim().toLowerCase() : '';
+      return STATE.qrClassData.students.filter(s =>
+        !q ||
+        s.fullName.toLowerCase().includes(q) ||
+        String(s.no).includes(q) ||
+        String(s.studentId).includes(q) ||
+        (s.nickname || '').toLowerCase().includes(q)
+      );
+    }
+
+    async function initPrintQrTab() {
+      const sel = document.getElementById('qrRoomSelect');
+      if (!STATE.classes.length) {
+        try {
+          STATE.classes = await apiGet('getClassOverviewList', { pin: STATE.pin }) || [];
+        } catch (err) {
+          sel.innerHTML = '<option value="">โหลดรายชื่อห้องไม่สำเร็จ</option>';
+          return showToast(err.message || 'โหลดรายชื่อห้องไม่สำเร็จ', 'error');
+        }
+      }
+      if (!STATE.classes.length) {
+        sel.innerHTML = '<option value="">ไม่พบห้องเรียน</option>';
+        return;
+      }
+      sel.innerHTML = STATE.classes.map(c => `<option value="${escapeHtml(c.name)}">ห้อง ${escapeHtml(c.name)} (${c.studentCount} คน)</option>`).join('');
+      const target = (STATE.qrRoomName && STATE.classes.some(c => c.name === STATE.qrRoomName))
+        ? STATE.qrRoomName
+        : (STATE.currentClass && STATE.classes.some(c => c.name === STATE.currentClass) ? STATE.currentClass : STATE.classes[0].name);
+      sel.value = target;
+      if (STATE.qrRoomName !== target || !STATE.qrClassData) {
+        await loadQrRoomData(target);
+      } else {
+        renderQrGrid();
+      }
+    }
+
+    async function onQrRoomChange() {
+      const sel = document.getElementById('qrRoomSelect');
+      const room = sel.value.trim();
+      if (!room) return;
+      STATE.qrSelectedIds.clear();
+      await loadQrRoomData(room);
+    }
+
+    async function reloadQrRoom() {
+      const sel = document.getElementById('qrRoomSelect');
+      const room = (sel && sel.value) || STATE.qrRoomName || STATE.currentClass;
+      if (!room) { await initPrintQrTab(); return; }
+      await loadQrRoomData(room);
+    }
+
+    async function loadQrRoomData(room) {
+      STATE.qrRoomName = room;
+      const badge = document.getElementById('qrRoomCountBadge');
+      const grid = document.getElementById('qrPreviewGrid');
+      badge.textContent = `กำลังโหลดห้อง ${room}...`;
+      grid.innerHTML = '<div style="color:var(--text-muted);font-size:13px;grid-column:1/-1;text-align:center;padding:24px 0;">กำลังโหลดรายชื่อนักเรียน...</div>';
+      try {
+        // Reuse cached classData if already loaded for the same room
+        const data = await apiGet('getClassData', { pin: STATE.pin, sheetName: room });
+        STATE.qrClassData = data;
+        badge.textContent = `ห้อง ${room} • ${(data.students || []).length} คน`;
+        renderQrGrid();
+      } catch (err) {
+        badge.textContent = 'โหลดไม่สำเร็จ';
+        grid.innerHTML = `<div style="color:var(--rose);font-size:13px;grid-column:1/-1;text-align:center;padding:24px 0;">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderQrGrid() {
+      const grid = document.getElementById('qrPreviewGrid');
+      const list = getQrFilteredStudents();
+      const countEl = document.getElementById('qrSelectedCount');
+      if (countEl) countEl.textContent = `เลือก ${STATE.qrSelectedIds.size} คน`;
+      if (!STATE.qrClassData) {
+        grid.innerHTML = '<div style="color:var(--text-muted);font-size:13px;grid-column:1/-1;text-align:center;padding:24px 0;">กรุณาเลือกห้องเรียนด้านบนเพื่อแสดง QR Code</div>';
+        return;
+      }
+      if (!list.length) {
+        grid.innerHTML = '<div style="color:var(--text-muted);font-size:13px;grid-column:1/-1;text-align:center;padding:24px 0;">ไม่พบรายชื่อนักเรียนที่ตรงคำค้นหา</div>';
+        return;
+      }
+      const room = STATE.qrRoomName || STATE.qrClassData.sheetName;
+      grid.innerHTML = list.map((s, idx) => {
+        const sel = STATE.qrSelectedIds.has(s.studentId);
+        const dataUrl = generateQrDataUrl(`${room}|${s.studentId}`, 180);
+        return `<div class="qr-card stagger-item ${sel ? 'selected' : ''}" style="${idxStyle(idx)}" onclick="toggleQrSelect('${escapeJs(s.studentId)}')"><div class="qr-card-top">${sel ? ICONS.boxCheck : ICONS.boxEmpty} เลขที่ ${escapeHtml(s.no)}</div><div class="qr-box">${dataUrl ? `<img src="${dataUrl}" alt="QR ${escapeHtml(s.studentId)}" />` : ''}</div><div style="font-size:12px;font-weight:600;">${escapeHtml(s.fullName)}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(room)} | ${escapeHtml(s.studentId)}</div></div>`;
+      }).join('');
+    }
+
+    function toggleQrSelect(id) {
+      STATE.qrSelectedIds.has(id) ? STATE.qrSelectedIds.delete(id) : STATE.qrSelectedIds.add(id);
+      renderQrGrid();
+    }
+
+    function selectAllFilteredQr(sel) {
+      getQrFilteredStudents().forEach(s => sel ? STATE.qrSelectedIds.add(s.studentId) : STATE.qrSelectedIds.delete(s.studentId));
+      renderQrGrid();
+    }
+
     function cleanupPrintArea() {
       const area = document.getElementById('printArea');
       if (!area) return;
@@ -1754,28 +1949,34 @@
     window.addEventListener('afterprint', cleanupPrintArea);
 
     function printSelectedQr() {
-      if (!STATE.classData) return;
-      const selected = STATE.classData.students.filter(s => STATE.qrSelectedIds.has(s.studentId));
+      if (!STATE.qrClassData) return showToast('กรุณาเลือกห้องเรียนก่อนครับ', 'warning');
+      const room = STATE.qrRoomName || STATE.qrClassData.sheetName;
+      const selected = STATE.qrClassData.students.filter(s => STATE.qrSelectedIds.has(s.studentId));
       if (!selected.length) return showToast('กรุณาเลือกนักเรียนอย่างน้อย 1 คนก่อนพิมพ์ครับ', 'warning');
+
       const area = document.getElementById('printArea');
       const PER_PAGE = 20; // 4 columns x 5 rows per A4 portrait sheet
       const pages = [];
       for (let i = 0; i < selected.length; i += PER_PAGE) {
         pages.push(selected.slice(i, i + PER_PAGE));
       }
+
       area.classList.remove('hidden');
       area.innerHTML = pages.map(group => `
         <div class="print-page">
-          ${group.map(s => `<div class="print-sticker"><div class="print-title">ห้อง ${escapeHtml(STATE.currentClass)} • เลขที่ ${escapeHtml(s.no)}</div><div class="qr-box" id="qrprint_${escapeHtml(s.studentId)}"></div><div class="print-name">${escapeHtml(s.fullName)}</div><div class="print-id">${escapeHtml(s.studentId)}</div></div>`).join('')}
+          ${group.map(s => {
+            const dataUrl = generateQrDataUrl(`${room}|${s.studentId}`, 240);
+            return `<div class="print-sticker"><div class="print-title">ห้อง ${escapeHtml(room)} • เลขที่ ${escapeHtml(s.no)}</div><div class="qr-box">${dataUrl ? `<img src="${dataUrl}" alt="QR ${escapeHtml(s.studentId)}" />` : ''}</div><div class="print-name">${escapeHtml(s.fullName)}</div><div class="print-id">${escapeHtml(s.studentId)}</div></div>`;
+          }).join('')}
         </div>
       `).join('');
-      selected.forEach(s => {
-        const el = document.getElementById(`qrprint_${s.studentId}`);
-        if (el && window.QRCode) new QRCode(el, { text: `${STATE.currentClass}|${s.studentId}`, width: 140, height: 140, correctLevel: QRCode.CorrectLevel.M });
+
+      // Wait until every generated <img> finishes decoding before opening print dialog
+      const imgs = Array.from(area.querySelectorAll('img'));
+      const waitList = imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = res; img.onerror = res; }));
+      Promise.all(waitList).then(() => {
+        setTimeout(() => window.print(), 80);
       });
-      setTimeout(() => {
-        window.print();
-      }, 320);
     }
 
     function openAddAssignmentModal() { document.getElementById('addTitle').value = ''; document.getElementById('addMax').value = ''; document.getElementById('addAllClasses').checked = false; document.getElementById('modalAddAssignment').classList.remove('hidden'); }
