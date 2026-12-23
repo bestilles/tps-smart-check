@@ -21,6 +21,7 @@ const COURSE_PREFIX_EN = ['T', 'M', 'SC', 'SO', 'HE', 'AR', 'OC', 'E'];
 const COURSE_PREFIX_TH = ['ท', 'ค', 'ว', 'ส', 'พ', 'ศ', 'ก', 'อ'];
 
 const OMR_STATE = {
+  extraRooms: [],
   exams: [],
   resultCounts: {},
   activeExamId: '',
@@ -60,6 +61,7 @@ function resetOmrClientState() {
   OMR_STATE.sheetRoom = '';
   OMR_STATE.sheetClassData = null;
   OMR_STATE.sheetSelectedIds = new Set();
+  OMR_STATE.extraRooms = [];
   OMR_STATE.scanRoom = '';
   OMR_STATE.scanClassData = null;
   OMR_STATE.scanRosterCache.clear();
@@ -2097,6 +2099,8 @@ function populateOmrRoomDropdowns() {
 async function loadOmrExamsFromServer(showFeedback = false) {
   try {
     const res = await apiTeacher('getOmrExams');
+    OMR_STATE.extraRooms = res.rooms || [];
+    appendExamRooms();
     OMR_STATE.exams = (res && res.exams) || [];
     OMR_STATE.resultCounts = (res && res.resultCounts) || {};
     safeStorageSet('tps_omr_exams_cache', JSON.stringify(OMR_STATE.exams));
@@ -2641,10 +2645,14 @@ async function initOmrScannerView() {
 
 async function onOmrScanRoomChange() {
   const room = document.getElementById('omrScanRoomSelect').value;
+  if (OMR_STATE.scanRoom !== room && OMR_STATE.pendingReview) {
+    OMR_STATE.pendingReview = null;
+    document.getElementById('omrReviewCard').classList.add('hidden');
+  }
   OMR_STATE.scanRoom = room;
   OMR_STATE.scanRosterCache.clear();
   OMR_STATE.scanClassData = null;
-  if (!room) { OMR_STATE.scanClassData = null; populateOmrQuickSyncSelect(); return; }
+  if (!room || isExamRoom(room)) { OMR_STATE.scanClassData = null; populateOmrQuickSyncSelect(); return; }
   try {
     if (STATE.classData && STATE.classData.sheetName === room) {
       OMR_STATE.scanClassData = STATE.classData;
@@ -2673,6 +2681,7 @@ function populateOmrQuickSyncSelect(bulkClassDataOverride = undefined) {
 
   if (sel) {
     const prevVal = sel.value;
+    sel.disabled = isExamRoom(OMR_STATE.scanRoom);
     let scanHtml = baseHtml;
     if (scanCd && Array.isArray(scanCd.assignments)) {
       scanCd.assignments.filter(a => !a.isCheckbox).forEach(a => {
@@ -2680,7 +2689,8 @@ function populateOmrQuickSyncSelect(bulkClassDataOverride = undefined) {
       });
     }
     sel.innerHTML = scanHtml;
-    if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) sel.value = prevVal;
+    if (sel.disabled) sel.value = 'none';
+    else if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) sel.value = prevVal;
   }
 
   if (bulkSel) {
@@ -3236,6 +3246,11 @@ async function resolveScannedStudentIdentity(scanRes) {
     if (scanRes.qrMeta.studentId) studentId = scanRes.qrMeta.studentId;
   }
 
+  if (isExamRoom(room)) {
+    const identity = {sheetName:room, students, manual:true};
+    setExamStudent(identity, no, '');
+    return identity;
+  }
   if (room) {
     let cd = OMR_STATE.scanRosterCache.get(room) || OMR_STATE.scanClassData;
     if (!cd || cd.sheetName !== room) {
@@ -3267,7 +3282,7 @@ function buildOmrSaveRecord(scanRes, identity, customSubjScore) {
     sheetName: identity.sheetName || OMR_STATE.scanRoom || '-',
     no: identity.no || '',
     studentId: identity.studentId || (identity.no ? `NO_${identity.no}` : `SCAN_${Date.now()}`),
-    fullName: identity.fullName || (identity.no ? `เลขที่ ${identity.no}` : 'ไม่ระบุชื่อ'),
+    fullName: identity.manual ? identity.fullName : identity.fullName || (identity.no ? `เลขที่ ${identity.no}` : 'ไม่ระบุชื่อ'),
     answers: scanRes.answers,
     subjScore: subj
   };
@@ -3301,6 +3316,11 @@ function showOmrReviewCard(scanRes, identity, batchIndex = -1) {
     (OMR_STATE.activeExam.hasSubjective ? ` • ปรนัย ${scanRes.objScore} + อัตนัย ${scanRes.subjScore}` : '');
 
   const stuSel = document.getElementById('omrRevStudentSelect');
+  stuSel.classList.toggle('hidden', !!identity.manual);
+  document.getElementById('omrManualRoom').classList.toggle('hidden', !identity.manual);
+  document.getElementById('omrManualLabel').textContent = identity.sheetName;
+  document.getElementById('omrManualNo').value = identity.no || '';
+  document.getElementById('omrManualName').value = identity.fullName || '';
   const students = identity.students || [];
   stuSel.innerHTML = '<option value="">— เลือก/แก้ไขชื่อนักเรียน —</option>' +
     students.map(s => `<option value="${escapeHtml(s.studentId)}">เลขที่ ${escapeHtml(s.no)} • ${escapeHtml(s.fullName)} (${escapeHtml(s.studentId)})</option>`).join('');
@@ -3379,6 +3399,7 @@ async function confirmSaveCurrentOmrReview() {
       identity.verified = true;
     }
   }
+  if (identity.manual && !identity.verified) return showToast('กรุณากรอกเลขที่ 1–999', 'warning');
   if (!identity.verified) {
     return showToast('กรุณาเลือกชื่อนักเรียนก่อนบันทึกผลตรวจครับ', 'warning');
   }
@@ -3399,7 +3420,7 @@ async function confirmSaveCurrentOmrReview() {
 async function commitOmrScanRecords(records) {
   const ex = OMR_STATE.activeExam;
   const syncVal = document.getElementById('omrQuickSyncSelect') ? document.getElementById('omrQuickSyncSelect').value : 'none';
-  const syncTarget = parseSyncChoiceValue(syncVal);
+  const syncTarget = records.some(r => isExamRoom(r.sheetName)) ? {mode:'none'} : parseSyncChoiceValue(syncVal);
   const btn = document.getElementById('btnSaveOmrReview');
   if (btn) btn.disabled = true;
 
@@ -3436,7 +3457,10 @@ async function loadOmrResultsForActiveExam() {
   const filterRoom = (roomSel && roomSel.value) || '__ALL__';
 
   let bulkRoomData = null;
-  if (filterRoom !== '__ALL__') {
+  document.getElementById('omrReportLink').classList.add('hidden');
+  document.getElementById('btnBulkSyncOmr').disabled = isExamRoom(filterRoom);
+  document.getElementById('omrBulkSyncTargetSelect').disabled = isExamRoom(filterRoom);
+  if (filterRoom !== '__ALL__' && !isExamRoom(filterRoom)) {
     if (STATE.classData && STATE.classData.sheetName === filterRoom) {
       bulkRoomData = STATE.classData;
     } else if (OMR_STATE.scanClassData && OMR_STATE.scanClassData.sheetName === filterRoom) {
@@ -3681,4 +3705,78 @@ function exportOmrResultsCsv() {
   a.download = `ผลตรวจข้อสอบ_OMR_${(ex.title || 'Exam').replace(/[\\/:*?"<>|]/g, '_')}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function isExamRoom(room) {
+  return OMR_STATE.extraRooms.includes(room);
+}
+
+function appendExamRooms() {
+  for (const id of ['omrScanRoomSelect','omrSyncRoomSelect']) {
+    const select = document.getElementById(id);
+    const previous = select.value;
+    for (const option of Array.from(select.options)) {
+      if (option.dataset.examRoom) option.remove();
+    }
+    for (const room of OMR_STATE.extraRooms) {
+      const option = new Option(room, room);
+      option.dataset.examRoom = '1';
+      select.add(option);
+    }
+    if (isExamRoom(previous)) select.value = previous;
+  }
+}
+
+async function addExamRoom(button) {
+  const name = prompt('ชื่อห้องสอบ เช่น ม.3/8 (ไม่ต้องมีรายชื่อ)');
+  if (!name || !name.trim()) return;
+  button.disabled = true;
+  try {
+    const {room} = await apiTeacher('addOmrRoom', {name:name.trim()});
+    if (!isExamRoom(room)) OMR_STATE.extraRooms.push(room);
+    appendExamRooms();
+    document.getElementById('omrScanRoomSelect').value = room;
+    await onOmrScanRoomChange();
+    showToast('พร้อมตรวจ ' + room, 'success');
+  } catch (err) { showToast(err.message,'error'); }
+  finally { button.disabled = false; }
+}
+
+function setExamStudent(identity, value, name) {
+  const number = Number(value);
+  identity.verified = Number.isInteger(number) && number > 0 && number <= 999;
+  identity.no = identity.verified ? String(number) : '';
+  identity.studentId = identity.verified ? 'NO_' + identity.no : '';
+  identity.fullName = name.trim();
+}
+
+function updateManualStudent() {
+  const review = OMR_STATE.pendingReview;
+  if (!review || !review.identity.manual) return;
+  setExamStudent(review.identity, document.getElementById('omrManualNo').value,
+    document.getElementById('omrManualName').value);
+  const item = OMR_STATE.batchQueue[review.batchIndex];
+  if (item) {
+    item.identity = review.identity;
+    item.saved = false;
+    renderOmrBatchQueue();
+  }
+}
+
+async function createExamReport(button) {
+  const exam = OMR_STATE.activeExam;
+  if (!exam || !exam.id) return;
+  const sheetName = document.getElementById('omrSyncRoomSelect').value || '__ALL__';
+  const link = document.getElementById('omrReportLink');
+  link.classList.add('hidden');
+  button.disabled = true;
+  button.textContent = 'กำลังสร้างไฟล์…';
+  try {
+    const report = await apiTeacher('createOmrReport', {examId:exam.id, sheetName});
+    link.href = report.url;
+    link.textContent = 'เปิด ' + report.title + ' (' + report.count + ' คน) ↗';
+    link.classList.remove('hidden');
+    showToast('สร้างไฟล์แล้ว กดลิงก์เพื่อเปิด Google Sheets','success');
+  } catch (err) { showToast(err.message,'error'); }
+  finally { button.disabled = false; button.textContent = 'สร้าง Google Sheets คะแนนสอบ'; }
 }
