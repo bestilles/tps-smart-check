@@ -254,8 +254,8 @@
       border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums;
     }
     .badge-primary { background: var(--primary-soft); color: var(--primary); }
-    .badge-success { background: var(--emerald-soft); color: #047857; }
-    html.dark .badge-success { color: #34d399; }
+    .badge-success, .badge-emerald { background: var(--emerald-soft); color: #047857; }
+    html.dark .badge-success, html.dark .badge-emerald { color: #34d399; }
     .badge-danger { background: var(--rose-soft); color: #b91c1c; }
     html.dark .badge-danger { color: #f87171; }
     .badge-warning { background: var(--amber-soft); color: #b45309; }
@@ -544,6 +544,19 @@
     .toast.error { background: #dc2626; }
     .toast.warning { background: #d97706; }
 
+    @media screen {
+      #printArea {
+        position: fixed !important;
+        left: -99999px !important;
+        top: 0 !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+    }
+
     @media print {
       html, body {
         background: #fff !important;
@@ -560,7 +573,12 @@
       #printArea {
         display: block !important;
         position: static !important;
+        left: auto !important;
+        top: auto !important;
         width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        opacity: 1 !important;
         padding: 0 !important;
         margin: 0 !important;
         background: #fff !important;
@@ -1632,7 +1650,7 @@
                   <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px;">
                     <div class="field" style="margin-bottom:0;">
                       <label for="omrRevStudentSelect">นักเรียนเจ้าของกระดาษคำตอบ</label>
-                      <select id="omrRevStudentSelect" class="select"></select>
+                      <select id="omrRevStudentSelect" class="select" onchange="onOmrRevStudentChange()"></select>
                     </div>
                     <div id="omrRevSubjWrap" class="field hidden" style="margin-bottom:0;">
                       <label for="omrRevSubjInput">คะแนนตอนอัตนัย / ข้อเขียน (แก้ไขเพิ่มเติมได้)</label>
@@ -2222,7 +2240,11 @@
             if (STATE.currentClass) await refreshCurrentClass();
             else await loadClassOverview();
           } else if (STATE.tab === 'omr') {
-            if (typeof loadOmrExamsFromServer === 'function') await loadOmrExamsFromServer(false);
+            if (typeof OMR_STATE !== 'undefined' && OMR_STATE.subTab === 'scan' && OMR_STATE.batchQueue && OMR_STATE.batchQueue.length > 0) {
+              if (typeof onOmrScanRoomChange === 'function') await onOmrScanRoomChange();
+            } else if (typeof loadOmrExamsFromServer === 'function') {
+              await loadOmrExamsFromServer(false);
+            }
           } else if (STATE.tab === 'analytics') {
             await loadAnalyticsData(true);
           } else if (STATE.tab === 'printqr') {
@@ -2251,7 +2273,7 @@
         if (!document.getElementById('roleSelectScreen').classList.contains('hidden')) return false;
         if (!document.getElementById('pinScreen').classList.contains('hidden')) return false;
         if (document.querySelector('.modal-backdrop:not(.hidden)')) return false;
-        if (target && target.closest('input, select, textarea, .matrix-wrap, #qr-reader')) return false;
+        if (target && target.closest('input, select, textarea, .matrix-wrap, #qr-reader, .omr-cam-stage, #omrBatchListWrap, #omrSheetStudentChips, .modal')) return false;
         return true;
       }
 
@@ -2522,6 +2544,7 @@
           STATE.currentClass = null;
           STATE.classData = null;
           STATE.qrClassData = null;
+          if (typeof resetOmrClientState === 'function') resetOmrClientState();
           invalidateClientAnalytics();
           document.getElementById('topbarRoomBadge').classList.add('hidden');
           document.getElementById('sidebarRoomPill').textContent = 'ยังไม่ได้เลือกห้อง';
@@ -3085,7 +3108,13 @@
         return;
       }
       document.getElementById('wrongClassBanner').classList.add('hidden');
-      const s = STATE.classData.students.find(x => x.studentId === identifier || x.no === identifier || x.fullName.includes(identifier));
+      const isNumIdent = /^\d+$/.test(identifier);
+      const s = STATE.classData.students.find(x =>
+        x.studentId === identifier ||
+        x.no === identifier ||
+        (isNumIdent && /^\d+$/.test(String(x.no)) && Number(x.no) === Number(identifier)) ||
+        x.fullName.includes(identifier)
+      );
       if (!s) { playFeedback(false); return showToast(`ไม่พบนักเรียน "${identifier}" ในห้อง ${STATE.currentClass}`, 'error'); }
       playFeedback(true); showStudentForScoring(s, true);
     }
@@ -3191,15 +3220,17 @@
         } else if (STATE.scanStatusMode === 'revise') {
           recordScore(s, a, '', { statusTag: 'revise' });
           return;
+        } else if (!a.isCheckbox && a.maxScore === null) {
+          showToast('ช่องงานนี้ไม่ได้ระบุคะแนนเต็ม กรุณากรอกคะแนนด้านล่าง', 'warning');
         } else if (STATE.scanStatusMode === 'late') {
           const penalty = Number(STATE.prefs.latePenalty) || 0;
           const autoVal = a.isCheckbox
             ? true
-            : (a.maxScore !== null ? Math.max(0, Number((a.maxScore - penalty).toFixed(2))) : 1);
+            : Math.max(0, Number((a.maxScore - penalty).toFixed(2)));
           recordScore(s, a, autoVal, { statusTag: 'late' });
           return;
         } else {
-          recordScore(s, a, a.isCheckbox ? true : (a.maxScore !== null ? a.maxScore : 1), { statusTag: 'normal' });
+          recordScore(s, a, a.isCheckbox ? true : a.maxScore, { statusTag: 'normal' });
           return;
         }
       }
@@ -3490,7 +3521,20 @@
       const a = getActiveAssignment(); if (!a || !STATE.classData) return;
       const targets = getStatusFilteredStudents();
       if (!targets.length) return showToast('ไม่พบรายชื่อนักเรียนตามตัวกรองนี้', 'warning');
-      const val = markDone ? (a.isCheckbox ? true : (a.maxScore !== null ? a.maxScore : 1)) : '';
+      let val = '';
+      if (markDone) {
+        if (a.isCheckbox) {
+          val = true;
+        } else if (a.maxScore !== null) {
+          val = a.maxScore;
+        } else {
+          const inputVal = prompt(`ช่องงาน "${a.title}" ไม่ได้ระบุคะแนนเต็ม\nกรุณาระบุคะแนนที่ต้องการให้กับนักเรียนทั้ง ${targets.length} คน:`, '1');
+          if (inputVal === null) return;
+          const parsed = Number(String(inputVal).trim());
+          if (isNaN(parsed) || parsed < 0) return showToast('กรุณาระบุคะแนนเป็นตัวเลขตั้งแต่ 0 ขึ้นไป', 'error');
+          val = parsed;
+        }
+      }
       if (!confirm(markDone ? `ต้องการติ๊กส่งครบ (${a.isCheckbox ? 'ส่งแล้ว' : val}) ให้กับนักเรียน ${targets.length} คน ตามตัวกรองปัจจุบัน ในงาน "${a.title}" ใช่ไหมครับ?` : `ต้องการล้างสถานะ/คะแนนของนักเรียน ${targets.length} คน ตามตัวกรองปัจจุบัน ในงาน "${a.title}" ใช่ไหมครับ?`)) return;
       try {
         const res = await apiTeacher('bulkSetAssignmentStatus', {
@@ -4110,11 +4154,15 @@
       selectQrByRange(s, e);
     }
 
+    let printCleanupTimer = null;
     function cleanupPrintArea() {
-      const area = document.getElementById('printArea');
-      if (!area) return;
-      area.classList.add('hidden');
-      area.innerHTML = '';
+      clearTimeout(printCleanupTimer);
+      printCleanupTimer = setTimeout(() => {
+        const area = document.getElementById('printArea');
+        if (!area) return;
+        area.classList.add('hidden');
+        area.innerHTML = '';
+      }, 350);
     }
     window.addEventListener('afterprint', cleanupPrintArea);
 
