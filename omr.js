@@ -50,6 +50,24 @@ function getChoiceLabels(choiceType) {
   return CHOICE_LABELS_MAP[choiceType] || CHOICE_LABELS_MAP.eng4;
 }
 
+function resetOmrClientState() {
+  stopOmrCamera();
+  OMR_STATE.exams = [];
+  OMR_STATE.resultCounts = {};
+  OMR_STATE.activeExamId = '';
+  OMR_STATE.activeExam = null;
+  OMR_STATE.results = [];
+  OMR_STATE.sheetRoom = '';
+  OMR_STATE.sheetClassData = null;
+  OMR_STATE.sheetSelectedIds = new Set();
+  OMR_STATE.scanRoom = '';
+  OMR_STATE.scanClassData = null;
+  OMR_STATE.scanRosterCache.clear();
+  OMR_STATE.pendingReview = null;
+  OMR_STATE.batchQueue = [];
+  OMR_STATE.activeBatchIndex = -1;
+}
+
 function applyOmrRoundingClient(val, mode) {
   if (mode === 'int') return Math.round(val);
   if (mode === 'half') return Math.round(val * 2) / 2;
@@ -1824,8 +1842,20 @@ function gradeA5HalfQuadSheet(workCanvas, quad, activeExam) {
   const probeBp = getA5HalfBlueprint(activeExam, true);
   let warped = warpSingleQuad(workCanvas.getContext('2d'), workCanvas.width, workCanvas.height, quad, probeBp.canonW, probeBp.canonH);
   if (!warped) throw new Error('ปรับมุมมองภาพ A5 ไม่สำเร็จ');
-  const { bin } = computeAdaptiveThreshold(warped.gray, warped.width, warped.height, 0.83);
+  let { bin } = computeAdaptiveThreshold(warped.gray, warped.width, warped.height, 0.83);
   const W = warped.width, H = warped.height;
+
+  // ตรวจสอบหัว-ท้าย (180° Upside-Down Check จากแถบ orientTop vs orientBottom)
+  const topBarDark = measureDiskDarkness(warped.gray, bin, W, H, probeBp.orientTop.u * W, probeBp.orientTop.v * H, W * 0.012);
+  const botBarDark = measureDiskDarkness(warped.gray, bin, W, H, probeBp.orientBottom.u * W, probeBp.orientBottom.v * H, W * 0.012);
+  if (botBarDark > topBarDark + 0.16) {
+    const rotQuad = { tl: quad.br, tr: quad.bl, br: quad.tl, bl: quad.tr };
+    const rewarped = warpSingleQuad(workCanvas.getContext('2d'), workCanvas.width, workCanvas.height, rotQuad, probeBp.canonW, probeBp.canonH);
+    if (rewarped) {
+      warped = rewarped;
+      bin = computeAdaptiveThreshold(warped.gray, warped.width, warped.height, 0.83).bin;
+    }
+  }
 
   const qrMeta = readOmrQr(warped.ctx, 0, 0, Math.floor(W * 0.4), Math.floor(H * 0.35));
   const mmDark = measureDiskDarkness(warped.gray, bin, W, H, probeBp.masterMarker.u * W, probeBp.masterMarker.v * H, W * 0.008);
@@ -1894,53 +1924,139 @@ function gradeA5HalfQuadSheet(workCanvas, quad, activeExam) {
   };
 }
 
+function rotateCanvas90Steps(srcCanvas, steps) {
+  const k = ((steps % 4) + 4) % 4;
+  if (k === 0) return srcCanvas;
+  const dst = document.createElement('canvas');
+  dst.width = (k % 2 === 1) ? srcCanvas.height : srcCanvas.width;
+  dst.height = (k % 2 === 1) ? srcCanvas.width : srcCanvas.height;
+  const ctx = dst.getContext('2d', { willReadFrequently: true });
+  ctx.translate(dst.width / 2, dst.height / 2);
+  ctx.rotate(k * Math.PI / 2);
+  ctx.drawImage(srcCanvas, -srcCanvas.width / 2, -srcCanvas.height / 2);
+  return dst;
+}
+
+function getEvalBeeLatticeCellAspect(lattice) {
+  if (!lattice || lattice.numBlocks < 1 || lattice.numRowIntervals < 1) return 1.6;
+  const g = lattice.grid;
+  const dx = Math.hypot(g[0][lattice.numCols - 1].x - g[0][0].x, g[0][lattice.numCols - 1].y - g[0][0].y) / lattice.numBlocks;
+  const dy = Math.hypot(g[lattice.numRows - 1][0].x - g[0][0].x, g[lattice.numRows - 1][0].y - g[0][0].y) / lattice.numRowIntervals;
+  return dy > 1 ? (dx / dy) : 1.6;
+}
+
+function isEvalBeeLatticeUpsideDown(bin, w, h, lattice) {
+  if (!lattice || lattice.numRowIntervals < 2 || lattice.numBlocks < 1) return false;
+  let topHits = 0, topTotal = 0;
+  let botHits = 0, botTotal = 0;
+  const lastR = lattice.numRowIntervals - 1;
+
+  for (let b = 0; b < lattice.numBlocks; b++) {
+    const Htop = solveUnitSquareHomography(lattice.grid[0][b], lattice.grid[0][b + 1], lattice.grid[1][b + 1], lattice.grid[1][b]);
+    const Hbot = solveUnitSquareHomography(lattice.grid[lastR][b], lattice.grid[lastR][b + 1], lattice.grid[lastR + 1][b + 1], lattice.grid[lastR + 1][b]);
+    if (!Htop || !Hbot) continue;
+
+    for (let u = 0.20; u <= 0.78; u += 0.04) {
+      // โซนบนของตารางปกติ (k = 0.7..3.1 มีหัว Number, ABCD, กล่องตัวเลข, ข้อ 1–2)
+      for (let v = 0.14; v <= 0.62; v += 0.06) {
+        const p = mapUnitToHomography(Htop, u, v);
+        const px = Math.round(p.x), py = Math.round(p.y);
+        if (px >= 1 && px < w - 1 && py >= 1 && py < h - 1) {
+          topTotal++;
+          if (bin[py * w + px]) topHits++;
+        }
+      }
+      // โซนสมมาตร 180° ด้านล่างของตารางปกติ (k_last - 3.1 .. k_last - 0.7 เป็นพื้นที่ว่างสีขาวใต้ข้อสุดท้าย)
+      for (let v = 0.38; v <= 0.86; v += 0.06) {
+        const p = mapUnitToHomography(Hbot, u, v);
+        const px = Math.round(p.x), py = Math.round(p.y);
+        if (px >= 1 && px < w - 1 && py >= 1 && py < h - 1) {
+          botTotal++;
+          if (bin[py * w + px]) botHits++;
+        }
+      }
+    }
+  }
+  if (topTotal < 20 || botTotal < 20) return false;
+  const topRatio = topHits / topTotal;
+  const botRatio = botHits / botTotal;
+  return (botRatio > topRatio * 1.45 && botRatio > 0.035);
+}
+
 /**
- * ตัวสแกนหลัก: ตรวจจับตารางมาร์กเกอร์ EvalBee (20–42 จุด) เป็นอันดับแรก และ Fallback เป็น 4 มุมสำหรับใบ A5
+ * ตัวสแกนหลัก: ตรวจจับตารางมาร์กเกอร์ EvalBee (20–42 จุด) พร้อมหมุนภาพอัตโนมัติ (0°/90°/180°/270°) สำหรับไฟล์สแกน PDF และรูปถ่าย
  */
-function scanOmrFromImageCanvas(imgCanvas, activeExam) {
+function scanOmrFromImageCanvas(imgCanvas, activeExam, opts = {}) {
+  const allowAutoRotate = Boolean(opts && opts.allowAutoRotate);
   const maxDim = 1550;
-  let w = imgCanvas.width, h = imgCanvas.height;
-  if (Math.max(w, h) > maxDim) {
-    const scale = maxDim / Math.max(w, h);
-    w = Math.round(w * scale);
-    h = Math.round(h * scale);
+  let baseW = imgCanvas.width, baseH = imgCanvas.height;
+  if (Math.max(baseW, baseH) > maxDim) {
+    const scale = maxDim / Math.max(baseW, baseH);
+    baseW = Math.round(baseW * scale);
+    baseH = Math.round(baseH * scale);
   }
-  const workCanvas = document.createElement('canvas');
-  workCanvas.width = w; workCanvas.height = h;
-  const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
-  workCtx.drawImage(imgCanvas, 0, 0, w, h);
+  const baseCanvas = document.createElement('canvas');
+  baseCanvas.width = baseW; baseCanvas.height = baseH;
+  baseCanvas.getContext('2d', { willReadFrequently: true }).drawImage(imgCanvas, 0, 0, baseW, baseH);
 
-  const imgData = workCtx.getImageData(0, 0, w, h).data;
-  const gray = new Uint8Array(w * h);
-  for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
-    gray[i] = Math.round(0.299 * imgData[p] + 0.587 * imgData[p + 1] + 0.114 * imgData[p + 2]);
+  function extractGrayAndBin(cnv) {
+    const cw = cnv.width, ch = cnv.height;
+    const ctx = cnv.getContext('2d', { willReadFrequently: true });
+    const data = ctx.getImageData(0, 0, cw, ch).data;
+    const gray = new Uint8Array(cw * ch);
+    for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
+      gray[i] = Math.round(0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2]);
+    }
+    const { bin } = computeAdaptiveThreshold(gray, cw, ch, 0.81);
+    return { gray, bin, w: cw, h: ch };
   }
 
-  const { bin } = computeAdaptiveThreshold(gray, w, h, 0.81);
-
-  // 1) Try EvalBee / Takpittayakhom Multi-Fiducial Lattice First!
+  // 1) EvalBee / Takpittayakhom Multi-Fiducial Lattice Mode
   if (activeExam.paperMode !== 'a5_2up') {
     const spec = getEvalBeeLatticeSpec(activeExam);
-    const lattice = detectEvalBeeFiducialLattice(gray, bin, w, h, spec);
-    if (lattice) {
-      const graded = gradeEvalBeeLatticeSheet(workCanvas, lattice, activeExam);
-      return validateOmrScanExam(Object.assign({ found: true, quad: lattice.quad, latticePoints: lattice.grid.flat().filter(Boolean), width: w, height: h }, graded), activeExam);
+    const rotationOrder = (allowAutoRotate && baseW > baseH * 1.08) ? [1, 0] : (allowAutoRotate ? [0, 1] : [0]);
+
+    for (const rotStep of rotationOrder) {
+      let candCanvas = rotStep === 0 ? baseCanvas : rotateCanvas90Steps(baseCanvas, rotStep);
+      let prep = extractGrayAndBin(candCanvas);
+      let lattice = detectEvalBeeFiducialLattice(prep.gray, prep.bin, prep.w, prep.h, spec);
+      if (!lattice) continue;
+
+      const aspect = getEvalBeeLatticeCellAspect(lattice);
+      if (allowAutoRotate && aspect < 1.05 && rotStep === 0) {
+        // ภาพถูกสแกนตะแคง 90°/270° -> ข้ามไปลอง rotStep = 1
+        continue;
+      }
+
+      if (allowAutoRotate && isEvalBeeLatticeUpsideDown(prep.bin, prep.w, prep.h, lattice)) {
+        candCanvas = rotateCanvas90Steps(candCanvas, 2);
+        prep = extractGrayAndBin(candCanvas);
+        const uprightLattice = detectEvalBeeFiducialLattice(prep.gray, prep.bin, prep.w, prep.h, spec);
+        if (uprightLattice) lattice = uprightLattice;
+      }
+
+      const graded = gradeEvalBeeLatticeSheet(candCanvas, lattice, activeExam);
+      return validateOmrScanExam(
+        Object.assign({ found: true, quad: lattice.quad, latticePoints: lattice.grid.flat().filter(Boolean), width: prep.w, height: prep.h }, graded),
+        activeExam
+      );
     }
   }
 
-  // 2) Fallback: A5 Half-Sheet 4-Corner Detector (or try Lattice even if exam was set to a5_2up)
-  const quadRes = detectFourCornerQuad(bin, w, h);
+  // 2) Fallback: A5 Half-Sheet 4-Corner Detector
+  const prep0 = extractGrayAndBin(baseCanvas);
+  const quadRes = detectFourCornerQuad(prep0.bin, prep0.w, prep0.h);
   if (quadRes.found && activeExam.paperMode === 'a5_2up') {
-    const graded = gradeA5HalfQuadSheet(workCanvas, quadRes.quad, activeExam);
-    return validateOmrScanExam(Object.assign({ found: true, quad: quadRes.quad, width: w, height: h }, graded), activeExam);
+    const graded = gradeA5HalfQuadSheet(baseCanvas, quadRes.quad, activeExam);
+    return validateOmrScanExam(Object.assign({ found: true, quad: quadRes.quad, width: prep0.w, height: prep0.h }, graded), activeExam);
   }
 
   return {
     found: false,
     cornerCount: quadRes.cornerCount || 0,
     partialCorners: quadRes.partialCorners || [],
-    width: w,
-    height: h
+    width: prep0.w,
+    height: prep0.h
   };
 }
 
@@ -2541,26 +2657,44 @@ async function onOmrScanRoomChange() {
   }
 }
 
-function populateOmrQuickSyncSelect() {
+function populateOmrQuickSyncSelect(bulkClassDataOverride = undefined) {
   const sel = document.getElementById('omrQuickSyncSelect');
   const bulkSel = document.getElementById('omrBulkSyncTargetSelect');
-  const cd = OMR_STATE.scanClassData || STATE.classData;
+  const scanCd = OMR_STATE.scanClassData || STATE.classData;
   const ex = OMR_STATE.activeExam;
 
-  let html = `
+  const baseHtml = `
     <option value="none">เก็บผลไว้ในระบบ OMR ก่อน (ซิงก์ทีหลังได้)</option>
     <option value="midterm">ส่งเข้าช่อง “สอบกลางภาค” ทันที</option>
     <option value="final">ส่งเข้าช่อง “สอบปลายภาค” ทันที</option>
     <option value="new_mid">สร้าง/อัปเดตช่องคะแนนเก็บ [กลางภาค] "${escapeHtml((ex && ex.title) || 'สอบย่อย')}"</option>
     <option value="new_fin">สร้าง/อัปเดตช่องคะแนนเก็บ [ปลายภาค] "${escapeHtml((ex && ex.title) || 'สอบย่อย')}"</option>
   `;
-  if (cd && Array.isArray(cd.assignments)) {
-    cd.assignments.filter(a => !a.isCheckbox).forEach(a => {
-      html += `<option value="col_${a.colIndex}">ช่องงาน: ${escapeHtml(a.label)}</option>`;
-    });
+
+  if (sel) {
+    const prevVal = sel.value;
+    let scanHtml = baseHtml;
+    if (scanCd && Array.isArray(scanCd.assignments)) {
+      scanCd.assignments.filter(a => !a.isCheckbox).forEach(a => {
+        scanHtml += `<option value="col_${a.colIndex}">ช่องงาน: ${escapeHtml(a.label)}</option>`;
+      });
+    }
+    sel.innerHTML = scanHtml;
+    if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) sel.value = prevVal;
   }
-  if (sel) sel.innerHTML = html;
-  if (bulkSel) bulkSel.innerHTML = html.replace('<option value="none">เก็บผลไว้ในระบบ OMR ก่อน (ซิงก์ทีหลังได้)</option>', '');
+
+  if (bulkSel) {
+    const prevBulkVal = bulkSel.value;
+    let bulkHtml = baseHtml.replace('<option value="none">เก็บผลไว้ในระบบ OMR ก่อน (ซิงก์ทีหลังได้)</option>', '');
+    const bulkCd = bulkClassDataOverride === undefined ? scanCd : bulkClassDataOverride;
+    if (bulkCd && Array.isArray(bulkCd.assignments)) {
+      bulkCd.assignments.filter(a => !a.isCheckbox).forEach(a => {
+        bulkHtml += `<option value="col_${a.colIndex}">ช่องงาน (${escapeHtml(bulkCd.sheetName)}): ${escapeHtml(a.label)}</option>`;
+      });
+    }
+    bulkSel.innerHTML = bulkHtml;
+    if (prevBulkVal && Array.from(bulkSel.options).some(o => o.value === prevBulkVal)) bulkSel.value = prevBulkVal;
+  }
 }
 
 function parseSyncChoiceValue(val) {
@@ -2682,7 +2816,7 @@ async function snapOmrFromCameraManual() {
   const c = document.createElement('canvas');
   c.width = video.videoWidth; c.height = video.videoHeight;
   c.getContext('2d').drawImage(video, 0, 0);
-  const res = scanOmrFromImageCanvas(c, OMR_STATE.activeExam);
+  const res = scanOmrFromImageCanvas(c, OMR_STATE.activeExam, { allowAutoRotate: true });
   if (!res.found) {
     playFeedback(false);
     return showToast(res.error || 'ยังไม่พบตารางสี่เหลี่ยมสีดำครบทุกมุม กรุณาขยับกล้องให้เห็นโซนช่องคำตอบชัดเจน', 'warning');
@@ -2752,8 +2886,8 @@ function scanOmrSheetsFromPageCanvas(pageCanvas, activeExam) {
     botCanvas.width = W; botCanvas.height = botH;
     botCanvas.getContext('2d').drawImage(pageCanvas, 0, botY, W, botH, 0, 0, W, botH);
 
-    const topRes = scanOmrFromImageCanvas(topCanvas, activeExam);
-    const botRes = scanOmrFromImageCanvas(botCanvas, activeExam);
+    const topRes = scanOmrFromImageCanvas(topCanvas, activeExam, { allowAutoRotate: true });
+    const botRes = scanOmrFromImageCanvas(botCanvas, activeExam, { allowAutoRotate: true });
     if (topRes.error || botRes.error) {
       return [Object.assign(topRes, { partLabel: 'ครึ่งบน' }), Object.assign(botRes, { partLabel: 'ครึ่งล่าง' })];
     }
@@ -2765,7 +2899,7 @@ function scanOmrSheetsFromPageCanvas(pageCanvas, activeExam) {
     }
   }
 
-  const singleRes = scanOmrFromImageCanvas(pageCanvas, activeExam);
+  const singleRes = scanOmrFromImageCanvas(pageCanvas, activeExam, { allowAutoRotate: true });
   if (!singleRes.found) singleRes.failedPreviewDataUrl = makeThumbnailDataUrl(pageCanvas);
   return [singleRes];
 }
@@ -2901,9 +3035,10 @@ async function processOmrUploadedFiles(files) {
     setTimeout(() => setOmrBatchProgress(false), 700);
 
     if (autoSaveChecked && !OMR_STATE.activeExam.hasSubjective && newlyQueuedIndices.length > 0) {
+      const dupIndices = findOmrBatchDuplicateIndices(OMR_STATE.batchQueue);
       const readyIndices = newlyQueuedIndices.filter(idx => {
         const it = OMR_STATE.batchQueue[idx];
-        return it && it.found && !it.saved && it.identity && it.identity.verified;
+        return it && it.found && !it.saved && !dupIndices.has(idx) && it.identity && it.identity.verified;
       });
       if (readyIndices.length > 0) {
         const records = readyIndices.map(idx => {
@@ -2917,9 +3052,10 @@ async function processOmrUploadedFiles(files) {
 
     renderOmrBatchQueue();
     if (newlyQueuedIndices.length > 0) {
+      const dupIndices = findOmrBatchDuplicateIndices(OMR_STATE.batchQueue);
       const needAttentionIdx = newlyQueuedIndices.find(idx => {
         const it = OMR_STATE.batchQueue[idx];
-        return it && (!it.found || !it.identity || !it.identity.verified);
+        return it && (!it.found || dupIndices.has(idx) || !it.identity || !it.identity.verified);
       });
       selectOmrBatchItem(needAttentionIdx !== undefined ? needAttentionIdx : newlyQueuedIndices[0]);
     }
@@ -2939,6 +3075,25 @@ async function processOmrUploadedFiles(files) {
   }
 }
 
+function findOmrBatchDuplicateIndices(queue) {
+  const counts = new Map();
+  const keyByIdx = new Map();
+  (queue || []).forEach((it, idx) => {
+    if (!it || !it.found || !it.identity) return;
+    const room = String(it.identity.sheetName || OMR_STATE.scanRoom || '-').trim();
+    const sid = String(it.identity.studentId || (it.identity.no ? `NO_${it.identity.no}` : '')).trim();
+    if (!sid) return;
+    const key = `${room}|${sid}`;
+    keyByIdx.set(idx, key);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  });
+  const dups = new Set();
+  keyByIdx.forEach((key, idx) => {
+    if ((counts.get(key) || 0) > 1) dups.add(idx);
+  });
+  return dups;
+}
+
 function renderOmrBatchQueue() {
   const card = document.getElementById('omrBatchQueueCard');
   const listWrap = document.getElementById('omrBatchListWrap');
@@ -2950,10 +3105,12 @@ function renderOmrBatchQueue() {
   if (!q.length) { card.classList.add('hidden'); return; }
   card.classList.remove('hidden');
 
-  let savedCnt = 0, readyUnsavedCnt = 0, needNameCnt = 0, failCnt = 0;
-  q.forEach(it => {
+  const dupIndices = findOmrBatchDuplicateIndices(q);
+  let savedCnt = 0, readyUnsavedCnt = 0, needNameCnt = 0, dupCnt = 0, failCnt = 0;
+  q.forEach((it, idx) => {
     if (!it.found) failCnt++;
     else if (it.saved) savedCnt++;
+    else if (dupIndices.has(idx)) dupCnt++;
     else if (it.identity && it.identity.verified) readyUnsavedCnt++;
     else needNameCnt++;
   });
@@ -2961,6 +3118,7 @@ function renderOmrBatchQueue() {
   if (subEl) {
     const parts = [`ทั้งหมด ${q.length} รายการ`, `บันทึกแล้ว ${savedCnt}`];
     if (readyUnsavedCnt > 0) parts.push(`รอบันทึก ${readyUnsavedCnt}`);
+    if (dupCnt > 0) parts.push(`เลขที่ซ้ำ ${dupCnt}`);
     if (needNameCnt > 0) parts.push(`รอเลือกชื่อ ${needNameCnt}`);
     if (failCnt > 0) parts.push(`อ่านไม่ได้ ${failCnt}`);
     subEl.textContent = parts.join(' • ');
@@ -2979,20 +3137,26 @@ function renderOmrBatchQueue() {
         <div class="omr-batch-row ${isAct ? 'active-batch' : ''}" onclick="selectOmrBatchItem(${idx})">
           <div style="min-width:0;">
             <div style="font-size:12.5px;font-weight:700;">${escapeHtml(it.label)}</div>
-            <div style="font-size:11px;color:var(--rose);">ไม่พบตารางสี่เหลี่ยมมาร์กเกอร์สีดำ</div>
+            <div style="font-size:11px;color:var(--rose);">${escapeHtml(it.error || 'ไม่พบตารางสี่เหลี่ยมมาร์กเกอร์สีดำ')}</div>
           </div>
           <span class="badge badge-danger">อ่านไม่ได้</span>
         </div>`;
     }
-    const hasStu = Boolean(it.identity && (it.identity.studentId || it.identity.no));
-    const stuTxt = hasStu
+    const isDup = dupIndices.has(idx) && !it.saved;
+    const isVerified = Boolean(it.identity && it.identity.verified);
+    const hasNoOnly = Boolean(it.identity && !it.identity.verified && it.identity.no);
+    const stuTxt = isVerified
       ? `เลขที่ ${it.identity.no || '-'} ${it.identity.fullName || it.identity.studentId}`
-      : 'ยังไม่ฝนเลขที่ — แตะเพื่อเลือกชื่อนักเรียน';
+      : (hasNoOnly
+          ? `ฝนเลขที่ ${it.identity.no} (ไม่พบในห้องนี้ — แตะเลือกชื่อ)`
+          : 'ยังไม่ฝนเลขที่ — แตะเพื่อเลือกชื่อนักเรียน');
     const badgeHtml = it.saved
       ? `<span class="badge badge-success">${it.scanRes.totalScore}/${it.scanRes.maxScore} ✓</span>`
-      : (hasStu
-          ? `<span class="badge badge-primary">${it.scanRes.totalScore}/${it.scanRes.maxScore} • รอบันทึก</span>`
-          : `<span class="badge badge-warning">${it.scanRes.totalScore}/${it.scanRes.maxScore} • รอเลือกชื่อ</span>`);
+      : (isDup
+          ? `<span class="badge badge-danger">${it.scanRes.totalScore}/${it.scanRes.maxScore} • เลขที่ซ้ำ!</span>`
+          : (isVerified
+              ? `<span class="badge badge-primary">${it.scanRes.totalScore}/${it.scanRes.maxScore} • รอบันทึก</span>`
+              : `<span class="badge badge-warning">${it.scanRes.totalScore}/${it.scanRes.maxScore} • รอเลือกชื่อ</span>`));
 
     return `
       <div class="omr-batch-row ${isAct ? 'active-batch' : ''}" onclick="selectOmrBatchItem(${idx})">
@@ -3031,11 +3195,15 @@ async function saveAllReadyOmrBatchItems() {
   if (OMR_STATE.activeExam && OMR_STATE.activeExam.hasSubjective) {
     return showToast('กรุณาตรวจและบันทึกคะแนนอัตนัยทีละใบ', 'warning');
   }
+  const dupIndices = findOmrBatchDuplicateIndices(OMR_STATE.batchQueue);
   const readyIndices = [];
   (OMR_STATE.batchQueue || []).forEach((it, idx) => {
-    if (it && it.found && !it.saved && it.identity && it.identity.verified) readyIndices.push(idx);
+    if (it && it.found && !it.saved && !dupIndices.has(idx) && it.identity && it.identity.verified) readyIndices.push(idx);
   });
-  if (!readyIndices.length) return showToast('ไม่มีรายการที่พร้อมบันทึกเพิ่มเติมครับ', 'warning');
+  if (!readyIndices.length) {
+    if (dupIndices.size > 0) return showToast('พบกระดาษที่ฝนเลขที่ซ้ำกัน กรุณาแตะเลือกชื่อนักเรียนให้ถูกต้องก่อนบันทึก', 'warning');
+    return showToast('ไม่มีรายการที่พร้อมบันทึกเพิ่มเติมครับ', 'warning');
+  }
 
   const records = readyIndices.map(idx => {
     const it = OMR_STATE.batchQueue[idx];
@@ -3150,6 +3318,32 @@ function showOmrReviewCard(scanRes, identity, batchIndex = -1) {
   }
 }
 
+function onOmrRevStudentChange() {
+  if (!OMR_STATE.pendingReview) return;
+  const review = OMR_STATE.pendingReview;
+  const selSid = document.getElementById('omrRevStudentSelect').value;
+  const students = (review.identity && review.identity.students) || (OMR_STATE.scanClassData && OMR_STATE.scanClassData.students) || [];
+  const stu = selSid ? students.find(s => String(s.studentId) === String(selSid)) : null;
+
+  if (stu) {
+    review.identity.studentId = stu.studentId;
+    review.identity.no = stu.no;
+    review.identity.fullName = stu.fullName;
+    review.identity.sheetName = review.identity.sheetName || OMR_STATE.scanRoom || STATE.currentClass || '';
+    review.identity.verified = true;
+  } else {
+    review.identity.studentId = '';
+    review.identity.fullName = '';
+    review.identity.verified = false;
+  }
+
+  if (review.batchIndex >= 0 && OMR_STATE.batchQueue[review.batchIndex]) {
+    OMR_STATE.batchQueue[review.batchIndex].identity = Object.assign({}, review.identity);
+    OMR_STATE.batchQueue[review.batchIndex].saved = false;
+    renderOmrBatchQueue();
+  }
+}
+
 function onOmrRevSubjChange() {
   if (!OMR_STATE.pendingReview) return;
   const val = Math.max(0, Number(document.getElementById('omrRevSubjInput').value) || 0);
@@ -3161,6 +3355,12 @@ function onOmrRevSubjChange() {
   document.getElementById('omrRevScoreBig').textContent = `${sr.totalScore} / ${sr.maxScore}`;
   document.getElementById('omrRevBreakdown').textContent =
     `ถูก ${sr.correctCount} • ผิด ${sr.wrongCount} • ไม่ฝน ${sr.blankCount} • ปรนัย ${sr.objScore} + อัตนัย ${sr.subjScore}`;
+
+  const bIdx = OMR_STATE.pendingReview.batchIndex;
+  if (typeof bIdx === 'number' && bIdx >= 0 && OMR_STATE.batchQueue[bIdx]) {
+    OMR_STATE.batchQueue[bIdx].saved = false;
+    renderOmrBatchQueue();
+  }
 }
 
 async function confirmSaveCurrentOmrReview() {
@@ -3234,7 +3434,23 @@ async function loadOmrResultsForActiveExam() {
   if (!ex || !ex.id) return;
   const roomSel = document.getElementById('omrSyncRoomSelect');
   const filterRoom = (roomSel && roomSel.value) || '__ALL__';
-  populateOmrQuickSyncSelect();
+
+  let bulkRoomData = null;
+  if (filterRoom !== '__ALL__') {
+    if (STATE.classData && STATE.classData.sheetName === filterRoom) {
+      bulkRoomData = STATE.classData;
+    } else if (OMR_STATE.scanClassData && OMR_STATE.scanClassData.sheetName === filterRoom) {
+      bulkRoomData = OMR_STATE.scanClassData;
+    } else if (OMR_STATE.scanRosterCache.has(filterRoom)) {
+      bulkRoomData = OMR_STATE.scanRosterCache.get(filterRoom);
+    } else {
+      try {
+        bulkRoomData = await apiTeacher('getClassData', { sheetName: filterRoom });
+        if (bulkRoomData) OMR_STATE.scanRosterCache.set(filterRoom, bulkRoomData);
+      } catch (_) {}
+    }
+  }
+  populateOmrQuickSyncSelect(filterRoom === '__ALL__' ? null : bulkRoomData);
 
   const tableWrap = document.getElementById('omrResultsTableWrap');
   const itemWrap = document.getElementById('omrItemAnalysisWrap');
@@ -3366,7 +3582,7 @@ function renderOmrResultsAndItemAnalysis() {
             return `
               <tr>
                 <td class="c num-tab" style="font-weight:800;">${st.qNum}</td>
-                <td class="c"><span class="badge ${st.isFree ? 'badge-emerald' : 'badge-primary'}">${escapeHtml(keyLbl)}</span></td>
+                <td class="c"><span class="badge ${st.isFree ? 'badge-success' : 'badge-primary'}">${escapeHtml(keyLbl)}</span></td>
                 <td>${distBadges}</td>
                 <td class="c num-tab" style="color:var(--text-muted);">${st.qBlank}</td>
                 <td class="c" style="min-width:130px;">
@@ -3414,8 +3630,14 @@ async function syncAllOmrResultsToGoogleSheet() {
 
 async function removeOmrResultOne(sheetName, studentId) {
   if (!OMR_STATE.activeExam || !confirm(`ต้องการลบผลตรวจของรหัส ${studentId} (ห้อง ${sheetName}) ออกจากชุดข้อสอบนี้ใช่หรือไม่?`)) return;
+  const exId = OMR_STATE.activeExam.id;
   try {
-    await apiTeacher('deleteOmrStudentResult', { examId: OMR_STATE.activeExam.id, sheetName, studentId });
+    await apiTeacher('deleteOmrStudentResult', { examId: exId, sheetName, studentId });
+    if (OMR_STATE.resultCounts[exId] > 0) {
+      OMR_STATE.resultCounts[exId] = Math.max(0, OMR_STATE.resultCounts[exId] - 1);
+      updateOmrHeaderSummary();
+      renderOmrExamSelector();
+    }
     await loadOmrResultsForActiveExam();
     showToast('ลบผลตรวจแล้ว', 'success');
   } catch (err) {
