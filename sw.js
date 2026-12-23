@@ -1,5 +1,5 @@
-const CACHE_NAME = 'tps-smart-check-v7';
-const CORE_ASSETS = ['./', './Index.html', './index.html', './omr.js', './manifest.json'];
+const CACHE_NAME = 'tps-smart-check-v8';
+const CORE_ASSETS = ['./', './index.html', './omr.js', './manifest.json'];
 const VENDOR_ASSETS = [
   'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
   'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
