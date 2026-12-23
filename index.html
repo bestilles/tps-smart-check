@@ -1555,6 +1555,8 @@
                 <div class="field" style="margin-bottom:0;">
                   <label for="omrScanRoomSelect">ห้องเรียนที่กำลังตรวจ</label>
                   <select id="omrScanRoomSelect" class="select" onchange="onOmrScanRoomChange()"></select>
+                  <button type="button" class="btn btn-sm" onclick="addExamRoom(this)">+ เพิ่มห้องสอบที่ไม่มีรายชื่อ</button>
+                  <small>ใช้ใบต้นฉบับฝนเลขที่ หรือกรอกเลขที่หลังสแกน</small>
                 </div>
                 <div class="field" style="margin-bottom:0;">
                   <label for="omrQuickSyncSelect">ส่งคะแนนเข้า Google Sheet ทันทีเมื่อบันทึก</label>
@@ -1651,6 +1653,11 @@
                     <div class="field" style="margin-bottom:0;">
                       <label for="omrRevStudentSelect">นักเรียนเจ้าของกระดาษคำตอบ</label>
                       <select id="omrRevStudentSelect" class="select" onchange="onOmrRevStudentChange()"></select>
+                      <div id="omrManualRoom" class="hidden">
+                        <strong id="omrManualLabel"></strong>
+                        <label>เลขที่ <input class="input" id="omrManualNo" type="number" min="1" max="999" oninput="updateManualStudent()"></label>
+                        <label>ชื่อ-สกุล (เว้นว่างได้) <input class="input" id="omrManualName" maxlength="150" oninput="updateManualStudent()"></label>
+                      </div>
                     </div>
                     <div id="omrRevSubjWrap" class="field hidden" style="margin-bottom:0;">
                       <label for="omrRevSubjInput">คะแนนตอนอัตนัย / ข้อเขียน (แก้ไขเพิ่มเติมได้)</label>
@@ -1683,6 +1690,9 @@
                   <button id="btnBulkSyncOmr" type="button" class="btn btn-emerald btn-sm" onclick="syncAllOmrResultsToGoogleSheet()">
                     <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>ซิงก์คะแนนลง Google Sheet
                   </button>
+                  <button type="button" class="btn btn-sm btn-primary" onclick="createExamReport(this)">สร้าง Google Sheets คะแนนสอบ</button>
+                  <small>ใช้ผลที่บันทึกตามตัวกรอง • ถูก ÷ ทั้งหมด × 10 แล้วบวกข้อเขียน • สร้างไฟล์ใหม่ทุกครั้ง</small>
+                  <a id="omrReportLink" target="_blank" rel="noopener" class="hidden"></a>
                   <button type="button" class="btn btn-sm btn-primary" onclick="exportOmrResultsCsv()">ส่งออก CSV รายข้อ</button>
                 </div>
               </div>
