@@ -14,9 +14,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- QR Libraries with Automatic Multi-CDN Failover -->
+  <!-- QR & OMR Libraries with Automatic Multi-CDN Failover -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';document.head.appendChild(s);"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';document.head.appendChild(s);"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/jsqr@1.4.0/dist/jsQR.js';document.head.appendChild(s);"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';document.head.appendChild(s);"></script>
   <style id="dynamicPrintPageStyle">@page { size: A4 portrait; margin: 8mm; }</style>
   <style>
     :root {
@@ -208,6 +210,34 @@
     .chip-btn.chip-full { background: var(--emerald); border-color: var(--emerald); color: #fff; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25); }
     .chip-btn.chip-full:hover { background: var(--emerald-hover); color: #fff; }
     .chip-btn.chip-active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+
+    /* ===== OMR Exam & Scanner Styles ===== */
+    .omr-key-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 820px) { .omr-key-grid { grid-template-columns: 1fr 1fr; } }
+    .omr-cam-stage {
+      width: 100%; aspect-ratio: 3 / 4; max-width: 420px; margin: 0 auto 14px;
+      border-radius: 22px; overflow: hidden; background: #0b1120; position: relative;
+      display: flex; align-items: center; justify-content: center; border: 2px solid var(--border-strong);
+    }
+    .omr-cam-stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .omr-cam-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+    .omr-corner-guide { position: absolute; width: 26px; height: 26px; border-color: rgba(99, 102, 241, 0.75); border-style: solid; pointer-events: none; }
+    .omr-corner-guide.tl { top: 14px; left: 14px; border-width: 3px 0 0 3px; border-top-left-radius: 8px; }
+    .omr-corner-guide.tr { top: 14px; right: 14px; border-width: 3px 3px 0 0; border-top-right-radius: 8px; }
+    .omr-corner-guide.br { bottom: 14px; right: 14px; border-width: 0 3px 3px 0; border-bottom-right-radius: 8px; }
+    .omr-corner-guide.bl { bottom: 14px; left: 14px; border-width: 0 0 3px 3px; border-bottom-left-radius: 8px; }
+    .omr-dropzone {
+      margin-top: 12px; padding: 14px 16px; border: 2px dashed var(--border-strong); border-radius: 16px;
+      background: var(--bg); text-align: center; transition: all 0.16s ease; cursor: pointer; display: block;
+    }
+    .omr-dropzone:hover, .omr-dropzone.drag-over { border-color: var(--primary); background: var(--primary-soft); }
+    .omr-batch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--bg);
+      margin-bottom: 6px; cursor: pointer; transition: all 0.14s ease;
+    }
+    .omr-batch-row:hover { border-color: var(--primary); background: var(--surface); }
+    .omr-batch-row.active-batch { border-color: var(--primary); background: var(--primary-soft); }
 
     .field { margin-bottom: 14px; }
     .field label { display: block; font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
@@ -827,6 +857,10 @@
         <svg class="ic" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 12h10"/></svg>
         สแกนตรวจงาน
       </button>
+      <button class="nav-btn" data-tab="omr" onclick="switchTab('omr')">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="8.5" cy="8" r="1.2"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8" r="1.2"/><circle cx="8.5" cy="12.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12.5" r="1.2"/><circle cx="15.5" cy="12.5" r="1.2"/><path d="m9 17 2 2 4-4"/></svg>
+        ตรวจข้อสอบ (OMR)
+      </button>
       <button class="nav-btn" data-tab="classroom" onclick="switchTab('classroom')">
         <svg class="ic" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         รายชื่อ &amp; คะแนน
@@ -872,6 +906,9 @@
           <span id="netStatusBadge" class="badge badge-success desktop-only"><span class="dot dot-green"></span> ออนไลน์</span>
           <button id="topbarRefreshBtn" class="btn btn-icon refresh-trigger-btn" onclick="refreshActiveViewData(true)" title="รีเฟรชข้อมูล">
             <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
+          <button class="btn btn-icon mobile-only" onclick="switchTab('analytics')" title="กราฟ Analytics">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7" rx="1"/><rect x="12" y="6" width="3" height="11" rx="1"/><rect x="17" y="13" width="3" height="4" rx="1"/></svg>
           </button>
           <button class="btn btn-sm desktop-only" onclick="openProjectorQrModal()">
             <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
@@ -1238,6 +1275,423 @@
           </div>
         </section>
 
+        <!-- TAB 3.8: OMR EXAM GENERATOR & AUTO-GRADER (EVALBEE-STYLE) -->
+        <section id="viewOmr" class="hidden">
+          <div class="card stagger-item" style="--i:0;">
+            <div class="card-header" style="margin-bottom:12px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <h2 style="margin:0;font-size:18px;font-weight:800;">ระบบสร้างกระดาษคำตอบ &amp; สแกนตรวจข้อสอบ (OMR)</h2>
+                  <span id="omrActiveBadge" class="badge badge-primary">พร้อมใช้งาน</span>
+                </div>
+                <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">สร้างกระดาษคำตอบ A4 / ครึ่งแผ่น A5 ดาวน์โหลดหรือพิมพ์แจกนักเรียน แล้วสแกนตรวจพร้อมซิงก์ลง Google Sheet อัตโนมัติ</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-primary" onclick="startCreateNewOmrExam()">+ สร้างข้อสอบชุดใหม่</button>
+                <button class="btn btn-sm" onclick="loadOmrExamsFromServer(true)">โหลดรายการ</button>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px;">
+              <div class="field" style="margin-bottom:0;">
+                <label for="omrExamSelect">ชุดข้อสอบที่กำลังทำงาน</label>
+                <select id="omrExamSelect" class="select" onchange="onOmrExamSelectChange()">
+                  <option value="">กำลังโหลดชุดข้อสอบ...</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="segmented" style="width:100%;justify-content:flex-start;">
+              <button id="omrTabBtn_setup" class="active" onclick="switchOmrSubTab('setup')">1. ตั้งค่าข้อสอบ</button>
+              <button id="omrTabBtn_key" onclick="switchOmrSubTab('key')">2. เฉลย &amp; เกณฑ์คะแนน</button>
+              <button id="omrTabBtn_sheets" onclick="switchOmrSubTab('sheets')">3. กระดาษคำตอบ (พิมพ์/โหลด)</button>
+              <button id="omrTabBtn_scan" onclick="switchOmrSubTab('scan')">4. สแกนตรวจ</button>
+              <button id="omrTabBtn_results" onclick="switchOmrSubTab('results')">5. ผลคะแนน &amp; สถิติรายข้อ</button>
+            </div>
+          </div>
+
+          <!-- SUB 1: EXAM SETUP -->
+          <div id="omrSub_setup" class="card stagger-item" style="--i:1;">
+            <h3 class="card-title" style="margin-bottom:14px;">ตั้งค่ารูปแบบกระดาษคำตอบและกติกาการตรวจ</h3>
+            <div class="settings-grid">
+              <div>
+                <div class="field">
+                  <label for="omrTitleInput">ชื่อชุดข้อสอบ / การทดสอบ</label>
+                  <input id="omrTitleInput" class="input" type="text" placeholder="เช่น Midterm English M.2 (2/2026)" oninput="onOmrFormChange()" />
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:10px;">
+                  <div class="field">
+                    <label for="omrQCountInput">จำนวนข้อปรนัย (5–100 ข้อ)</label>
+                    <input id="omrQCountInput" class="input num-tab" type="number" min="5" max="100" value="30" onchange="onOmrFormChange()" />
+                  </div>
+                  <div class="field">
+                    <label for="omrChoiceTypeSelect">หัวตัวเลือกบนกระดาษคำตอบ</label>
+                    <select id="omrChoiceTypeSelect" class="select" onchange="onOmrFormChange()">
+                      <option value="eng4">4 ตัวเลือก (A B C D)</option>
+                      <option value="thai4">4 ตัวเลือก (ก ข ค ง)</option>
+                      <option value="eng5">5 ตัวเลือก (A B C D E)</option>
+                      <option value="thai5">5 ตัวเลือก (ก ข ค ง จ)</option>
+                      <option value="num4">4 ตัวเลือก (1 2 3 4)</option>
+                      <option value="num5">5 ตัวเลือก (1 2 3 4 5)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="omrPaperModeSelect">รูปแบบกระดาษคำตอบ</label>
+                  <select id="omrPaperModeSelect" class="select" onchange="onOmrFormChange()">
+                    <option value="tak_evalbee">มาตรฐาน รร.ตากพิทยาคม / EvalBee A4 (ใช้ตรวจกระดาษเดิมที่มีอยู่ได้เลย)</option>
+                    <option value="a5_2up">ประหยัดกระดาษ A5 ครึ่งแผ่น (2 ใบต่อหน้า A4 • สูงสุด 30 ข้อ)</option>
+                  </select>
+                </div>
+
+                <!-- Takpittayakhom Official Sheet Header Config -->
+                <div id="omrTakHeaderConfigCard" class="card" style="background:var(--bg);padding:14px;margin-bottom:14px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                    <div style="font-weight:800;font-size:13.5px;color:var(--primary);">ข้อมูลหัวกระดาษคำตอบ (Takpittayakhom / EvalBee)</div>
+                    <div style="display:flex;gap:6px;align-items:center;">
+                      <label class="btn btn-sm" style="padding:4px 9px;font-size:11.5px;cursor:pointer;">
+                        อัปโหลดตราโรงเรียน
+                        <input type="file" accept="image/*" class="hidden" onchange="handleOmrLogoUpload(event)" />
+                      </label>
+                      <button id="btnClearOmrLogo" type="button" class="btn btn-sm btn-ghost hidden" style="padding:4px 7px;font-size:11px;" onclick="clearOmrCustomLogo()">รีเซ็ตตรา</button>
+                    </div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1.1fr;gap:8px;">
+                    <div class="field" style="margin-bottom:8px;">
+                      <label for="omrHeaderLangSelect">ภาษาหัวกระดาษ</label>
+                      <select id="omrHeaderLangSelect" class="select" onchange="onOmrFormChange()">
+                        <option value="en">English (ANSWER SHEET)</option>
+                        <option value="th">ภาษาไทย (กระดาษคำตอบ)</option>
+                      </select>
+                    </div>
+                    <div class="field" style="margin-bottom:8px;">
+                      <label for="omrSchoolNameInput">ชื่อโรงเรียน</label>
+                      <input id="omrSchoolNameInput" class="input" type="text" value="Takpittayakhom School" oninput="onOmrFormChange()" />
+                    </div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:8px;">
+                    <div class="field" style="margin-bottom:8px;">
+                      <label for="omrGradeLevelSelect">ระดับชั้น (ระบายอัตโนมัติ)</label>
+                      <select id="omrGradeLevelSelect" class="select" onchange="onOmrFormChange()">
+                        <option value="">ไม่ระบาย (ฝนเอง)</option>
+                        <option value="1">ม.1 (Grade 1)</option>
+                        <option value="2">ม.2 (Grade 2)</option>
+                        <option value="3">ม.3 (Grade 3)</option>
+                        <option value="4">ม.4 (Grade 4)</option>
+                        <option value="5">ม.5 (Grade 5)</option>
+                        <option value="6">ม.6 (Grade 6)</option>
+                      </select>
+                    </div>
+                    <div class="field" style="margin-bottom:8px;">
+                      <label for="omrCourseCodeInput">รหัสวิชา (เช่น E22202)</label>
+                      <input id="omrCourseCodeInput" class="input" type="text" maxlength="8" placeholder="เช่น E22202" oninput="onOmrFormChange()" />
+                    </div>
+                    <div class="field" style="margin-bottom:8px;">
+                      <label for="omrAssessmentSelect">การสอบ (Assessment)</label>
+                      <select id="omrAssessmentSelect" class="select" onchange="onOmrFormChange()">
+                        <option value="midterm">● Midterm</option>
+                        <option value="final">● Final</option>
+                        <option value="none">ไม่ระบาย</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:0.8fr 1fr 1.4fr;gap:8px;">
+                    <div class="field" style="margin-bottom:8px;">
+                      <label for="omrSemesterInput">เทอม (Semester)</label>
+                      <input id="omrSemesterInput" class="input" type="text" value="2" oninput="onOmrFormChange()" />
+                    </div>
+                    <div class="field" style="margin-bottom:8px;">
+                      <label for="omrAcadYearInput">ปี (Academic Year)</label>
+                      <input id="omrAcadYearInput" class="input" type="text" value="2026" oninput="onOmrFormChange()" />
+                    </div>
+                    <div class="field" style="margin-bottom:8px;">
+                      <label for="omrExamDateInput">วันสอบ (เว้นว่างได้)</label>
+                      <input id="omrExamDateInput" class="input" type="text" placeholder="เช่น 24 Dec 2026" oninput="onOmrFormChange()" />
+                    </div>
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="omrSubjectInput">ชื่อรายวิชา (Subject)</label>
+                    <input id="omrSubjectInput" class="input" type="text" placeholder="เช่น English Reading and Writing" oninput="onOmrFormChange()" />
+                  </div>
+                </div>
+
+                <input id="omrStudentIdModeSelect" type="hidden" value="both" />
+              </div>
+
+              <div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                  <div class="field">
+                    <label for="omrDefaultPtsInput">น้ำหนักคะแนนเริ่มต้น (ต่อข้อ)</label>
+                    <input id="omrDefaultPtsInput" class="input num-tab" type="number" min="0" step="0.25" value="1" onchange="onOmrFormChange()" />
+                  </div>
+                  <div class="field">
+                    <label for="omrScaleObjToInput">แปลงคะแนนปรนัยรวมเป็น (คะแนนสุทธิ)</label>
+                    <input id="omrScaleObjToInput" class="input num-tab" type="number" min="0" step="0.5" placeholder="เช่น 10 (เว้นว่าง = บวกปกติ)" onchange="onOmrFormChange()" />
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                  <div class="field">
+                    <label for="omrRoundingModeSelect">การปัดเศษคะแนนสุทธิ</label>
+                    <select id="omrRoundingModeSelect" class="select" onchange="onOmrFormChange()">
+                      <option value="exact2">ทศนิยม 2 ตำแหน่ง (แม่นยำ)</option>
+                      <option value="half">ปัดเป็น .0 หรือ .5</option>
+                      <option value="int">ปัดเป็นจำนวนเต็ม</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="omrWrongPenaltyInput">หักคะแนนเมื่อตอบผิด</label>
+                    <input id="omrWrongPenaltyInput" class="input num-tab" type="number" min="0" step="0.25" value="0" onchange="onOmrFormChange()" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="omrMultiModeSelect">กติกาสำหรับข้อที่ตั้งเฉลยไว้มากกว่า 1 ตัวเลือก</label>
+                  <select id="omrMultiModeSelect" class="select" onchange="onOmrFormChange()">
+                    <option value="exact">ต้องระบายครบทุกตัวเลือกที่เฉลยไว้ (AND)</option>
+                    <option value="any">ระบายถูกอย่างน้อย 1 ตัวในเฉลย และไม่ระบายตัวที่ผิด (OR)</option>
+                  </select>
+                </div>
+
+                <div class="card" style="background:var(--bg);margin-bottom:14px;padding:14px;">
+                  <label style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;cursor:pointer;">
+                    <input id="omrHasSubjCheck" type="checkbox" onchange="onOmrFormChange()" />
+                    มีคะแนนตอนอัตนัย (ข้อเขียน / Section 2) รวมด้วย
+                  </label>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">ครูสามารถกรอกคะแนนอัตนัยเพิ่มตอนตรวจ หรือฝนลงในแถบคะแนนครูเพื่อรวมกับปรนัยอัตโนมัติ</div>
+                  <div id="omrSubjMaxWrap" class="field hidden" style="margin-top:10px;margin-bottom:0;">
+                    <label for="omrSubjMaxInput">คะแนนเต็มตอนอัตนัย</label>
+                    <input id="omrSubjMaxInput" class="input num-tab" type="number" min="0" step="0.5" value="10" onchange="onOmrFormChange()" />
+                  </div>
+                </div>
+
+                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+                  <button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmDeleteOmrExam()">ลบชุดข้อสอบนี้</button>
+                  <button type="button" class="btn btn-sm" onclick="switchOmrSubTab('key')">ไปหน้าตั้งเฉลย →</button>
+                  <button type="button" class="btn btn-primary omr-save-exam-btn" onclick="saveActiveOmrExamToServer()">บันทึกชุดข้อสอบ &amp; เฉลย</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB 2: ANSWER KEY EDITOR -->
+          <div id="omrSub_key" class="card hidden">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">กำหนดเฉลยรายข้อ น้ำหนักคะแนน และข้อฟรี</h3>
+                <div id="omrKeySummaryText" style="font-size:12px;color:var(--primary);font-weight:700;margin-top:3px;">-</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;">
+                  <input id="omrAllowMultiKeyToggle" type="checkbox" />
+                  โหมดเลือกหลายคำตอบต่อข้อ
+                </label>
+                <button type="button" class="btn btn-sm" onclick="applyQuickKeyString()">วางเฉลยด่วน (กขคง/ABCD)</button>
+                <button type="button" class="btn btn-sm" onclick="applyAllDefaultPtsToQuestions()">ปรับคะแนนเท่ากันทุกข้อ</button>
+                <button type="button" class="btn btn-primary btn-sm omr-save-exam-btn" onclick="saveActiveOmrExamToServer()">บันทึกเฉลย</button>
+              </div>
+            </div>
+            <div id="omrKeyGrid" class="omr-key-grid"></div>
+          </div>
+
+          <!-- SUB 3: ANSWER SHEET GENERATOR (PRINT / DOWNLOAD PNG / PDF) -->
+          <div id="omrSub_sheets" class="card hidden">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">สร้างและดาวน์โหลดกระดาษคำตอบ</h3>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">แนะนำ: เวลาสั่งพิมพ์ให้ตั้งค่า Scale = Default / Fit to page เพื่อให้เห็นสี่เหลี่ยมสีดำทั้ง 4 มุมชัดเจน</div>
+              </div>
+              <div class="segmented">
+                <button id="omrPrintModeMaster" class="active" onclick="setOmrSheetPrintMode('master')">ใบต้นฉบับถ่ายเอกสาร (ฝนเลขที่)</button>
+                <button id="omrPrintModeQr" onclick="setOmrSheetPrintMode('qr')">พิมพ์รายคน (พิมพ์ชื่อ + ระบายเลขที่อัตโนมัติ)</button>
+              </div>
+            </div>
+
+            <div id="omrSheetStudentPickerBox" style="background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:14px;">
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+                <select id="omrSheetRoomSelect" class="select" style="max-width:260px;" onchange="onOmrSheetRoomChange()"></select>
+                <span id="omrSheetSelectedBadge" class="badge badge-primary">เลือก 0 คน</span>
+                <button type="button" class="btn btn-sm" onclick="selectAllOmrSheetStudents(true)">เลือกทั้งห้อง</button>
+                <button type="button" class="btn btn-sm" onclick="selectAllOmrSheetStudents(false)">ล้างที่เลือก</button>
+                <button type="button" class="btn btn-sm" onclick="renderOmrSheetPreview()">อัปเดตตัวอย่าง</button>
+              </div>
+              <div id="omrSheetStudentChips" style="display:flex;gap:6px;flex-wrap:wrap;max-height:130px;overflow-y:auto;"></div>
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:16px;">
+              <button type="button" class="btn btn-primary" onclick="printOmrAnswerSheets()">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                พิมพ์กระดาษคำตอบ / บันทึกเป็น PDF (A4)
+              </button>
+              <button type="button" class="btn btn-emerald" onclick="downloadOmrPreviewPng()">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                ดาวน์โหลดภาพต้นฉบับ PNG (คมชัด 300 DPI)
+              </button>
+            </div>
+
+            <div id="omrPreviewCanvasWrap" style="text-align:center;"></div>
+          </div>
+
+          <!-- SUB 4: EVALBEE-STYLE CAMERA & PHOTO OMR SCANNER -->
+          <div id="omrSub_scan" class="hidden">
+            <div class="card">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;align-items:end;">
+                <div class="field" style="margin-bottom:0;">
+                  <label for="omrScanRoomSelect">ห้องเรียนที่กำลังตรวจ</label>
+                  <select id="omrScanRoomSelect" class="select" onchange="onOmrScanRoomChange()"></select>
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                  <label for="omrQuickSyncSelect">ส่งคะแนนเข้า Google Sheet ทันทีเมื่อบันทึก</label>
+                  <select id="omrQuickSyncSelect" class="select"></select>
+                </div>
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;padding-bottom:10px;cursor:pointer;">
+                  <input id="omrAutoSaveScanCheck" type="checkbox" />
+                  บันทึกอัตโนมัติเมื่อสแกนพบชื่อนักเรียน
+                </label>
+              </div>
+            </div>
+
+            <div class="scan-layout">
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title">กล้องสแกนกระดาษคำตอบ</h3>
+                  <span id="omrLiveStatusPill" class="badge badge-primary">พร้อมสแกน</span>
+                </div>
+                <div class="omr-cam-stage">
+                  <video id="omrVideo" playsinline muted class="hidden"></video>
+                  <canvas id="omrLiveOverlay"></canvas>
+                  <div class="omr-corner-guide tl"></div>
+                  <div class="omr-corner-guide tr"></div>
+                  <div class="omr-corner-guide br"></div>
+                  <div class="omr-corner-guide bl"></div>
+                  <div id="omrCamPlaceholder" class="scanner-placeholder">
+                    <div class="cam-orb"><svg class="ic ic-xl" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="9" cy="9" r="1.5"/><circle cx="15" cy="9" r="1.5"/><path d="m9 15 2 2 4-4"/></svg></div>
+                    <div style="font-weight:700;color:#fff;font-size:15px;margin-bottom:4px;">สแกนผ่านกล้อง หรืออัปโหลดไฟล์ PDF / รูปภาพ</div>
+                    <div style="font-size:12px;opacity:0.85;">รองรับไฟล์ PDF สแกนหลายสิบหน้าจากเครื่องถ่ายเอกสาร<br>และภาพถ่ายจากมือถือ (ตรวจรวดเดียวทั้งห้อง)</div>
+                  </div>
+                </div>
+
+                <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+                  <button id="btnToggleOmrCam" type="button" class="btn btn-primary" onclick="toggleOmrCamera()">เปิดกล้องสแกนสด</button>
+                  <button id="btnSnapOmrNow" type="button" class="btn btn-emerald hidden" onclick="snapOmrFromCameraManual()">กดสแกนแผ่นนี้</button>
+                  <label class="btn btn-emerald" style="cursor:pointer;">
+                    <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9.5 14.5 12 12l2.5 2.5"/></svg>
+                    อัปโหลดไฟล์ PDF (หลายหน้า)
+                    <input type="file" accept="application/pdf,.pdf" multiple class="hidden" onchange="handleOmrUploadInput(event)" />
+                  </label>
+                  <label class="btn" style="cursor:pointer;">
+                    <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                    เลือกรูปภาพ (หลายใบ)
+                    <input type="file" accept="image/*" multiple class="hidden" onchange="handleOmrUploadInput(event)" />
+                  </label>
+                </div>
+
+                <!-- Drag & Drop Zone for PDF + Images -->
+                <label id="omrDropzone" class="omr-dropzone" ondragover="onOmrDragOver(event)" ondragleave="onOmrDragLeave(event)" ondrop="onOmrDropFiles(event)">
+                  <div style="font-weight:700;font-size:13px;color:var(--primary);">ลากไฟล์ PDF หรือรูปภาพกระดาษคำตอบมาวางที่นี่</div>
+                  <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">รองรับไฟล์ .PDF หลายหน้าจากเครื่องสแกนเอกสาร (ADF) และไฟล์ .JPG / .PNG</div>
+                  <input type="file" accept="application/pdf,.pdf,image/*" multiple class="hidden" onchange="handleOmrUploadInput(event)" />
+                </label>
+
+                <!-- Live PDF / Batch Progress Bar -->
+                <div id="omrBatchProgressWrap" class="hidden" style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--border);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;margin-bottom:6px;">
+                    <span id="omrBatchProgressText">กำลังอ่านและตรวจไฟล์ PDF...</span>
+                    <span id="omrBatchProgressPct" class="num-tab" style="color:var(--primary);">0%</span>
+                  </div>
+                  <div class="progress-track" style="margin-top:0;"><div id="omrBatchProgressFill" class="progress-fill" style="width:0%"></div></div>
+                </div>
+              </div>
+
+              <div>
+                <!-- Batch / PDF Uploaded Pages List -->
+                <div id="omrBatchQueueCard" class="card hidden">
+                  <div class="card-header" style="margin-bottom:10px;">
+                    <div>
+                      <h3 class="card-title">รายการหน้ากระดาษจากไฟล์ที่อัปโหลด</h3>
+                      <div id="omrBatchSummarySub" style="font-size:12px;color:var(--text-muted);margin-top:2px;">แตะแต่ละรายการเพื่อดูภาพ Overlay หรือแก้ไขชื่อนักเรียน</div>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button id="btnSaveAllBatchReady" type="button" class="btn btn-sm btn-emerald" onclick="saveAllReadyOmrBatchItems()">บันทึกทุกใบที่พร้อม</button>
+                      <button type="button" class="btn btn-sm btn-ghost" onclick="clearOmrBatchQueue()">ล้างรายการ</button>
+                    </div>
+                  </div>
+                  <div id="omrBatchListWrap" style="max-height:240px;overflow-y:auto;padding-right:2px;"></div>
+                </div>
+
+                <div id="omrReviewCard" class="card hidden" style="border-color:var(--emerald);">
+                  <div class="card-header" style="margin-bottom:8px;">
+                    <div>
+                      <div style="font-size:12px;font-weight:700;color:var(--text-muted);">ผลการตรวจล่าสุด</div>
+                      <div id="omrRevScoreBig" class="num-tab" style="font-size:28px;font-weight:800;color:var(--emerald);line-height:1.15;">0 / 0</div>
+                      <div id="omrRevBreakdown" style="font-size:12px;color:var(--text-secondary);margin-top:2px;">-</div>
+                    </div>
+                    <button id="btnSaveOmrReview" type="button" class="btn btn-emerald" onclick="confirmSaveCurrentOmrReview()">
+                      <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>ยืนยัน &amp; บันทึกคะแนน
+                    </button>
+                  </div>
+
+                  <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px;">
+                    <div class="field" style="margin-bottom:0;">
+                      <label for="omrRevStudentSelect">นักเรียนเจ้าของกระดาษคำตอบ</label>
+                      <select id="omrRevStudentSelect" class="select"></select>
+                    </div>
+                    <div id="omrRevSubjWrap" class="field hidden" style="margin-bottom:0;">
+                      <label for="omrRevSubjInput">คะแนนตอนอัตนัย / ข้อเขียน (แก้ไขเพิ่มเติมได้)</label>
+                      <input id="omrRevSubjInput" class="input num-tab" type="number" min="0" step="0.5" value="0" oninput="onOmrRevSubjChange()" />
+                    </div>
+                  </div>
+
+                  <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">ภาพตรวจ Overlay (วงทึบเขียว = ตอบถูก, วงแดง = ตอบผิด, วงประเขียว = เฉลยที่ถูก, วงส้ม = ไม่ได้ฝน):</div>
+                  <div style="border:1px solid var(--border-strong);border-radius:14px;overflow:hidden;background:#fff;">
+                    <img id="omrReviewOverlayImg" alt="OMR Graded Overlay" style="width:100%;height:auto;display:block;" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB 5: RESULTS & ITEM ANALYSIS -->
+          <div id="omrSub_results" class="hidden">
+            <div class="card">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;">
+                <div class="field" style="margin-bottom:0;">
+                  <label for="omrSyncRoomSelect">กรองห้องเรียน</label>
+                  <select id="omrSyncRoomSelect" class="select" onchange="loadOmrResultsForActiveExam()"></select>
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                  <label for="omrBulkSyncTargetSelect">เลือกช่องคะแนนปลายทางใน Google Sheet</label>
+                  <select id="omrBulkSyncTargetSelect" class="select"></select>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button id="btnBulkSyncOmr" type="button" class="btn btn-emerald btn-sm" onclick="syncAllOmrResultsToGoogleSheet()">
+                    <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>ซิงก์คะแนนลง Google Sheet
+                  </button>
+                  <button type="button" class="btn btn-sm btn-primary" onclick="exportOmrResultsCsv()">ส่งออก CSV รายข้อ</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi-row four">
+              <div class="kpi-card"><div class="kpi-label">ตรวจแล้ว (คน)</div><div id="omrAnCount" class="kpi-value">0</div></div>
+              <div class="kpi-card"><div class="kpi-label">คะแนนเฉลี่ย (Mean)</div><div id="omrAnMean" class="kpi-value" style="color:var(--primary);">-</div></div>
+              <div class="kpi-card"><div class="kpi-label">สูงสุด / ต่ำสุด</div><div id="omrAnMaxMin" class="kpi-value" style="color:var(--emerald);">-</div></div>
+              <div class="kpi-card"><div class="kpi-label">ส่วนเบี่ยงเบน (S.D.)</div><div id="omrAnSd" class="kpi-value">-</div></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><h3 class="card-title">ตารางคะแนนรายบุคคล</h3></div>
+              <div id="omrResultsTableWrap"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">วิเคราะห์สถิติรายข้อ (Item Analysis &amp; ตัวลวง)</h3>
+                <span class="badge badge-primary">EvalBee Analytics</span>
+              </div>
+              <div id="omrItemAnalysisWrap"></div>
+            </div>
+          </div>
+        </section>
+
         <!-- TAB 4: SETTINGS -->
         <section id="viewSettings" class="hidden">
           <div class="settings-grid">
@@ -1326,9 +1780,9 @@
     <div class="bottom-nav-wrap">
       <nav class="bottom-nav">
         <button class="active" data-tab="overview" onclick="switchTab('overview')"><svg class="ic ic-md" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>ภาพรวม</button>
-        <button data-tab="scan" onclick="switchTab('scan')"><svg class="ic ic-md" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 12h10"/></svg>สแกน</button>
+        <button data-tab="scan" onclick="switchTab('scan')"><svg class="ic ic-md" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 12h10"/></svg>สแกนงาน</button>
+        <button data-tab="omr" onclick="switchTab('omr')"><svg class="ic ic-md" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="9" cy="8" r="1.3"/><circle cx="15" cy="8" r="1.3" fill="currentColor"/><path d="m9 15 2 2 4-4"/></svg>ข้อสอบ</button>
         <button data-tab="classroom" onclick="switchTab('classroom')"><svg class="ic ic-md" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>ห้องเรียน</button>
-        <button data-tab="analytics" onclick="switchTab('analytics')"><svg class="ic ic-md" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7" rx="1"/><rect x="12" y="6" width="3" height="11" rx="1"/><rect x="17" y="13" width="3" height="4" rx="1"/></svg>สถิติ</button>
         <button data-tab="printqr" onclick="switchTab('printqr')"><svg class="ic ic-md" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>พิมพ์ QR</button>
         <button data-tab="settings" onclick="switchTab('settings')"><svg class="ic ic-md" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>ตั้งค่า</button>
       </nav>
@@ -1541,13 +1995,14 @@
     const PAGE_TITLES = {
       overview: 'ภาพรวม & เลือกห้องเรียน',
       scan: 'สแกนตรวจงาน',
+      omr: 'ตรวจข้อสอบ (OMR • EvalBee)',
       classroom: 'รายชื่อ & คะแนน',
       analytics: 'กราฟ Analytics ทุกห้อง',
       printqr: 'พิมพ์ QR Code',
       settings: 'ตั้งค่าระบบ'
     };
 
-    (function init() {
+    function init() {
       applyPrefsToUI();
       applyQrLayoutUI();
       updateCameraBtnUI(false);
@@ -1616,7 +2071,9 @@
         if (savedToken) restoreTeacherSession(savedToken);
         else showRoleSelectScreen();
       }
-    })();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else setTimeout(init, 0);
 
     function applyTermBadges(termLabel, subjectName) {
       const label = termLabel || 'คะแนนเก็บ 2/69';
@@ -1764,6 +2221,8 @@
           } else if (STATE.tab === 'scan' || STATE.tab === 'classroom') {
             if (STATE.currentClass) await refreshCurrentClass();
             else await loadClassOverview();
+          } else if (STATE.tab === 'omr') {
+            if (typeof loadOmrExamsFromServer === 'function') await loadOmrExamsFromServer(false);
           } else if (STATE.tab === 'analytics') {
             await loadAnalyticsData(true);
           } else if (STATE.tab === 'printqr') {
@@ -2422,11 +2881,12 @@
       persistTeacherSession();
       document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
       document.getElementById('topbarTitle').textContent = PAGE_TITLES[tab] || 'TPS Smart Check';
-      ['viewOverview', 'viewScan', 'viewClassroom', 'viewAnalytics', 'viewPrintQr', 'viewSettings'].forEach(id => document.getElementById(id).classList.add('hidden'));
-      const map = { overview: 'viewOverview', scan: 'viewScan', classroom: 'viewClassroom', analytics: 'viewAnalytics', printqr: 'viewPrintQr', settings: 'viewSettings' };
-      const targetView = document.getElementById(map[tab]);
+      ['viewOverview', 'viewScan', 'viewOmr', 'viewClassroom', 'viewAnalytics', 'viewPrintQr', 'viewSettings'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      const map = { overview: 'viewOverview', scan: 'viewScan', omr: 'viewOmr', classroom: 'viewClassroom', analytics: 'viewAnalytics', printqr: 'viewPrintQr', settings: 'viewSettings' };
+      const targetView = document.getElementById(map[tab] || 'viewOverview');
       if (tab === 'overview') { stopCameraSafe(); targetView.classList.remove('hidden'); loadClassOverview(); }
-      else if (tab === 'scan') { targetView.classList.remove('hidden'); }
+      else if (tab === 'scan') { if (typeof stopOmrCamera === 'function') stopOmrCamera(); targetView.classList.remove('hidden'); }
+      else if (tab === 'omr') { stopCameraSafe(); targetView.classList.remove('hidden'); if (typeof initOmrTab === 'function') initOmrTab(); }
       else if (tab === 'classroom') { stopCameraSafe(); targetView.classList.remove('hidden'); initClassroomTab(); }
       else if (tab === 'analytics') { stopCameraSafe(); targetView.classList.remove('hidden'); loadAnalyticsData(false); }
       else if (tab === 'printqr') { stopCameraSafe(); targetView.classList.remove('hidden'); initPrintQrTab(); }
@@ -2607,7 +3067,7 @@
     }
     function checkTorchSupport() { try { const caps = STATE.scanner && STATE.scanner.getRunningTrackCapabilities && STATE.scanner.getRunningTrackCapabilities(); document.getElementById('btnTorch').classList.toggle('hidden', !(caps && caps.torch)); } catch (_) { document.getElementById('btnTorch').classList.add('hidden'); } }
     async function toggleTorch() { if (!STATE.scanner || !STATE.cameraActive) return; STATE.torchOn = !STATE.torchOn; try { await STATE.scanner.applyVideoConstraints({ advanced: [{ torch: STATE.torchOn }] }); document.getElementById('btnTorch').classList.toggle('btn-primary', STATE.torchOn); } catch (_) { STATE.torchOn = false; } }
-    async function stopCameraSafe() { if (STATE.scanner) { try { if (STATE.cameraActive) await STATE.scanner.stop(); } catch (_) {} try { STATE.scanner.clear(); } catch (_) {} STATE.scanner = null; } STATE.cameraActive = false; STATE.torchOn = false; updateCameraBtnUI(false); const ph = document.getElementById('scannerPlaceholder'); if (ph) ph.classList.remove('hidden'); const t = document.getElementById('btnTorch'); if (t) t.classList.add('hidden'); }
+    async function stopCameraSafe() { if (typeof stopOmrCamera === 'function') stopOmrCamera(); if (STATE.scanner) { try { if (STATE.cameraActive) await STATE.scanner.stop(); } catch (_) {} try { STATE.scanner.clear(); } catch (_) {} STATE.scanner = null; } STATE.cameraActive = false; STATE.torchOn = false; updateCameraBtnUI(false); const ph = document.getElementById('scannerPlaceholder'); if (ph) ph.classList.remove('hidden'); const t = document.getElementById('btnTorch'); if (t) t.classList.add('hidden'); }
     async function handlePhotoScan(e) { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; if (!window.Html5Qrcode) return showToast('ไม่พบไลบรารีสแกน QR', 'error'); const tmp = new Html5Qrcode('qr-file-reader'); try { onQrScanned(await tmp.scanFile(f, false)); } catch (_) { showToast('ไม่พบ QR Code ในรูปภาพนี้', 'error'); } finally { try { tmp.clear(); } catch (_) {} } }
     function handleManualScan() { const i = document.getElementById('manualInput'); const v = i.value.trim(); if (!v) return; i.value = ''; onQrScanned(v, true); }
 
@@ -3944,5 +4404,6 @@
     function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
     function escapeJs(str) { return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
   </script>
+  <script src="omr.js"></script>
 </body>
 </html>
