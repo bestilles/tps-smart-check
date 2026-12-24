@@ -1,0 +1,22 @@
+.schoolTools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
+#schoolPanel{width:min(640px,96vw);max-height:86dvh;overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--text);padding:22px;border:1px solid var(--rim);border-radius:28px;box-shadow:var(--lift)}
+#schoolPanel::backdrop{background:#0b183354;backdrop-filter:blur(6px)}
+#schoolPanel h2{font-size:20px;margin:4px 0 20px}
+#schoolPanel progress{display:block;width:100%;accent-color:var(--primary);height:9px;margin:6px 0}
+#schoolPanel table{width:100%;text-align:center;font-size:14px}
+#schoolPanel td{border-bottom:1px solid var(--border);padding:6px}
+#schoolPanel :is(input,select,button){margin:4px 0;max-width:100%}
+#schoolError{color:var(--rose)}
+.roomLine{display:block;width:100%;background:var(--bg-subtle);color:inherit;font:inherit;border:1px solid var(--border);padding:12px;text-align:left;border-radius:15px;overflow-wrap:anywhere}
+#schoolStatus:not([hidden]){position:fixed;z-index:9999;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#081122;color:white;border-radius:32px;padding:10px 20px;pointer-events:none;width:max-content;max-width:90vw;box-shadow:0 6px 22px #00132b30}
+.loadingRows{height:190px;background:repeating-linear-gradient(transparent 0 10px,var(--bg-subtle) 10px 54px);animation:waitSchool 1s infinite alternate}
+@keyframes waitSchool{to{opacity:.4}}
+#answerEdit{padding:12px;background:var(--surface);font-size:14px}
+#answerEdit summary{padding:12px 0;cursor:pointer;color:var(--primary);font-weight:700}
+.answers{overflow:auto;max-height:34dvh}
+.answers div{padding:4px;display:flex;align-items:center;gap:4px}
+.answers .warn{background:var(--amber-soft)}
+.answers b{width:24px}
+.answers button{border:1px solid var(--border-strong);background:var(--surface);color:var(--text);border-radius:50%;width:40px;height:40px;font:inherit}
+.answers button[aria-pressed=true]{background:#1954bc;color:white}
+@media(max-width:700px){#schoolPanel{margin:auto auto 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}.schoolTools{flex-wrap:nowrap;overflow:auto}.schoolTools button{flex:none}}
