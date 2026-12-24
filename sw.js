@@ -1,5 +1,6 @@
-const CACHE_NAME = 'tps-smart-check-v8';
-const CORE_ASSETS = ['./', './index.html', './omr.js', './manifest.json'];
+const CACHE_PREFIX = 'tps-glass-' + self.registration.scope + '|';
+const CACHE_NAME = CACHE_PREFIX + 'school-v1';
+const CORE_ASSETS = ['./', './index.html', './omr.js', './manifest.json', './glass.css', './dock.js','./school.js','./school.css', './icons/scan-180.png', './icons/scan-192.png', './icons/scan-512.png'];
 const VENDOR_ASSETS = [
   'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
   'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
@@ -40,7 +41,7 @@ self.addEventListener('message', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k.startsWith('tps-smart-check-') && k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -58,7 +59,7 @@ self.addEventListener('fetch', (event) => {
 
   const isSameOriginAppFile =
     url.origin === self.location.origin &&
-    (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('.js') || url.pathname.endsWith('/'));
+    (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('.js') || url.pathname.endsWith('.css') || url.pathname.endsWith('/'));
 
   // Network-first for app HTML & JS so GitHub Pages updates apply immediately when online
   if (isSameOriginAppFile) {
@@ -69,8 +70,8 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
           return res;
         })
-        .catch(async () => (await caches.match(req)) || (req.mode === 'navigate'
-          ? (await caches.match('./Index.html')) || (await caches.match('./index.html')) || (await caches.match('./'))
+        .catch(async () => (await lookupGlassAsset(req)) || (req.mode === 'navigate'
+          ? (await lookupGlassAsset('./Index.html')) || (await lookupGlassAsset('./index.html')) || (await lookupGlassAsset('./'))
           : Response.error()))
     );
     return;
@@ -78,7 +79,7 @@ self.addEventListener('fetch', (event) => {
 
   // Cache-first for static vendor assets (fonts, manifest, QR/OMR/PDF libraries)
   event.respondWith(
-    caches.match(req).then((cached) => {
+    lookupGlassAsset(req).then((cached) => {
       if (cached) return cached;
       return fetch(req).then((res) => {
         if (res && (res.status === 200 || res.type === 'opaque')) {
@@ -90,3 +91,5 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+
+async function lookupGlassAsset(request) { return (await caches.open(CACHE_NAME)).match(request); }
