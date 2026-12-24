@@ -124,6 +124,48 @@ const Registry=(()=>{
      })
    }catch(e){root.textContent=/Unknown POST action/.test(e.message)?'กรุณาอัปเดต Code.gs ในการปรับใช้เดิมก่อน':e.message}
  }
+ const baseRoom=n=>n.split(' · ')[0].replace(/^ม\.?\s*/,'');
+ const options=names=>names.map(n=>'<option>'+h(n)+'</option>').join('');
+ async function teaching(){
+   const root=dialog('ห้องเรียนของฉัน');
+   try{
+     const {existing,selected,counts,revision}=await apiTeacher('teachingList');
+     if(!root.isConnected)return;
+     const chosen=new Set(selected), catalog=new Set(existing), rooms=Object.keys(counts).sort(byRoom);
+     function edit(){
+       root.innerHTML='<p>เลือกห้องที่สอน การเอาออกจะเก็บชีตและคะแนนไว้</p><select class="select" id="level"><option value="">ทุกระดับชั้น</option>'+[1,2,3,4,5,6].map(x=>'<option value="'+x+'">ม.'+x+'</option>').join('')+'</select><label>ชื่อวิชาเพิ่มเติม<input class="input" id="course" maxlength="48" placeholder="เว้นว่างเพื่อใช้ห้องหลัก"></label><div id="courseList" class="registerRows"></div><button class="vbtn main wide" id="reviewClasses"></button>';
+       const tally=()=>$('reviewClasses').textContent='ตรวจสอบก่อนบันทึก · '+chosen.size+' ห้อง/วิชา';
+       function draw(){
+         const grade=$('level').value, subject=$('course').value.trim();
+         const all=new Set(catalog);
+         rooms.forEach(r=>all.add(subject?r+' · '+subject:existing.find(n=>!n.includes(' · ')&&baseRoom(n)===r)||r));
+         const list=[...all].filter(n=>!grade||baseRoom(n).startsWith(grade+'/')).sort(byRoom);
+         $('courseList').innerHTML=list.map((n,i)=>'<label class="vrow"><input type="checkbox" value="'+i+'" '+(chosen.has(n)?'checked':'')+'>'+h(n)+'<small>'+(existing.includes(n)?'ชีตเดิม':'สร้างใหม่')+' · '+(counts[baseRoom(n)]??'–')+' คน</small></label>').join('');
+         $('courseList').onchange=e=>{
+           const name=list[e.target.value];
+           if(e.target.checked){chosen.add(name);catalog.add(name)}else chosen.delete(name);
+           tally()
+         };
+       }
+       $('level').onchange=$('course').oninput=draw;draw();tally();
+       $('reviewClasses').onclick=()=>{
+         const names=[...chosen].sort(byRoom), fresh=names.filter(n=>!existing.includes(n));
+         const removed=selected.filter(n=>!chosen.has(n));
+         root.innerHTML='<h3>ตรวจสอบห้องและวิชา</h3><div class="registerRows">'+names.map(n=>'<p>'+h(n)+' · ทะเบียน '+(counts[baseRoom(n)]??'–')+' คน · '+(existing.includes(n)?'ใช้ชีตเดิม':'สร้างใหม่')+'</p>').join('')+'</div><p>ซ่อนจากรายการของฉัน '+h(removed.join(', ')||'ไม่มี')+'</p>'+(fresh.length?'<label>ใช้รูปแบบและสูตรจาก<select id="template" class="select">'+options(existing)+'</select></label><p>สร้าง '+fresh.length+' ชีตจากทะเบียน โดยเว้นคะแนนไว้ให้กรอก</p>':'')+'<button class="vbtn" id="editClasses">กลับไปแก้</button><button class="vbtn main" id="saveClasses">ยืนยันบันทึก</button>';
+         $('editClasses').onclick=edit;
+         $('saveClasses').onclick=handle(root,async()=>{
+           const template=$('template')?.value;
+           $('editClasses').disabled=true;
+           try{
+             await apiTeacher('teachingSave',{names,template,revision});
+             location.reload()
+           }finally{if($('editClasses'))$('editClasses').disabled=false}
+         })
+       }
+     }
+     edit()
+   }catch(e){root.textContent=/Unknown POST action/.test(e.message)?'กรุณาอัปเดต Code.gs ในการปรับใช้เดิมก่อน':e.message}
+ }
  async function pick(){
    $('smartSheet').close();const root=dialog('เลือกห้องจากทะเบียน'),id=OMR_STATE.activeExamId;
    try{
@@ -131,10 +173,24 @@ const Registry=(()=>{
      if(!root.isConnected)return;
      const names=Object.keys(groups).sort(byRoom);
      if(!names.length){root.textContent='ยังไม่มีรายชื่อใช้งาน ให้ผู้ดูแลนำเข้าที่ตั้งค่า';return}
-     root.innerHTML='<p>เลือกได้สูงสุด 40 ห้องต่อครั้ง ห้องที่สอนจะใช้ชีตห้องเดิม</p><div id="roomOptions" class="registerRows">'+names.map((n,i)=>'<label class="vrow"><input type="checkbox" value="'+i+'"> ม.'+h(n)+'<b>'+groups[n].length+' คน</b></label>').join('')+'</div><button class="vbtn main wide" id="useRoster">เพิ่มห้องที่เลือก</button>';
+         const grades=[...new Set(names.map(n=>n.split('/')[0]))];
+     root.innerHTML='<label>เลือกระดับชั้น<select class="select" id="examLevel"><option value="">เลือกระดับชั้น</option>'+grades.map(g=>'<option value="'+h(g)+'">ม.'+h(g)+'</option>').join('')+'</select></label><label class="vrow"><input type="checkbox" id="wholeGrade">เลือกทั้งระดับ</label><div id="roomOptions" class="registerRows"></div><button class="vbtn main wide" id="useRoster">เพิ่มห้องที่เลือก</button>';
+     $('examLevel').onchange=()=>{
+       $('wholeGrade').checked=false;
+       $('roomOptions').innerHTML=names.map((n,i)=>{
+         if(!n.startsWith($('examLevel').value+'/'))return '';
+         const matches=STATE.classes.filter(c=>baseRoom(c.name)===n).map(c=>c.name);
+         return '<div class="vrow"><label><input type="checkbox" value="'+i+'"> ม.'+h(n)+' · '+groups[n].length+' คน</label>'+(matches.length?'<select class="select" id="course'+i+'">'+(matches.length>1?'<option value="">เลือกวิชา</option>':'')+options(matches)+'</select>':'ตรวจอย่างเดียว')+'</div>'
+       }).join('')
+     };
+     $('wholeGrade').onchange=e=>root.querySelectorAll('#roomOptions input').forEach(x=>x.checked=e.target.checked);
      $('useRoster').onclick=handle(root,async()=>{
        if(id!==OMR_STATE.activeExamId)throw Error('เลือกชุดสอบใหม่');
-       const rooms=[...root.querySelectorAll('input:checked')].map(x=>names[x.value]).map(n=>({room:STATE.classes.find(c=>c.name.replace(/^ม\.?\s*/,'')===n)?.name||'ห้องสอบ · '+n,students:groups[n]}));
+       const rooms=[...root.querySelectorAll('#roomOptions input:checked')].map(x=>{
+         const n=names[x.value],sel=$('course'+x.value);
+         if(sel&&!sel.value)throw Error('เลือกวิชาสำหรับ '+n);
+         return {room:sel?.value||'ห้องสอบ · '+n,students:groups[n]}
+       });
        if(!rooms.length||rooms.length>40)throw Error('เลือก 1–40 ห้อง');
        $('registryPanel').close();await Smart.useRegistry(rooms)
      })
@@ -159,5 +215,5 @@ const Registry=(()=>{
    if(!d.examOnly&&!d.published?.length)return '';
    return '<h2>ผลสอบของฉัน</h2>'+(d.published?.map(x=>'<div class="vcard"><b>'+h(x.title)+'</b><p>'+h(x.subject)+' · '+h(x.term)+'/'+h(x.year)+'</p><div class="vrow">ปรนัย '+h(x.objective)+(x.written==null?'':' · ข้อเขียน '+h(x.written))+'<b>'+(x.written==='รอกรอก'?'รอข้อเขียน':h(x.total)+' / '+h(x.max))+'</b></div></div>').join('')||'<p>ยังไม่มีคะแนนที่ครูเผยแพร่</p>')
  }
- return {parse,compare,open,pick,publish,cards}
+ return {teaching,parse,compare,open,pick,publish,cards}
 })();

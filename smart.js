@@ -90,9 +90,9 @@ const Smart=(()=>{
  }
  const records=r=>data.results.filter(x=>x.sheetName===r).sort((a,b)=>a.no-b.no);
  const plan=r=>data.plans.find(p=>p.room===r);
- const roomKey=x=>short(x).trim().replace(/^ม\.?\s*/,'').replace(/\s*\/\s*/g,'/');
+ const roomKey=x=>short(x).split(" · ")[0].trim().replace(/^ม\.?\s*/,'').replace(/\s*\/\s*/g,'/');
  function teachingRoom(room){
-   return STATE.classes.find(c=>roomKey(c.name)===roomKey(room))?.name
+   return STATE.classes.find(c=>c.name===room)?.name||STATE.classes.find(c=>roomKey(c.name)===roomKey(room))?.name
  }
  function syncInfo(room,rows){
    if(!rows.length)return '';
@@ -330,6 +330,7 @@ const Smart=(()=>{
      unique.add(key);
      const linked=teachingRoom(x.room);
      if(linked&&linked!==x.room){
+       if(STATE.classes.filter(c=>roomKey(c.name)===key).length>1)return alert("กรุณาเลือกวิชาจากทะเบียนสำหรับ "+key);
        if(!confirm('พบชีตห้องสอน '+linked+' ใช้รายชื่อห้องนี้เพื่อซิงก์คะแนนได้ภายหลัง?'))return;
        x.room=linked;
        x.students=(STATE.classes.find(c=>c.name===linked)?.rollNumbers||[]).map(no=>({no}))
