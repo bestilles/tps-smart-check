@@ -3112,7 +3112,7 @@ async function processOmrUploadedFiles(files) {
           return buildOmrSaveRecord(it.scanRes, it.identity, it.scanRes.subjScore);
         });
         const ok = await commitOmrScanRecords(records);
-        if (ok) readyIndices.forEach(idx => { OMR_STATE.batchQueue[idx].saved = true; });
+        if (ok) readyIndices.forEach((idx,i) => { OMR_STATE.batchQueue[idx].kept=!!records[i].kept; OMR_STATE.batchQueue[idx].saved = true; });
       }
     }
 
@@ -3215,7 +3215,7 @@ function renderOmrBatchQueue() {
       : (hasNoOnly
           ? `ฝนเลขที่ ${it.identity.no} (ไม่พบในห้องนี้ — แตะเลือกชื่อ)`
           : 'ยังไม่ฝนเลขที่ — แตะเพื่อเลือกชื่อนักเรียน');
-    const badgeHtml = !it.saved && School.pending(it.scanRes) ? '<span class="badge badge-warning">ตรวจรอยฝน</span>' : it.saved
+    const badgeHtml = it.saved&&it.kept?'<span class="badge badge-success">ใช้ผลเดิม</span>':!it.saved && School.pending(it.scanRes) ? '<span class="badge badge-warning">ตรวจรอยฝน</span>' : it.saved
       ? `<span class="badge badge-success">${it.scanRes.totalScore}/${it.scanRes.maxScore} ✓</span>`
       : (isDup
           ? `<span class="badge badge-danger">${it.scanRes.totalScore}/${it.scanRes.maxScore} • เลขที่ซ้ำ!</span>`
@@ -3279,6 +3279,7 @@ async function saveAllReadyOmrBatchItems() {
     const records = items.map(it => buildOmrSaveRecord(it.scanRes,it.identity,it.scanRes.subjScore));
     if (await commitOmrScanRecords(records,true)) {
       items.forEach((it,i) => {
+        it.kept=!!records[i].kept;
         it.saved = JSON.stringify(records[i]) === JSON.stringify(buildOmrSaveRecord(it.scanRes,it.identity,it.scanRes.subjScore));
       });
     }
@@ -3487,6 +3488,7 @@ async function confirmSaveCurrentOmrReview() {
   if (ok && batchItem) {
     const bItem = batchItem;
     if (bItem) {
+      bItem.kept=!!rec.kept;
       bItem.saved = true;
       bItem.identity = Object.assign({}, identity);
       renderOmrBatchQueue();
@@ -3504,6 +3506,7 @@ async function commitOmrScanRecords(records, storeOnly = false) {
   try {
     const res = await School.commit(ex,records,syncTarget);
     if (!res) return false;
+    records.forEach(r=>{if(res.kept?.includes(r.sheetName+'|'+r.studentId))Object.defineProperty(r,'kept',{value:true})});
     OMR_STATE.resultCounts[ex.id] = (OMR_STATE.resultCounts[ex.id] || 0) + (res.addedCount ?? 0);
     updateOmrHeaderSummary();
     invalidateClientAnalytics();
@@ -3512,7 +3515,8 @@ async function commitOmrScanRecords(records, storeOnly = false) {
     const first = (res.results && res.results[0]) || records[0];
     Smart.remember(records.length===1&&res.addedCount===1?first:null);
     if(navigator.vibrate)navigator.vibrate(40);
-    showToast(`บันทึกผลสอบ ${records.length === 1 ? first.fullName : `${records.length} คน`} สำเร็จ${syncTxt}`, 'success');
+    if(res.kept?.length)showToast('เก็บผลเดิม '+res.kept.length+' คน · บันทึกผลใหม่ '+res.savedCount+' คน','success');
+    else showToast(`บันทึกผลสอบ ${records.length === 1 ? first.fullName : `${records.length} คน`} สำเร็จ${syncTxt}`, 'success');
     return true;
   } catch (err) {
     showToast(err.message, 'error');
@@ -3903,7 +3907,7 @@ async function createExamReport(button, single = false) {
   button.textContent = 'กำลังสร้างไฟล์…';
   link.classList.add('hidden');
   try {
-    const report = await apiTeacher('createOmrReport',{examId:state.examId,sheetName,summary});
+    const report = await apiTeacher('createOmrReport',{examId:state.examId,sheetName,summary,selectedRooms:summary.map(x=>x.room)});
     link.href = report.url;
     link.textContent = 'เปิด ' + report.title + ' (' + report.count + ' คน) ↗';
     link.classList.remove('hidden');

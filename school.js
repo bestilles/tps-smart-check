@@ -204,22 +204,42 @@ const School = (() => {
     if(state.batchQueue.some(x=>!x.saved)&&!confirm('ล้างใบที่ยังไม่บันทึกและงานค้างบนเครื่องนี้ด้วยไหม'))return;
     state.pendingReview=null;$('omrReviewCard').classList.add('hidden');clearOmrBatchQueue();
   }
+  function compareScans(conflicts){
+    return new Promise(resolve=>{
+      const d=document.createElement('dialog');
+      d.className='dup36';
+      d.innerHTML='<h2>ตรวจพบผลเดิม '+conflicts.length+' คน</h2><p>เลือกผลที่จะใช้ทีละคน ผลที่เปลี่ยนจะเก็บไว้ในประวัติ</p><div class="registerRows">'+conflicts.map((x,i)=>'<fieldset><legend>'+esc(x.room)+' · เลขที่ '+esc(x.no)+'</legend><label><input type="radio" checked name="result'+i+'"> เดิม '+esc(x.before)+'</label><label><input type="radio" class="replace36" name="result'+i+'"> ใหม่ '+esc(x.after)+'</label></fieldset>').join('')+'</div><div class="vrow"><button class="vbtn">ยกเลิก</button><button class="vbtn main">ใช้ผลที่เลือก</button></div>';
+      d.querySelector('button').onclick=()=>finish(false);
+      d.querySelector('.main').onclick=()=>finish(true);
+      d.oncancel=e=>{e.preventDefault();finish(false)};
+      function finish(ok){
+        const picks=[...d.querySelectorAll('.replace36')].map(el=>el.checked);
+        d.close();d.remove();resolve(ok?picks:null)
+      };
+      document.body.append(d);d.showModal()
+    })
+  }
   async function commit(ex,items,syncTarget) {
     if(storing)return false;
     storing=true;
     const args={examId:ex.id,items,syncTarget,revision:ex.updatedMs,approved:{}};
     const owner=scope;
-    const images=items.map(r=>state.batchQueue.find(x=>x.scanRes?.answers===r.answers)?.scanRes.annotatedDataUrl);
+    let images=items.map(r=>state.batchQueue.find(x=>x.scanRes?.answers===r.answers)?.scanRes.annotatedDataUrl);
     try {
       status('กำลังบันทึก '+items.length+' ใบ');
       let res=await apiTeacher('saveOmrScanResults',args);
       if(res.conflicts) {
         if(owner!==scope||ex.id!==state.activeExamId)return false;
-        const lines=res.conflicts.map(x=>x.room+' เลขที่ '+x.no+'  '+x.before+' → '+x.after);
-        if(!confirm('พบผลเดิม '+lines.length+' คน ยืนยันเขียนทับทั้งชุดหรือไม่\n'+lines.join('\n')))return false;
-        for(const x of res.conflicts)args.approved[x.key]=x.fingerprint;
-        res=await apiTeacher('saveOmrScanResults',args);
+        const picks=await compareScans(res.conflicts);
+        if(!picks||owner!==scope||ex.id!==state.activeExamId)return false;
+        const kept=new Set();
+        res.conflicts.forEach((x,i)=>{if(picks[i])args.approved[x.key]=x.fingerprint;else kept.add(x.key)});
+        const use=r=>!kept.has(r.sheetName+'|'+r.studentId);
+        args.items=items.filter(use);
+        images=images.filter((_,i)=>use(items[i]));
+        res=args.items.length?await apiTeacher('saveOmrScanResults',args):{results:[],addedCount:0,savedCount:0};
         if(res.conflicts)throw new Error('คะแนนเปลี่ยนระหว่างยืนยัน กรุณาตรวจใหม่');
+        res.kept=[...kept];
       }
       if(owner && owner===scope) {
         const driveDays=Number(safeStorageGet(owner+'drive'+ex.id,'0'));

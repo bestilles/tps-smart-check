@@ -162,15 +162,53 @@ const Smart=(()=>{
      }
    }catch(err){stage.textContent=err.message}
  }
+ function filterRooms(key){
+   desk.querySelectorAll('[data-room-status]').forEach(el=>el.hidden=key!=='all'&&el.dataset.roomStatus!==key);
+   desk.querySelectorAll('[data-filter-room]').forEach(el=>el.setAttribute('aria-pressed',String(key===el.dataset.filterRoom)));
+ }
+ async function roster(i){
+   const room=rooms[i],examId=s.activeExamId,original=plan(room)||{room,students:[]};
+   if(!guard()||!room)return;
+   if(STATE.systemConfig?.bookId&&!STATE.systemConfig.examRosterVersion)return alert('กรุณาอัปเดต Code.gs V3.6 ในการปรับใช้เดิม แล้วเข้าสู่ระบบใหม่');
+   modal('ตรวจรายชื่อ '+short(room),'<div id="pair36">กำลังเทียบกับทะเบียน…</div>');
+   const box=$('pair36');
+   try{
+     const {preview}=await apiTeacher('examDesk',{examId,room,revision:s.activeExam.updatedMs,op:'rosterPreview'});
+     if(!box.isConnected||examId!==s.activeExamId)return;
+     if(!preview)throw Error('ต้องอัปเดต Code.gs ในการปรับใช้เดิมก่อน');
+     const bad=preview.filter(x=>x.blocked).length;
+     box.innerHTML='<p>เทียบจากห้องและเลขที่ · '+preview.length+' คน · มีคะแนน '+preview.filter(x=>x.score!=null).length+' คน</p><div class="registerRows">'+preview.map(x=>'<div class="vrow"><span>'+h(x.no)+' · '+h(x.name||'ไม่พบในทะเบียน')+'<small>'+h(x.old||'')+'</small></span><b>'+ (x.blocked?'ตรวจสอบรหัส / ชื่อ':x.score==null?'ยังไม่มีคะแนน':h(x.score)+' คะแนน')+'</b></div>').join('')+'</div>'+(bad?'<p>พบข้อมูลไม่ตรงกัน '+bad+' คน ยังไม่บันทึกห้องนี้ กรุณาตรวจเลขที่และชื่อก่อน</p>':'<p>เติมชื่อและรหัสจากทะเบียน เก็บคำตอบและคะแนนเดิมทุกใบ</p><button id="pairSave" class="vbtn main wide">ยืนยันรายชื่อ '+h(short(room))+'</button>');
+     if(!bad)$('pairSave').onclick=async e=>{
+       if(examId!==s.activeExamId||busy)return;
+       const b=e.currentTarget;b.disabled=true;
+       try{await mutate('rosterApply',{room,original,preview})}finally{b.disabled=false}
+     }
+   }catch(e){box.textContent=/selection|undefined|ข้อมูลเปลี่ยน/.test(e.message)?'กรุณาอัปเดต Code.gs หรือโหลดห้องใหม่':e.message}
+ }
  function draw(){
-   panel();highlight("rooms");const list=School.progressRows(rooms,data.results,data.plans.filter(p=>p.students.length));
-   for(const r of list)if(r.missing)r.missing=r.missing.filter(no=>!absent(r.room).includes(+no));
-   desk.innerHTML=title('ห้องสอบ',btn('＋ เพิ่มห้อง','add()','main'))+
-   '<div class="vrow">'+btn('‹ ชุดสอบ','home()')+'<strong>'+h(s.activeExam.title)+'</strong>'+btn('ตั้งค่า',"work('setup')")+'</div>'+
-   '<p>'+rooms.length+' ห้อง · ตรวจแล้ว '+data.results.length+' คน</p>'+
-   (list.length&&list.every(x=>x.total)?'<progress style="width:100%" value="'+data.results.length+'" max="'+list.reduce((a,x)=>a+x.total,0)+'"></progress>':'')+
-   list.map(({room,count,total,missing},i)=>card('<div class="vrow"><button class="roomName" onclick="Smart.scores('+i+')"><b>'+h(short(room))+'</b><small>'+(absent(room).length?'ขาดสอบ '+absent(room).length+' คน · ':'')+(!count?'ยังไม่ได้ตรวจ':missing?.length?'ขาดเลขที่ '+h(missing.join(', ')):total&&count===total?'ตรวจครบแล้ว':'ดูคะแนน')+'</small></button><b>'+count+(total?'/'+total:'')+'</b>'+btn('สแกน','scan('+i+')','main')+btn('จัดการ','manage('+i+')')+'</div>'+syncInfo(room,records(room))+(total?'<progress max="'+total+'" value="'+count+'"></progress>':''))).join('')+
-   (data.results.length?btn('สรุปก่อนส่งออก','summary()','main wide')+'<button class="vbtn wide" onclick="Registry.publish()">ตรวจรายชื่อ / เผยแพร่คะแนนนักเรียน</button>':'')+
+   panel();highlight('rooms');
+   const list=School.progressRows(rooms,data.results,data.plans.filter(p=>p.students.length));
+   let pending=0,away=0,total=0;
+   for(const r of list){
+     const a=absent(r.room);
+     if(r.missing)r.missing=r.missing.filter(no=>!a.includes(+no));
+     r.left=r.missing?.length??(r.total?Math.max(0,r.total-r.count-a.length):null);
+     r.done=r.left===0&&!!r.total;
+     pending+=r.left||0;away+=a.length;total+=r.count+a.length+(r.left||0)
+   }
+   const known=list.every(r=>r.left!==null),count=data.results.length;
+   const last=rooms.indexOf(safeStorageGet(pref('resume',s.activeExamId),''));
+   const next=last>=0&&!list[last].done?last:list.findIndex(r=>!r.done);
+   desk.innerHTML='<div class="vrow">'+btn('‹ ชุดสอบ','home()')+btn('ตั้งค่าสอบ',"work('setup')")+'</div>'+
+   '<section class="vcard examHero">'+title(s.activeExam.title,btn('＋ เพิ่มห้อง','add()','main'))+
+   '<div class="examMetrics">'+[[rooms.length,'ห้องสอบ'],[count,'ตรวจแล้ว'],[known?pending:'–','รอตรวจ'],[away,'ขาดสอบ']].map(([v,t])=>'<div><strong>'+v+'</strong>'+t+'</div>').join('')+'</div>'+
+   (known&&total?'<p>ตรวจแล้ว '+count+' จาก '+total+' คน · '+Math.round(100*count/total)+'%</p><progress style="width:100%" value="'+count+'" max="'+total+'"></progress>':'<p>เพิ่มรายชื่อหรือจำนวนคนเพื่อดูความคืบหน้า</p>')+
+   (next>=0?btn((next===last?'สแกนต่อ ':'เริ่มสแกน ')+h(short(rooms[next])),'scan('+next+')','main wide'):'')+'</section>'+
+   (count?'<div class="examShare">'+btn('สรุปและส่งออก','summary()')+'<button class="vbtn" onclick="Registry.publish()">ตรวจและเผยแพร่คะแนน</button></div>':'')+
+   (rooms.length?'<div class="examFilters">'+[['all','ทุกห้อง'],['waiting','รอตรวจ'],['done','ตรวจครบ']].map(([key,t])=>'<button data-filter-room="'+key+'" aria-pressed="'+(key==='all')+'" onclick="Smart.filterRooms(\''+key+'\')">'+t+'</button>').join('')+'</div>':'')+
+   list.map(({room,count,total,done,left},i)=>'<section data-room-status="'+(done?'done':'waiting')+'">'+card('<div class="vrow"><button class="roomName" onclick="Smart.scores('+i+')"><b>'+h(short(room))+'</b><small>'+count+(total?' / '+total:'')+' คน · '+(done?'ตรวจครบ':left==null?'ไม่ทราบจำนวน':'เหลือ '+left+' คน')+(absent(room).length?' · ขาด '+absent(room).length:'')+'</small></button>'+btn('สแกน','scan('+i+')','main')+btn('จัดการ','manage('+i+')')+'</div>'+
+   (total?'<progress max="'+total+'" value="'+count+'"></progress>':'')+
+   (room.startsWith(prefix)?btn('ตรวจและเติมชื่อจากทะเบียน','roster('+i+')','wide'):syncInfo(room,records(room))))+'</section>').join('')+
    '<details class="vcard tools"><summary>เครื่องมือห้องสอบและรายงาน</summary><div class="vrow">'+btn('รายชื่อ / Excel',"tool('progress')")+btn('วิเคราะห์ / PDF',"tool('stats')")+(data.lastMove?btn('ย้อนการย้ายล่าสุด','undo()'):'')+btn('คลังภาพ',"tool('library')")+btn('ผลสอบ / ซิงก์',"work('results')")+'</div></details>'
  }
  function add(){
@@ -273,9 +311,9 @@ const Smart=(()=>{
    mutate('written',{selection:records(current).map((r,i)=>({...selection(r),value:inputs[i].value}))})
  }
  function summary(){
-   if(!guard())return;
+   if(dirty)return alert("บันทึกข้อเขียนก่อนส่งออก");
    const eligible=rooms.filter(x=>records(x).length);
-   modal('สรุปก่อนส่งออก',btn('เลือกทุกห้องที่มีคะแนน','selectExport(false)')+btn('เฉพาะห้องครบ','selectExport(true)')+eligible.map(r=>'<label class="vrow"><input class="exportRoom" checked type="checkbox">'+h(short(r))+'<b>'+records(r).length+' คน</b></label>').join('')+'<p id="sum"></p><p>Google Sheets · แท็บรวมและแยกแท็บรายห้อง · ปรนัยเต็ม 10</p><label><input id="refreshFile" type="checkbox"> อัปเดตไฟล์ล่าสุดเฉพาะช่องจำนวนข้อและผลถูกผิด โดยเก็บชื่อและข้อเขียนเดิม (รายชื่อต้องตรงกัน)</label><button class="vbtn main" id="exportNow">ส่งออกคะแนน</button><div id="reportUrl"></div>');
+   modal('สรุปก่อนส่งออก',btn('เลือกทุกห้องที่มีคะแนน','selectExport(false)')+btn('เฉพาะห้องครบ','selectExport(true)')+eligible.map(r=>'<label class="vrow"><input class="exportRoom" checked type="checkbox">'+h(short(r))+'<b>'+records(r).length+' คน</b></label>').join('')+'<p id="sum"></p><p>แยกแท็บรายห้อง • '+(STATE.systemConfig?.examRosterVersion?'ระบุขาดสอบเฉพาะคนที่ครูบันทึกไว้ ที่เหลือแสดงรอตรวจตามรายชื่อที่มี':'อัปเดต Code.gs V3.6 ก่อนเพื่อรวมผู้ขาดสอบและรอตรวจ')+'</p><label><input id="refreshFile" type="checkbox"> อัปเดตไฟล์ล่าสุดเฉพาะช่องจำนวนข้อและผลถูกผิด โดยเก็บชื่อและข้อเขียนเดิม (รายชื่อต้องตรงกัน)</label><button class="vbtn main" id="exportNow">ส่งออกคะแนน</button><div id="reportUrl"></div>');
    const selected=()=>eligible.filter((r,i)=>dlg.querySelectorAll('.exportRoom')[i].checked);
    function count(){const arr=selected();$('sum').textContent=arr.length+' ห้อง · '+arr.reduce((a,r)=>a+records(r).length,0)+' คน';$('exportNow').disabled=!arr.length}
    dlg.querySelectorAll('input').forEach(x=>x.onchange=count);count();
@@ -289,7 +327,7 @@ const Smart=(()=>{
      }catch(e){link.textContent=e.message}finally{button.disabled=false}
    }
  }
- function absent(r){return (plan(r)?.absent||[]).filter(n=>!records(r).some(x=>+x.no===n))}
+ function absent(r){return (plan(r)?.absent||[]).map(Number).filter(n=>!records(r).some(x=>+x.no===n))}
  function review(j){
    if(!guard())return;
    const rec=records(current)[j],ex=s.activeExam,labels=getChoiceLabels(ex.choiceType);
@@ -360,7 +398,7 @@ const Smart=(()=>{
    }
    return mutate('add',{rooms:incoming})
  }
- return {highlight,teaching(){dlg.close();Registry.teaching()},go(tab){dlg.close();switchTab(tab)},useRegistry,linkSheet,undoScan,remember,review,copyRooms,selectExport(complete){
+ return {roster,filterRooms,highlight,teaching(){dlg.close();Registry.teaching()},go(tab){dlg.close();switchTab(tab)},useRegistry,linkSheet,undoScan,remember,review,copyRooms,selectExport(complete){
    const list=School.progressRows(rooms.filter(r=>records(r).length),data.results,data.plans);
    dlg.querySelectorAll('.exportRoom').forEach((el,i)=>{const r=list[i];el.checked=!complete||!!r.total&&r.count+absent(r.room).length===r.total&&!r.missing?.some(no=>!absent(r.room).includes(+no));el.onchange()})
  },edit,attendance,undo(){if(confirm('ย้อนการย้ายคะแนนล่าสุดของชุดสอบนี้?'))mutate('undoMove',{batch:data.lastMove})},archive(){archive=!archive;home()},mark(k,i){const id=s.exams[i].id;safeStorageSet(pref(k,id),flag(k,id)?'':'yes');dlg.close();home()},enter,mode,home,filter,choose,work,add,addNow,manage,change,scores,summary,written,
@@ -368,7 +406,7 @@ const Smart=(()=>{
  close(){dlg.close()},rooms(){if(view.classList.contains('previousApi'))return School.open('progress');if(!s.activeExamId)return showToast('เลือกชุดสอบก่อนเปิดห้องสอบ','warning');if(guard())load()},reload(){if(!guard())return;ready=false;enter()},
  toggle(exam){if(exam===(STATE.tab==='omr'))return;switchTab(exam?'omr':task)},
  async tool(k){dlg.close();await School.open(k);if(k==='progress'&&$('planRoom')&&rooms.includes(current))$('planRoom').value=current},
- scan(i){if(dirty)return alert('บันทึกข้อเขียนก่อนสแกน');$('omrScanRoomSelect').value=rooms[i];if(!$('omrScanRoomSelect').value)return alert('โหลดข้อมูลห้องอีกครั้ง');work('scan')},
+ scan(i){if(dirty)return alert('บันทึกข้อเขียนก่อนสแกน');$('omrScanRoomSelect').value=rooms[i];if(!$('omrScanRoomSelect').value)return alert('โหลดข้อมูลห้องอีกครั้ง');safeStorageSet(pref('resume',s.activeExamId),rooms[i]);work('scan')},
  all(v){desk.querySelectorAll('.pick').forEach(x=>x.checked=v)},
  calc(el,j){dirty=true;cacheWritten();el.nextElementSibling.textContent=el.validity.valid?scoreReview(s.activeExam,records(current)[j].answers,+el.value).totalScore.toFixed(2):'!'},
  examMenu(i){modal(s.exams[i].title,btn(flag('pin',s.exams[i].id)?'ถอนหมุด':'ปักหมุดในเครื่องนี้',"mark('pin',"+i+")")+btn(archive?'นำออกจากคลัง':'เก็บเข้าคลังในเครื่องนี้',"mark('archive',"+i+")")+btn('แก้ไข / เฉลย / พิมพ์','choose('+i+',true)')+btn('ทำสำเนา','copy('+i+')')+btn('ลบชุดสอบ','remove('+i+')','danger'))},
