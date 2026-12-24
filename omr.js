@@ -2107,18 +2107,24 @@ function populateOmrRoomDropdowns() {
 }
 
 async function loadOmrExamsFromServer(showFeedback = false) {
+  const account=STATE.systemConfig;
+  const cacheKey=account?.bookId&&account.user?'tps_omr_exams_cache:'+JSON.stringify([account.bookId,account.user]):null;
+  safeStorageRemove('tps_omr_exams_cache');
   try {
     const res = await apiTeacher('getOmrExams');
     OMR_STATE.extraRooms = document.getElementById('viewOmr').classList.contains('previousApi')?(res.rooms||[]):[];
     appendExamRooms();
     OMR_STATE.exams = (res && res.exams) || [];
     OMR_STATE.resultCounts = (res && res.resultCounts) || {};
-    safeStorageSet('tps_omr_exams_cache', JSON.stringify(OMR_STATE.exams));
+    if(cacheKey)safeStorageSet(cacheKey, JSON.stringify(OMR_STATE.exams));
   } catch (err) {
     if (isNetworkError(err)) {
-      try { OMR_STATE.exams = JSON.parse(safeStorageGet('tps_omr_exams_cache', '[]')) || []; } catch (_) {}
-    } else if (showFeedback) {
-      showToast(err.message, 'error');
+      try { OMR_STATE.exams = JSON.parse(cacheKey?safeStorageGet(cacheKey, '[]'):'[]') || []; } catch (_) {}
+      if(!OMR_STATE.exams.length&&!showFeedback)throw err;
+      showToast('ออฟไลน์ กำลังใช้ชุดสอบที่เก็บไว้ในเครื่อง','warning');
+    } else {
+      if(!showFeedback)throw err;
+      return showToast(err.message, 'error');
     }
   }
 
@@ -2248,6 +2254,7 @@ function switchOmrSubTab(sub) {
     return;
   }
   OMR_STATE.subTab = sub;
+  if(typeof Smart!=='undefined') Smart.highlight(['key','sheets'].includes(sub)?'setup':sub);
   ['setup', 'key', 'sheets', 'scan', 'results'].forEach(k => {
     const btn = document.getElementById(`omrTabBtn_${k}`);
     const view = document.getElementById(`omrSub_${k}`);
@@ -2686,10 +2693,13 @@ async function onOmrScanRoomChange() {
     OMR_STATE.pendingReview = null;
     document.getElementById('omrReviewCard').classList.add('hidden');
   }
+  const examId=OMR_STATE.activeExamId;
   OMR_STATE.scanRoom = room;
+  OMR_STATE.scanClassData=null;
+  populateOmrQuickSyncSelect();
   if(document.getElementById('scanTitle'))document.getElementById('scanTitle').textContent='สแกน '+room+' • '+(OMR_STATE.activeExam?.title||'');
   await School.plans();
-  if(OMR_STATE.scanRoom!==room)return;
+  if(OMR_STATE.scanRoom!==room||examId!==OMR_STATE.activeExamId)return;
   OMR_STATE.scanRosterCache.clear();
   OMR_STATE.scanClassData = null;
   if (!room || isExamRoom(room)) { OMR_STATE.scanClassData = null; populateOmrQuickSyncSelect(); return; }
@@ -2697,7 +2707,9 @@ async function onOmrScanRoomChange() {
     if (STATE.classData && STATE.classData.sheetName === room) {
       OMR_STATE.scanClassData = STATE.classData;
     } else {
-      OMR_STATE.scanClassData = await apiTeacher('getClassData', { sheetName: room });
+      const cd=await apiTeacher('getClassData', { sheetName: room });
+      if(OMR_STATE.scanRoom!==room||examId!==OMR_STATE.activeExamId)return;
+      OMR_STATE.scanClassData=cd;
     }
     populateOmrQuickSyncSelect();
   } catch (err) {
@@ -2708,7 +2720,7 @@ async function onOmrScanRoomChange() {
 function populateOmrQuickSyncSelect(bulkClassDataOverride = undefined) {
   const sel = document.getElementById('omrQuickSyncSelect');
   const bulkSel = document.getElementById('omrBulkSyncTargetSelect');
-  const scanCd = OMR_STATE.scanClassData || STATE.classData;
+  const scanCd = OMR_STATE.scanClassData;
   const ex = OMR_STATE.activeExam;
 
   const baseHtml = `
@@ -2720,7 +2732,9 @@ function populateOmrQuickSyncSelect(bulkClassDataOverride = undefined) {
   `;
 
   if (sel) {
-    const prevVal = sel.value;
+    const scope=JSON.stringify([OMR_STATE.activeExamId,OMR_STATE.scanRoom]);
+    const prevVal = sel.dataset.scope===scope?sel.value:'none';
+    sel.dataset.scope=scope;
     sel.disabled = isExamRoom(OMR_STATE.scanRoom);
     let scanHtml = baseHtml;
     if (scanCd && Array.isArray(scanCd.assignments)) {
@@ -2733,17 +2747,15 @@ function populateOmrQuickSyncSelect(bulkClassDataOverride = undefined) {
     else if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) sel.value = prevVal;
   }
 
-  if (bulkSel) {
-    const prevBulkVal = bulkSel.value;
-    let bulkHtml = baseHtml.replace('<option value="none">เก็บผลไว้ในระบบ OMR ก่อน (ซิงก์ทีหลังได้)</option>', '');
-    const bulkCd = bulkClassDataOverride === undefined ? scanCd : bulkClassDataOverride;
+  if (bulkSel && bulkClassDataOverride!==undefined) {
+    let bulkHtml = '<option value="">เลือกช่องรับคะแนน</option>'+baseHtml.slice(baseHtml.indexOf('<option value="midterm">'));
+    const bulkCd=bulkClassDataOverride;
     if (bulkCd && Array.isArray(bulkCd.assignments)) {
       bulkCd.assignments.filter(a => !a.isCheckbox).forEach(a => {
         bulkHtml += `<option value="col_${a.colIndex}">ช่องงาน (${escapeHtml(bulkCd.sheetName)}): ${escapeHtml(a.label)}</option>`;
       });
     }
     bulkSel.innerHTML = bulkHtml;
-    if (prevBulkVal && Array.from(bulkSel.options).some(o => o.value === prevBulkVal)) bulkSel.value = prevBulkVal;
   }
 }
 
@@ -3521,6 +3533,7 @@ async function loadOmrResultsForActiveExam() {
   const filterRoom = (roomSel && roomSel.value) || '__ALL__';
 
   let bulkRoomData = null;
+  document.getElementById('omrBulkSyncTargetSelect').replaceChildren();
   document.getElementById('omrReportLink').classList.add('hidden');
   document.getElementById('btnBulkSyncOmr').disabled = isExamRoom(filterRoom);
   document.getElementById('omrBulkSyncTargetSelect').disabled = isExamRoom(filterRoom);
@@ -3538,6 +3551,7 @@ async function loadOmrResultsForActiveExam() {
       } catch (_) {}
     }
   }
+  if(ex.id!==OMR_STATE.activeExamId||filterRoom!==(roomSel.value||'__ALL__'))return;
   populateOmrQuickSyncSelect(filterRoom === '__ALL__' ? null : bulkRoomData);
 
   const tableWrap = document.getElementById('omrResultsTableWrap');
@@ -3692,6 +3706,7 @@ async function syncAllOmrResultsToGoogleSheet() {
   if (!ex || !ex.id) return;
   const filterRoom = document.getElementById('omrSyncRoomSelect').value || '__ALL__';
   const targetVal = document.getElementById('omrBulkSyncTargetSelect').value;
+  if(!targetVal)return showToast('เลือกช่องรับคะแนนก่อนซิงก์','warning');
   const syncTarget = parseSyncChoiceValue(targetVal);
 
   if (syncTarget.mode === 'assignment' && filterRoom === '__ALL__') {

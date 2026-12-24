@@ -23,7 +23,7 @@ html:not(.dark) body:before{background:radial-gradient(ellipse 114% 69% at 0% -1
 .vscore{display:grid;grid-template-columns:20px 1fr 14% 22% 15%;gap:5px;font-size:13px;align-items:center;overflow-wrap:anywhere;padding:9px 0;border-bottom:1px solid #6b809133}
 .vscore input{min-width:0;border-radius:9px;border:1px solid var(--rim);font:inherit;background:var(--lens);color:inherit;padding:7px 2px;text-align:center}.vscore small{margin:0;font-size:11px}
 #smartNav{display:none}
-@media(max-width:900px){
+@media(max-width:1023px){
 #smartNav{display:flex;position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:10px;right:10px;margin:auto;max-width:460px;z-index:40;border-radius:45px;padding:6px;gap:2px;background-color:var(--lens);box-shadow:var(--lift),0 8px 20px #32446529}
 #smartNav button{flex:1;font-size:11px;border-radius:33px;padding:6px 0}#smartNav svg{display:block;margin:0 auto 3px;width:22px;height:22px}#smartNav .chosen{background:#579fff32;color:var(--primary)}
 #smartNav .lens{flex:none;width:55px;height:55px}#smartNav .lens span{display:none}#smartNav .lens svg{width:29px;height:29px;margin:auto}
@@ -41,7 +41,7 @@ html:not(.dark) body:before{background:radial-gradient(ellipse 114% 69% at 0% -1
 #omrSub_scan .field details summary{cursor:pointer;color:var(--primary)}
 #viewOmr .segmented{overflow-x:auto}
 #desk .vcard button:focus-visible,#modeSwitch button:focus-visible{outline:2px solid var(--primary)}
-@media(min-width:901px) and (max-width:1023px){#smartNav{display:flex;justify-content:center;gap:24px}}
+
 @media(max-width:1023px){#topbarTitle{font-size:0}#topbarTitle:after{content:'TPS Smart Check';font-size:16px}#teacherTopbar [title="กราฟ Analytics"]{display:none}}
 @media(prefers-reduced-transparency:reduce){.vcard,#smartNav,#modeSwitch:before{background:var(--surface)}}
 #registryPanel{background:var(--surface);color:var(--text);border:1px solid var(--rim);border-radius:24px;width:min(94vw,670px);max-height:90dvh;padding:22px}
@@ -51,3 +51,34 @@ html:not(.dark) body:before{background:radial-gradient(ellipse 114% 69% at 0% -1
 .registerRows .vrow{padding:10px;border-bottom:1px solid var(--edge);font-size:14px;cursor:pointer}
 .registerRows input{accent-color:var(--primary);width:19px;height:19px;vertical-align:middle}
 #registryPanel button:disabled{opacity:.45}
+
+/* Teacher navigation and action groups */
+#modeSwitch button,.vbtn,.roomName{min-height:44px}
+#modeSwitch:before{height:44px}
+#desk .examActions,.tools .vrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.tools summary{cursor:pointer;font-weight:650;padding:9px 4px}
+.tools[open] summary{margin-bottom:10px;border-bottom:1px solid var(--rim)}
+#desk .roomName{min-width:0;overflow-wrap:anywhere;text-align:left}
+#smartSheet .vbtn{margin:4px 3px;max-width:100%}
+#smartSheet .wide{margin-inline:0}
+#smartNav button:focus-visible,.tools summary:focus-visible,.vbtn:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+@media screen and (max-width:1023px){
+ #smartNav button{display:grid;place-items:center;min-width:0;min-height:54px;font-weight:600;line-height:1.3}
+ #smartNav .lens span{display:block}
+ #smartNav .lens svg{width:23px;height:23px}
+ #smartNav .lens.chosen{outline:2px solid var(--primary);outline-offset:2px}
+ #smartNav .chosen:not(.lens){background:var(--surface);box-shadow:0 2px 9px #18375320}
+ #smartNav button span{white-space:nowrap}
+}
+@media screen and (min-width:1024px){
+ #modeSwitch.exam{margin-bottom:10px}
+ #teacherApp:has(#modeSwitch.exam) #smartNav{display:flex;order:0;align-self:center;padding:5px;gap:4px;margin:8px auto;max-width:100%;border-radius:20px}
+ #smartNav button{display:flex;align-items:center;gap:6px;padding:10px 15px;border-radius:15px;font-size:14px}
+ #smartNav svg{width:18px;height:18px}
+ #smartNav .chosen{background:var(--surface);box-shadow:var(--lift)}
+}
+.classTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.classTools div{margin-right:auto}
+.classTools h2{font-size:19px;margin:0}
+.classTools small{color:var(--text-muted)}
+@media(max-width:540px){.classTools div{width:100%}.classTools button{flex:auto}}

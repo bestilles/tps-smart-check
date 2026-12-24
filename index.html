@@ -971,14 +971,11 @@
             <div class="kpi-card stagger-item" style="--i:3;"><div class="kpi-label">คิวออฟไลน์</div><div id="kpiOffline" class="kpi-value">0</div><div class="kpi-sub">รายการรอซิงก์</div></div>
           </div>
 
-          <div class="card-header" style="margin-top:8px;">
-            <div><h2 style="margin:0;font-size:18px;font-weight:800;">เลือกห้องเรียน</h2><div style="font-size:13px;color:var(--text-muted);">แตะห้องเพื่อเข้าหน้าสแกนตรวจงานทันที</div></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-sm btn-primary" onclick="switchTab('analytics')"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7" rx="1"/><rect x="12" y="6" width="3" height="11" rx="1"/><rect x="17" y="13" width="3" height="4" rx="1"/></svg>Analytics</button>
-              <button class="btn btn-sm" onclick="loadClassOverview()"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>รีเฟรช</button>
-            </div>
+          <div class="classTools">
+            <div><h2>ห้องเรียนของฉัน</h2><small>เลือกห้องเพื่อเริ่มสแกนรับงาน</small></div>
+            <button class="vbtn" onclick="loadClassOverview()">รีเฟรช</button>
+            <button class="vbtn main" onclick="Registry.teaching()">จัดการห้องและวิชา</button>
           </div>
-          <button class="btn btn-primary" style="margin-bottom:14px" onclick="Registry.teaching()">จัดการห้องเรียนของฉันและรายวิชา</button>
           <div id="classGrid" class="room-grid" style="margin-bottom:20px;"><div style="color:var(--text-muted);font-size:14px;">กำลังโหลดรายชื่อห้องเรียน...</div></div>
 
           <div class="card stagger-item" style="--i:4;">
@@ -2361,7 +2358,7 @@
     function updateCameraBtnUI(active) { const btn = document.getElementById('btnToggleCam'); if (!btn) return; btn.innerHTML = active ? ICONS.camOff : ICONS.camOn; btn.classList.toggle('btn-primary', !active); btn.classList.toggle('btn-danger-soft', active); }
     function updateThemeIcons() { const isDark = document.documentElement.classList.contains('dark'); document.querySelectorAll('.theme-toggle-btn').forEach(btn => { btn.innerHTML = isDark ? ICONS.sun : ICONS.moon; }); }
     function updateNetBadge() { const b = document.getElementById('netStatusBadge'); if (!b) return; b.className = `badge ${navigator.onLine ? 'badge-success' : 'badge-warning'} desktop-only`; b.innerHTML = navigator.onLine ? '<span class="dot dot-green"></span> ออนไลน์' : '<span class="dot dot-amber"></span> ออฟไลน์'; }
-    function hideAllScreens() { stopCameraSafe(); ['roleSelectScreen', 'pinScreen', 'studentPortalScreen', 'teacherApp'].forEach(id => document.getElementById(id).classList.add('hidden')); }
+    function hideAllScreens() { classLoadId++;stopCameraSafe(); ['roleSelectScreen', 'pinScreen', 'studentPortalScreen', 'teacherApp'].forEach(id => document.getElementById(id).classList.add('hidden')); }
 
     function revokeTokenQuietly(tok) {
       if (!tok) return;
@@ -2948,6 +2945,7 @@
     function openProjectorQrModal() { const box = document.getElementById('projectorQrBox'); renderQrImage(box, document.getElementById('studentShareUrl').value, 220); document.getElementById('modalProjectorQr').classList.remove('hidden'); }
 
     function switchTab(tab) {
+      classLoadId++;
       if (tab === 'scan' && !STATE.currentClass) { showToast('กรุณาเลือกห้องเรียนก่อนครับ', 'warning'); tab = 'overview'; }
       Smart.mode(tab);
       STATE.tab = tab;
@@ -3058,16 +3056,22 @@
       onAssignmentChange();
     }
 
+    let classLoadId=0;
     async function selectClass(sheetName, opts = {}) {
+      const request=++classLoadId, origin=STATE.tab;
+      showToast('กำลังโหลดห้อง '+sheetName+'...');
+      let next;
+      try{next=await apiTeacher('getClassData',{sheetName})}
+      catch(e){if(request===classLoadId)showToast(e.message,'error');return}
+      if(request!==classLoadId||origin!==STATE.tab||next.sheetName!==sheetName)return;
+      STATE.classData=next;
       STATE.currentClass = sheetName; STATE.lastScanText = ''; STATE.lastScanAt = 0; STATE.activeStudentId = null;
       document.getElementById('topbarRoomBadge').textContent = `ห้อง ${sheetName}`; document.getElementById('topbarRoomBadge').classList.remove('hidden');
       document.getElementById('sidebarRoomPill').textContent = `ห้องเรียนปัจจุบัน: ${sheetName}`; document.getElementById('kpiActiveRoom').textContent = sheetName;
       document.getElementById('wrongClassBanner').classList.add('hidden'); document.getElementById('currentStudentCard').classList.add('hidden');
       populateClassroomRoomSelect();
       persistTeacherSession();
-      showToast(`กำลังโหลดห้อง ${sheetName}...`);
       try {
-        STATE.classData = await apiTeacher('getClassData', { sheetName });
         populateAssignmentSelect();
         persistTeacherSession();
         if (opts.stayInTab === 'classroom') {
@@ -3087,7 +3091,10 @@
     async function refreshCurrentClass() {
       if (!STATE.currentClass) return;
       try {
-        STATE.classData = await apiTeacher('getClassData', { sheetName: STATE.currentClass });
+        const request=++classLoadId, sheetName=STATE.currentClass;
+        const next=await apiTeacher('getClassData',{sheetName});
+        if(request!==classLoadId||STATE.currentClass!==sheetName)return;
+        STATE.classData=next;
         populateAssignmentSelect(STATE.activeColIndex);
         renderClassroomSub();
         showToast('อัปเดตข้อมูลล่าสุดแล้ว', 'success');
