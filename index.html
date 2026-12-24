@@ -2,14 +2,15 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#4f46e5" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#e4efff" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="TPS Check" />
+  <meta name="apple-mobile-web-app-title" content="TPS Glass" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%234f46e5'/%3E%3Crect x='36' y='36' width='44' height='44' rx='10' fill='none' stroke='%23fff' stroke-width='10'/%3E%3Crect x='100' y='36' width='44' height='44' rx='10' fill='none' stroke='%23fff' stroke-width='10'/%3E%3Crect x='36' y='100' width='44' height='44' rx='10' fill='none' stroke='%23fff' stroke-width='10'/%3E%3Crect x='100' y='100' width='18' height='18' rx='4' fill='%23fff'/%3E%3Crect x='126' y='126' width='18' height='18' rx='4' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/scan-180.png" />
+  <link rel="icon" type="image/png" href="./icons/scan-192.png">
   <title>TPS Smart Check — ระบบตรวจงานและคะแนนเก็บ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -670,6 +671,8 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="./glass.css">
+<link rel="stylesheet" href="school.css">
 </head>
 <body>
   <div id="toast" class="toast hidden"></div>
@@ -694,8 +697,8 @@
               <div style="font-size:12px;opacity:0.82;">Tak Pittayakhom School</div>
             </div>
           </div>
-          <h1 class="hero-headline stagger-item" style="--i:1;">ตรวจงานไวขึ้น<br>เช็คคะแนนง่ายทุกที่</h1>
-          <p class="hero-desc stagger-item" style="--i:2;">ระบบสแกน QR Code หน้าสมุดเชื่อมต่อ Google Sheets แบบเรียลไทม์ พร้อมปุ่มให้คะแนนด่วน บันทึกเวลาตรวจ และหน้าตรวจสอบคะแนนรายบุคคลสำหรับนักเรียน</p>
+          <h1 class="hero-headline stagger-item" style="--i:1;">ตรวจงานและข้อสอบ<br>ดูคะแนนได้ทุกที่</h1>
+          <p class="hero-desc stagger-item" style="--i:2;">สแกนงาน ตรวจคำตอบ และบันทึกคะแนนลง Google Sheets</p>
         </div>
         <div class="hero-pills stagger-item" style="--i:3;">
           <span class="hero-pill"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 12h10"/></svg>สแกน + คะแนนด่วน</span>
@@ -710,8 +713,8 @@
           <span id="roleTermBadge" class="badge badge-primary">คะแนนเก็บ 2/69</span>
           <button class="btn btn-icon theme-toggle-btn" onclick="toggleDarkMode()" title="สลับโหมดมืด"></button>
         </div>
-        <h2 class="stagger-item" style="--i:2;margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-0.02em;">เลือกประเภทผู้ใช้งาน</h2>
-        <p class="stagger-item" style="--i:3;margin:0 0 20px;font-size:14px;color:var(--text-muted);">เข้าสู่หน้าทำงานที่เหมาะกับบทบาทของคุณ</p>
+        <h2 class="stagger-item" style="--i:2;margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-0.02em;">เลือกบทบาท</h2>
+        <p class="stagger-item" style="--i:3;margin:0 0 20px;font-size:14px;color:var(--text-muted);">เลือกเพื่อเข้าสู่หน้าที่ต้องการ</p>
 
         <div style="display:grid;gap:12px;">
           <button class="role-card student-role stagger-item" style="--i:4;" onclick="openStudentPortal()">
@@ -720,7 +723,7 @@
             </div>
             <div style="flex:1;min-width:0;">
               <div style="font-size:16px;font-weight:700;margin-bottom:3px;">สำหรับนักเรียน</div>
-              <div style="font-size:13px;color:var(--text-muted);line-height:1.45;">ตรวจสอบคะแนนเก็บกลางภาค ปลายภาค คะแนนสอบ และกรองดูเฉพาะงานค้างส่ง</div>
+              <div style="font-size:13px;color:var(--text-muted);line-height:1.45;">ดูคะแนนสอบ คะแนนเก็บ และงานค้างส่ง</div>
             </div>
             <svg class="ic" style="color:var(--text-muted);" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
           </button>
@@ -731,7 +734,7 @@
             </div>
             <div style="flex:1;min-width:0;">
               <div style="font-size:16px;font-weight:700;margin-bottom:3px;">สำหรับครูผู้สอน</div>
-              <div style="font-size:13px;color:var(--text-muted);line-height:1.45;">เข้าสู่ระบบด้วยรหัส PIN (ป้องกันด้วย Session Token) เพื่อสแกน QR ตรวจงานและจัดการห้องเรียน</div>
+              <div style="font-size:13px;color:var(--text-muted);line-height:1.45;">ตรวจงาน ตรวจข้อสอบ และจัดการห้องเรียน</div>
             </div>
             <svg class="ic" style="color:var(--text-muted);" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
           </button>
@@ -758,7 +761,8 @@
           <p style="margin:6px 0 0;font-size:13px;color:var(--text-muted);">กรอกรหัส PIN 4–8 หลัก แล้วกด “เข้าสู่ระบบ”</p>
         </div>
 
-        <div id="pinDots" class="pin-dots"></div>
+        <label>บัญชีครู<input id="staffName" class="input" placeholder="เว้นว่างสำหรับผู้ดูแล" autocomplete="username" maxlength="32"></label>
+<div id="pinDots" class="pin-dots"></div>
 
         <div class="pin-pad">
           <button class="pin-key" onclick="pinPress('1')">1</button>
@@ -1329,7 +1333,14 @@
           </div>
 
           <!-- SUB 1: EXAM SETUP -->
-          <div id="omrSub_setup" class="card stagger-item" style="--i:1;">
+          <div class="schoolTools">
+<button class="btn btn-primary" onclick="School.open('progress')">ติดตามห้องสอบ</button>
+<button class="btn" onclick="School.open('stats')">วิเคราะห์ • PDF</button>
+<button class="btn" onclick="School.open('library')">ภาพและงานค้าง</button>
+<button class="btn" onclick="School.open('history')">ประวัติคะแนน</button>
+<button class="btn" onclick="School.open('filter')">วิชา / ปีการศึกษา</button>
+</div>
+<div id="omrSub_setup" class="card stagger-item" style="--i:1;">
             <h3 class="card-title" style="margin-bottom:14px;">ตั้งค่ารูปแบบกระดาษคำตอบและกติกาการตรวจ</h3>
             <div class="settings-grid">
               <div>
@@ -1507,7 +1518,8 @@
                 <button type="button" class="btn btn-primary btn-sm omr-save-exam-btn" onclick="saveActiveOmrExamToServer()">บันทึกเฉลย</button>
               </div>
             </div>
-            <div id="omrKeyGrid" class="omr-key-grid"></div>
+            <label class="btn">สแกนเฉลยจากภาพหรือ PDF<input hidden type="file" accept="image/*,.pdf" onchange="School.key(this)"></label><button id="restoreKey" class="btn btn-sm">เปิดร่างเฉลยในเครื่อง</button><p id="keyCheck"></p>
+<div id="omrKeyGrid" class="omr-key-grid"></div>
           </div>
 
           <!-- SUB 3: ANSWER SHEET GENERATOR (PRINT / DOWNLOAD PNG / PDF) -->
@@ -1554,7 +1566,8 @@
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;align-items:end;">
                 <div class="field" style="margin-bottom:0;">
                   <label for="omrScanRoomSelect">ห้องเรียนที่กำลังตรวจ</label>
-                  <select id="omrScanRoomSelect" class="select" onchange="onOmrScanRoomChange()"></select>
+                  <button class="btn btn-sm" onclick="School.open('rooms')">เลือกห้องแบบด่วน</button>
+<select id="omrScanRoomSelect" class="select" onchange="onOmrScanRoomChange()"></select>
                   <button type="button" class="btn btn-sm" onclick="addExamRoom(this)">+ เพิ่มห้องสอบที่ไม่มีรายชื่อ</button>
                   <small>ใช้ใบต้นฉบับฝนเลขที่ หรือกรอกเลขที่หลังสแกน</small>
                 </div>
@@ -1632,10 +1645,10 @@
                     <div style="display:flex;gap:6px;flex-wrap:wrap;">
                       <button id="btnSaveAllBatchReady" type="button" class="btn btn-sm btn-emerald" onclick="saveAllReadyOmrBatchItems()">บันทึกคะแนนทั้งหมด</button>
                       <button type="button" class="btn btn-sm" onclick="openOmrSummary()">สรุปก่อนส่งออก</button>
-                      <button type="button" class="btn btn-sm btn-ghost" onclick="clearOmrBatchQueue()">ล้างรายการ</button>
+                      <button type="button" class="btn btn-sm btn-ghost" onclick="School.clearQueue()">ล้างรายการ</button>
                     </div>
                   </div>
-                  <div id="omrBatchListWrap" style="max-height:240px;overflow-y:auto;padding-right:2px;"></div>
+                  <small>ปัดขวาเพื่อแก้ไข • ปัดซ้ายเพื่อนำออกจากคิว</small><div id="omrBatchListWrap" style="max-height:240px;overflow-y:auto;padding-right:2px;"></div>
                 </div>
 
                 <div id="omrReviewCard" class="card hidden" style="border-color:var(--emerald);">
@@ -1668,7 +1681,8 @@
 
                   <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">ภาพตรวจ Overlay (วงทึบเขียว = ตอบถูก, วงแดง = ตอบผิด, วงประเขียว = เฉลยที่ถูก, วงส้ม = ไม่ได้ฝน):</div>
                   <div style="border:1px solid var(--border-strong);border-radius:14px;overflow:hidden;background:#fff;">
-                    <img id="omrReviewOverlayImg" alt="OMR Graded Overlay" style="width:100%;height:auto;display:block;" />
+                    <div id="answerEdit"></div>
+<img id="omrReviewOverlayImg" alt="OMR Graded Overlay" style="width:100%;height:auto;display:block;" />
                   </div>
                 </div>
               </div>
@@ -1722,7 +1736,8 @@
         </section>
 
         <!-- TAB 4: SETTINGS -->
-        <section id="viewSettings" class="hidden">
+        
+<section id="viewSettings" class="hidden"><div class="schoolTools"><button class="btn btn-primary" onclick="School.open('admin')">บัญชีครู • สำรองข้อมูล • ถังขยะ</button></div>
           <div class="settings-grid">
             <div>
               <div class="card stagger-item" style="--i:0;">
@@ -1807,7 +1822,7 @@
     </div>
 
     <div class="bottom-nav-wrap">
-      <nav class="bottom-nav">
+      <nav class="bottom-nav" aria-label="เมนูหลัก">
         <button class="active" data-tab="overview" onclick="switchTab('overview')"><svg class="ic ic-md" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>ภาพรวม</button>
         <button data-tab="scan" onclick="switchTab('scan')"><svg class="ic ic-md" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 12h10"/></svg>สแกนงาน</button>
         <button data-tab="omr" onclick="switchTab('omr')"><svg class="ic ic-md" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="9" cy="8" r="1.3"/><circle cx="15" cy="8" r="1.3" fill="currentColor"/><path d="m9 15 2 2 4-4"/></svg>ข้อสอบ</button>
@@ -2086,6 +2101,7 @@
           }
         }
         if (document.getElementById('pinScreen').classList.contains('hidden')) return;
+        if(e.target.id==='staffName')return;
         if (/^\d$/.test(e.key)) pinPress(e.key);
         else if (e.key === 'Backspace') pinBackspace();
         else if (e.key === 'Escape') pinClear();
@@ -2164,7 +2180,7 @@
         }
       }
 
-      loadSystemConfigForTeacher();
+      await loadSystemConfigForTeacher();
 
       if (savedState.qrRoomName) STATE.qrRoomName = savedState.qrRoomName;
       if (savedState.classSub && ['list', 'exams', 'matrix', 'logs'].includes(savedState.classSub)) {
@@ -2239,7 +2255,7 @@
           const sid = document.getElementById('stuIdInput').value.trim();
           const sheetName = document.getElementById('stuRoomSelect').value.trim();
           if (no && sid && !document.getElementById('studentResultArea').classList.contains('hidden')) {
-            STATE.lastStudentReport = await apiGet('getStudentScoreReport', { no, studentId: sid, sheetName });
+            STATE.lastStudentReport = await apiPost('getStudentScoreReport', { no, studentId: sid, sheetName });
             renderStudentReport(STATE.lastStudentReport);
           }
           if (showFeedback) showToast('รีเฟรชข้อมูลล่าสุดแล้ว', 'success');
@@ -2345,6 +2361,7 @@
     }
 
     function showRoleSelectScreen() {
+      if(STATE.token)School.reset();
       const oldTok = STATE.token;
       hideAllScreens();
       STATE.token = '';
@@ -2384,6 +2401,7 @@
     }
 
     function enterTeacherApp() {
+      STATE.systemConfig = null;
       hideAllScreens();
       document.getElementById('teacherApp').classList.remove('hidden');
       updateDefaultPinBanner();
@@ -2393,6 +2411,7 @@
     }
 
     function lockApp(returnToRoleSelect = true) {
+      School.reset();
       const oldTok = STATE.token;
       stopCameraSafe();
       STATE.token = '';
@@ -2444,6 +2463,7 @@
 
     // All Teacher authenticated actions go via POST body using Session Token (no PIN in URL!)
     async function apiTeacher(action, body = {}) {
+      if (action === 'saveOmrScanResults' && !STATE.systemConfig?.user) throw new Error('กรุณาเชื่อมต่อ Apps Script เวอร์ชันใหม่ก่อนบันทึก');
       return apiPost(action, Object.assign({}, body, { token: STATE.token }));
     }
 
@@ -2468,6 +2488,7 @@
         const cfg = await apiTeacher('getSystemConfig');
         if (!cfg) return;
         STATE.systemConfig = cfg;
+        School.configure(cfg);
         STATE.isDefaultPin = Boolean(cfg.isDefaultPin);
         updateDefaultPinBanner();
         applyTermBadges(cfg.termLabel, cfg.subjectName);
@@ -2530,6 +2551,7 @@
           showFinalExam: document.getElementById('optShowFinalExam').checked
         });
         STATE.systemConfig = cfg;
+        School.configure(cfg);
         showToast('บันทึกการตั้งค่าหน้านักเรียนแล้ว', 'success');
       } catch (err) { showToast(err.message, 'error'); }
       finally { btn.disabled = false; }
@@ -2614,7 +2636,7 @@
       submitBtn.disabled = true;
       document.getElementById('pinError').textContent = 'กำลังตรวจสอบ...';
       try {
-        const res = await apiPost('verifyPin', { pin: attempt });
+        const res = await apiPost('verifyPin', { pin: attempt,username:document.getElementById('staffName').value });
         if (res && res.valid && res.token) {
           STATE.token = res.token;
           STATE.isDefaultPin = Boolean(res.isDefaultPin);
@@ -2651,7 +2673,7 @@
       const newPin = document.getElementById('newPinInput').value.trim();
       if (!oldPin || !/^\d{4,8}$/.test(newPin)) return showToast('กรุณากรอก PIN เดิม และ PIN ใหม่ 4–8 หลัก', 'error');
       try {
-        const res = await apiPost('changePin', { oldPin, newPin });
+        const res = await apiPost('changePin', { oldPin, newPin,token:STATE.token });
         if (res && res.token) STATE.token = res.token;
         STATE.isDefaultPin = Boolean(res && res.isDefaultPin);
         persistTeacherSession();
@@ -2731,7 +2753,7 @@
       const area = document.getElementById('studentResultArea');
       btn.disabled = true; btn.textContent = 'กำลังค้นหา...'; area.classList.add('hidden');
       try {
-        const report = await apiGet('getStudentScoreReport', { no, studentId, sheetName });
+        const report = await apiPost('getStudentScoreReport', { no, studentId, sheetName });
         STATE.lastStudentReport = report;
         STATE.studentItemFilter = 'all';
         if (document.getElementById('stuRememberMe').checked) {
@@ -4473,6 +4495,26 @@
     <button class="btn btn-sm" id="omrExportOne" onclick="createExamReport(this,true)"></button>
     <p><a id="omrReportLink" target="_blank" rel="noopener" class="hidden"></a></p>
   </dialog>
-  <script src="omr.js"></script>
+  <div id="schoolStatus" role="status" hidden></div>
+<dialog id="schoolPanel"><button class="btn" style="float:right" onclick="this.closest('dialog').close()">ปิด</button><h2 id="schoolTitle"></h2><div id="schoolBody"></div><p role="alert" id="schoolError"></p></dialog>
+<script src="omr.js"></script>
+<script>
+  const glassTheme = () => document.querySelector('meta[name="theme-color"]').content =
+    document.documentElement.classList.contains('dark') ? '#0b162d' : '#e4efff';
+  new MutationObserver(glassTheme).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+  glassTheme();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.addEventListener('pointerdown', event => {
+      const button = event.target.closest('.role-card,.pin-key,.nav-btn,.room-card');
+      if (!button || !button.animate) return;
+      const box = button.getBoundingClientRect();
+      button.style.setProperty('--touch-x', (event.clientX-box.left)+'px');
+      button.style.setProperty('--touch-y', (event.clientY-box.top)+'px');
+      button.animate([{scale:'1'},{scale:'.955',offset:.28},{scale:'1.012',offset:.72},{scale:'1'}],{duration:340,easing:'ease-out'});
+    },{passive:true});
+  }
+</script>
+  <script src="./dock.js"></script>
+<script src="school.js"></script>
 </body>
 </html>
