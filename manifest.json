@@ -1,6 +1,6 @@
 {
-  "name": "TPS Smart Check • Liquid Glass",
-  "short_name": "TPS Glass",
+  "name": "TPS Smart Check V3 • Smart Exam",
+  "short_name": "TPS V3",
   "description": "ระบบสแกน QR Code หน้าสมุดและตรวจกระดาษคำตอบ OMR เชื่อมต่อ Google Sheets โรงเรียนตากพิทยาคม",
   "start_url": "./index.html",
   "scope": "./",

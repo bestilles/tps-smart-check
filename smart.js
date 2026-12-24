@@ -1,0 +1,290 @@
+const Smart=(()=>{
+ const $=id=>document.getElementById(id),s=OMR_STATE,h=escapeHtml,desk=$('desk'),view=$('viewOmr'),dlg=$('smartSheet');
+ let lastScan=null,ready=false,task='overview',data,rooms=[],ticket=0,busy=false,current='',dirty=false;
+ const prefix='ห้องสอบ · ',short=x=>x.replace(/^ห้องสอบ · /,'');
+ const pref=(key,id)=>'smart3:'+JSON.stringify([STATE.systemConfig?.bookId,STATE.systemConfig?.user,key,id]);
+ const flag=(key,id)=>safeStorageGet(pref(key,id),'')==='yes';
+ let archive=false;
+ const draftKey=()=>pref('writing',[s.activeExamId,current]);
+ const btn=(text,fn,c='')=>'<button type="button" class="vbtn '+c+'" onclick="Smart.'+fn+'">'+text+'</button>';
+ const title=(text,action='')=>'<div class="vrow"><h2>'+h(text)+'</h2>'+action+'</div>';
+ const card=html=>'<div class="vcard">'+html+'</div>';
+ const error=e=>showToast(e.message||e,'error');
+ const guard=()=>!dirty||confirm('ออกโดยไม่บันทึกคะแนนข้อเขียนที่เพิ่งแก้ไขหรือไม่');
+ function modal(name,html){
+   dlg.innerHTML=title(name,btn('ปิด','close()'))+html;
+   if(!dlg.open)dlg.showModal();
+ }
+ function mode(tab){
+   if(tab!=='omr')School.status('');
+   if(tab==='omr'&&task==='scan'&&!STATE.currentClass)task='overview';
+   if(tab!=='omr'){task=tab;stopOmrCamera()}
+   const exam=tab==='omr';
+   $('modeSwitch').classList.toggle('exam',exam);
+   safeStorageSet('v3mode',exam?'omr':'overview');
+   const buttons=exam?['หน้าหลัก','ห้องสอบ','สแกน','ผลสอบ','ตั้งค่า']:['หน้าหลัก','ห้องเรียน','สแกน','สรุป','ตั้งค่า'];
+   const tabs=exam?['overview','omr','scan','analytics','settings']:['overview','classroom','scan','analytics','settings'];
+   $('smartNav').innerHTML=buttons.map((t,i)=>{
+     const svg=document.querySelector('.nav-btn[data-tab="'+tabs[i]+'"] svg')?.outerHTML||'';
+     return '<button class="'+(i===2?'lens':(!exam&&tabs[i]===tab?'chosen':''))+'" onclick="'+(exam?['Smart.home()','Smart.rooms()',"Smart.work(\'scan\')","Smart.work(\'results\')","switchTab(\'settings\')"][i]:"switchTab(\'"+tabs[i]+"\')")+'">'+svg+'<span>'+t+'</span></button>';
+   }).join('');
+ }
+ function panel(work=false){
+   if(!work)School.status('');
+   dirty=false;view.classList.toggle('working',work);
+   if(!work)stopOmrCamera();
+   window.scrollTo(0,0);
+ }
+ function work(sub){
+   
+   if(!guard())return;
+   if(!s.activeExamId&&sub!=='setup')return showToast('สร้างและบันทึกชุดสอบก่อน','warning');
+   panel(true);switchOmrSubTab(sub)
+ }
+ function home(){
+   if(view.classList.contains('previousApi'))return work('setup');
+   if(!guard())return;
+   ticket++;panel();
+   desk.innerHTML=title('ภาพรวมการสอบ',btn('＋ สร้างชุดสอบ','create()','main'))+
+   '<div class="vrow">'+btn('วิชา / ปีการศึกษา',"tool('filter')")+btn(archive?'กลับ':'คลัง','archive()')+btn('โหลดใหม่','reload()')+'</div>'+
+   card('<div class="vstats"><b>'+s.exams.length+' ชุดสอบ</b><b>'+Object.values(s.resultCounts).reduce((a,b)=>a+b,0)+' ผลตรวจ</b></div>')+
+   '<input class="input" placeholder="ค้นหาชุดข้อสอบ" oninput="Smart.filter(this.value)"><div id="vlist"></div>';
+   filter('')
+ }
+ function filter(q){
+   $('vlist').innerHTML=s.exams.map((e,i)=>({e,i})).sort((a,b)=>Number(flag('pin',b.e.id))-Number(flag('pin',a.e.id))).map(({e,i})=>flag('archive',e.id)!==archive||!e.title.toLowerCase().includes(q.toLowerCase())?'':card(title((flag('pin',e.id)?'★ ':'')+e.title,btn('•••','examMenu('+i+')'))+
+    '<p>'+h([e.subjectName,e.academicYear].filter(Boolean).join(' · '))+' · '+e.questionCount+' ข้อ · ตรวจแล้ว '+(s.resultCounts[e.id]||0)+' คน</p>'+btn('จัดการห้องสอบ','choose('+i+')','main wide'))).join('')||card('ยังไม่มีชุดสอบที่ตรงกัน')
+ }
+ async function enter(){
+   if(ready)return;
+   ready=true;panel();desk.textContent='กำลังโหลดข้อสอบ…';
+   try{
+     const cfg=await apiGet('getPortalConfig').catch(()=>null);
+     if(cfg&&!cfg.registryVersion){
+       view.classList.add('previousApi');panel(true);await initOmrTab();
+       showToast('กำลังใช้ระบบเดิม รออัปเดต Apps Script เพื่อเปิดทะเบียน','warning');
+       return
+     }
+     view.classList.remove('previousApi');
+     await initOmrTab();home()
+   }catch(e){ready=false;error(e)}
+ }
+ async function choose(i,edit=false){
+   dlg.close(); const ex=s.exams[i];
+   if(ex.id!==s.activeExamId)await selectActiveOmrExam(ex.id);
+   if(s.activeExamId!==ex.id)return;
+   if(edit)work('setup');else await load()
+ }
+ async function load(after){
+   if(!s.activeExamId)return home();
+   const t=++ticket,id=s.activeExamId;
+   try{
+     const next=await apiTeacher('examDesk',{examId:id});
+     if(t!==ticket||id!==s.activeExamId)return;
+     data=next;rooms=[...new Set([...data.plans.map(x=>x.room),...data.results.map(x=>x.sheetName)])].sort((a,b)=>short(a).localeCompare(short(b),'th',{numeric:true}));
+     s.extraRooms=rooms.filter(x=>x.startsWith(prefix));appendExamRooms();
+     s.resultCounts[id]=data.results.length;renderOmrExamSelector();updateOmrHeaderSummary();
+     School.setPlans(id,data.plans);
+     if(after&&rooms.includes(after))scores(rooms.indexOf(after));else draw()
+   }catch(e){error(e)}
+ }
+ const records=r=>data.results.filter(x=>x.sheetName===r).sort((a,b)=>a.no-b.no);
+ const plan=r=>data.plans.find(p=>p.room===r);
+ function draw(){
+   panel();const list=School.progressRows(rooms,data.results,data.plans.filter(p=>p.students.length));
+   for(const r of list)if(r.missing)r.missing=r.missing.filter(no=>!absent(r.room).includes(+no));
+   desk.innerHTML=title('ห้องสอบ',btn('＋ เพิ่มห้อง','add()','main'))+
+   '<div class="vrow">'+btn('‹ ชุดสอบ','home()')+'<strong>'+h(s.activeExam.title)+'</strong>'+btn('ตั้งค่า',"work('setup')")+'</div>'+
+   '<p>'+rooms.length+' ห้อง · ตรวจแล้ว '+data.results.length+' คน</p>'+
+   (list.length&&list.every(x=>x.total)?'<progress style="width:100%" value="'+data.results.length+'" max="'+list.reduce((a,x)=>a+x.total,0)+'"></progress>':'')+
+   list.map(({room,count,total,missing},i)=>card('<div class="vrow"><button class="roomName" onclick="Smart.scores('+i+')"><b>'+h(short(room))+'</b><small>'+(absent(room).length?'ขาดสอบ '+absent(room).length+' คน · ':'')+(!count?'ยังไม่ได้ตรวจ':missing?.length?'ขาดเลขที่ '+h(missing.join(', ')):total&&count===total?'ตรวจครบแล้ว':'ดูคะแนน')+'</small></button><b>'+count+(total?'/'+total:'')+'</b>'+btn('สแกน','scan('+i+')')+btn('•••','manage('+i+')')+'</div>'+(total?'<progress max="'+total+'" value="'+count+'"></progress>':''))).join('')+
+   (data.results.length?btn('สรุปก่อนส่งออก','summary()','main wide')+'<button class="vbtn wide" onclick="Registry.publish()">ตรวจรายชื่อ / เผยแพร่คะแนนนักเรียน</button>':'')+
+   '<div class="vrow">'+btn('รายชื่อ / Excel',"tool('progress')")+btn('วิเคราะห์ / PDF',"tool('stats')")+(data.lastMove?btn('ย้อนการย้ายล่าสุด','undo()'):'')+btn('คลังภาพ',"tool('library')")+btn('ผลสอบ / ซิงก์',"work('results')")+'</div>'
+ }
+ function add(){
+   if(view.classList.contains('previousApi'))return addExamRoom(document.querySelector('#omrSub_scan .field button'));
+   if(!s.activeExamId)return showToast('บันทึกชุดสอบก่อน','warning');
+   modal('เพิ่มห้องสอบ','<button class="vbtn main wide" onclick="Registry.pick()">เลือกจากทะเบียนทั้งโรงเรียน</button><p>เลือกห้องที่สอน หรือพิมพ์ชื่อห้องสอบพิเศษ คั่นหลายห้องด้วยจุลภาค</p><select id="classPick" class="select"><option value="">เพิ่มห้องพิเศษ</option>'+STATE.classes.map((c,i)=>'<option value="'+i+'">'+h(c.name)+'</option>').join('')+'</select><input id="newRooms" class="input" placeholder="2/5, 2/6 หรือ ม.2/1-15"><input class="input" type="number" id="size" placeholder="จำนวนคนต่อห้อง (เว้นว่างได้)">'+btn('เพิ่มห้อง','addNow()','main wide')+'<p>หรือคัดลอกห้องและรายชื่อ ไม่รวมคะแนน</p><select class="select" id="fromExam">'+s.exams.map((e,i)=>e.id===s.activeExamId?'':'<option value="'+i+'">'+h(e.title)+'</option>').join('')+'</select>'+btn('คัดลอกห้องที่ยังไม่มี','copyRooms()'))
+ }
+ function addNow(){
+   const c=STATE.classes[$('classPick').value],n=+$('size').value;
+   if(!Number.isInteger(n)||n<0||n>999)return alert('จำนวนไม่ถูกต้อง');
+   const names=$('newRooms').value.split(/[,\n]/).map(x=>x.trim()).filter(Boolean).flatMap(name=>{
+     const m=name.match(/^(.+\/)(\d+)-(\d+)$/);
+     if(!m)return [name];
+     const count=+m[3]-m[2]+1;
+     return count>0&&count<=40?Array.from({length:count},(_,i)=>m[1]+(+m[2]+i)):[];
+   });
+   const arr=c?[{room:c.name,students:(c.rollNumbers||[]).map(no=>({no}))}]:names.map(x=>({room:prefix+x,students:Array.from({length:n},(_,i)=>({no:i+1}))}));
+   if(!arr.length)return alert('ระบุห้อง');
+   mutate('add',{rooms:arr})
+ }
+ function manage(i){
+   if(!guard())return;current=rooms[i];modal(short(current),btn('ดูคะแนนและจัดการรายคน','scores('+i+')')+btn('ขาดสอบ / สอบชดเชย','attendance()')+btn('แก้รายชื่อ / จำนวน / Excel',"tool('progress')")+
+   (current.startsWith(prefix)?btn('เปลี่ยนชื่อห้อง',"change('rename')"):'')+
+   (records(current).length?btn('ย้ายคะแนนทั้งห้อง',"change('move')")+btn('ล้างคะแนน เก็บห้องไว้',"change('clear')",'danger'):'')+
+   btn('ลบห้องพร้อมผลตรวจ',"change('remove')",'danger'))
+ }
+ function photos(x){
+   const found=(data.photos||[]).filter(p=>x.scan&&p.scan===x.scan).pop();
+   return found?'<a rel="noopener" target="_blank" href="https://drive.google.com/open?id='+encodeURIComponent(found.file)+'">ภาพเดิม</a>':''
+ }
+ function cacheWritten(){
+   const fields=[...desk.querySelectorAll('.written')];
+   if(fields.length)safeStorageSet(draftKey(),JSON.stringify({expires:Date.now()+86400000,values:fields.map(x=>x.value),revisions:records(current).map(x=>x.revision)}))
+ }
+ function scores(i){
+   dlg.close();current=rooms[i];panel();
+   const written=s.activeExam.hasSubjective,rows=records(current);
+   desk.innerHTML=title('คะแนน '+short(current),btn('•••','manage('+i+')'))+btn('‹ ห้องสอบ','rooms()')+
+   '<p>'+h(s.activeExam.title)+' · '+rows.length+' คน · แตะเลขที่เพื่อทบทวนคำตอบ</p>'+
+   (rows.length?card('<div class="vscore"><input type="checkbox" onchange="Smart.all(this.checked)"><b>เลขที่ / ชื่อ</b><b>ปรนัย</b><b>เขียน</b><b>รวม</b></div>'+rows.map((x,j)=>'<div class="vscore"><input type="checkbox" class="pick"><span>'+btn(h(x.no),'review('+j+')')+'<small>'+h(x.fullName)+'</small>'+photos(x)+'</span>'+h(x.objScore)+(written?'<input type="number" class="written" step=".01" min="0" max="'+x.maxSubjScore+'" value="'+(x.writtenSet===false?'':x.subjScore)+'" oninput="Smart.calc(this,'+j+')">':'<span>–</span>')+'<b>'+x.totalScore+'</b></div>').join(''))+
+   (written?btn('บันทึกข้อเขียนทั้งหมด','written()','main wide'):'')+
+   '<div class="vrow">'+btn('ย้ายที่เลือก',"change('move',true)")+btn('ลบที่เลือก',"change('delete',true)",'danger')+'</div>'+btn('สรุปก่อนส่งออก','summary()','wide'):'')+btn('สแกนห้องนี้','scan('+i+')','wide');
+   if(written){
+     const draft=JSON.parse(safeStorageGet(draftKey(),'null'));
+     if(draft&&draft.expires>Date.now()&&JSON.stringify(draft.revisions)===JSON.stringify(rows.map(x=>x.revision))&&confirm('เปิดคะแนนข้อเขียนที่ยังไม่ได้บันทึกในเครื่องนี้?')){
+       desk.querySelectorAll('.written').forEach((x,i)=>x.value=draft.values[i]);
+       desk.querySelectorAll('.written').forEach(x=>x.dispatchEvent(new Event('input')))
+     }else if(draft)safeStorageRemove(draftKey())
+   }
+ }
+ const selection=r=>({sid:r.studentId,rev:r.revision});
+ function change(op,pick=false){
+   if(!guard())return;
+   const rows=records(current).filter((x,i)=>!pick||desk.querySelectorAll('.pick')[i].checked);
+   if(!rows.length&&op!=='remove'&&op!=='rename')return alert('เลือกนักเรียนก่อน');
+   const sel=rows.map(selection);
+   if(op==='move'){
+     const dests=rooms.map((x,i)=>x===current?'':'<option value="'+i+'">'+h(x)+'</option>').join('');
+     if(!dests)return alert('เพิ่มห้องปลายทางก่อน');
+     modal('ย้าย '+rows.length+' คน จาก '+short(current),'<p>จับคู่ด้วยเลขที่และใช้ชื่อของห้องปลายทาง หากซ้ำจะหยุดทั้งชุด</p><select id="dest" class="select">'+dests+'</select>'+(sel.length===1?'<input id="destNo" class="input" placeholder="เลขที่ใหม่ (เว้นว่างเพื่อใช้เลขที่เดิม)">':'')+'<button class="vbtn main" id="moveNow">ยืนยันย้ายคะแนน</button>');
+     $('moveNow').onclick=()=>{if(sel.length===1)sel[0].no=$('destNo').value.trim();mutate(op,{dest:rooms[$('dest').value],selection:sel})};return
+   }
+   if(op==='rename'){
+     const name=prompt('ชื่อใหม่',short(current))?.trim();
+     if(name)mutate(op,{dest:prefix+name,selection:sel});return
+   }
+   if(confirm(({remove:'ลบห้องพร้อมคะแนน',clear:'ล้างคะแนนทั้งห้อง',delete:'ลบคะแนนที่เลือก'})[op]+' '+current+' จำนวน '+rows.length+' คน? ผู้ดูแลกู้คืนได้ในถังขยะ'))mutate(op,{selection:sel})
+ }
+ async function mutate(op,args){
+   if(busy)return;
+   if(s.isProcessingScan||s.savingBatch||s.batchQueue.some(x=>!x.saved&&x.found&&x.identity.sheetName===current))return alert('บันทึกหรือล้างงานค้างในห้องนี้ก่อน');
+   busy=true;
+   try{
+     const id=s.activeExamId;
+     await apiTeacher('examDesk',{examId:id,revision:s.activeExam.updatedMs,room:current,plan:plan(current),op,...args});
+     if(id!==s.activeExamId)return;
+     if(op==='written')safeStorageRemove(draftKey());
+     dlg.close();dirty=false;showToast('บันทึกแล้ว','success');await load(['written','delete','edit','answers'].includes(op)?current:null)
+   }catch(e){alert(e.message)}finally{busy=false}
+ }
+ desk.addEventListener('keydown',e=>{
+   if(e.key==='Enter'&&e.target.matches('.written')){
+     const fields=[...desk.querySelectorAll('.written')];
+     fields[fields.indexOf(e.target)+1]?.focus();
+   }
+ });
+ desk.addEventListener('paste',e=>{
+   if(!e.target.matches('.written'))return;
+   const vals=e.clipboardData.getData('text').trim().split(/\r?\n/);
+   if(vals.length<2)return;
+   e.preventDefault();
+   const fields=[...desk.querySelectorAll('.written')],start=fields.indexOf(e.target);
+   if(start+vals.length>fields.length||vals.some(v=>!Number.isFinite(+v)||+v<0||+v>+e.target.max))return alert('ตรวจจำนวนแถวและคะแนนเต็ม');
+   vals.forEach((v,i)=>{fields[start+i].value=v.trim();fields[start+i].dispatchEvent(new Event('input'))});
+ });
+ function written(){
+   const inputs=[...desk.querySelectorAll('.written')];
+   if(inputs.some(x=>!x.reportValidity()))return;
+   mutate('written',{selection:records(current).map((r,i)=>({...selection(r),value:inputs[i].value}))})
+ }
+ function summary(){
+   if(!guard())return;
+   const eligible=rooms.filter(x=>records(x).length);
+   modal('สรุปก่อนส่งออก',btn('เลือกทุกห้องที่มีคะแนน','selectExport(false)')+btn('เฉพาะห้องครบ','selectExport(true)')+eligible.map(r=>'<label class="vrow"><input class="exportRoom" checked type="checkbox">'+h(short(r))+'<b>'+records(r).length+' คน</b></label>').join('')+'<p id="sum"></p><p>Google Sheets · แท็บรวมและแยกแท็บรายห้อง · ปรนัยเต็ม 10</p><label><input id="refreshFile" type="checkbox"> อัปเดตไฟล์ล่าสุดเฉพาะช่องจำนวนข้อและผลถูกผิด โดยเก็บชื่อและข้อเขียนเดิม (รายชื่อต้องตรงกัน)</label><button class="vbtn main" id="exportNow">ส่งออกคะแนน</button><div id="reportUrl"></div>');
+   const selected=()=>eligible.filter((r,i)=>dlg.querySelectorAll('.exportRoom')[i].checked);
+   function count(){const arr=selected();$('sum').textContent=arr.length+' ห้อง · '+arr.reduce((a,r)=>a+records(r).length,0)+' คน';$('exportNow').disabled=!arr.length}
+   dlg.querySelectorAll('input').forEach(x=>x.onchange=count);count();
+   $('exportNow').onclick=async e=>{
+     const button=e.currentTarget,link=$('reportUrl'),selectedRooms=selected();
+     button.disabled=true;
+     try{
+       const summary=[...data.results.reduce((m,x)=>m.set(x.sheetName,1+(m.get(x.sheetName)||0)),new Map())].map(([room,count])=>({room,count}));
+       const res=await apiTeacher('createOmrReport',{examId:s.activeExamId,sheetName:'__ALL__',refresh:$('refreshFile').checked,selectedRooms,summary:summary.filter(x=>selectedRooms.includes(x.room)).map(x=>({...x,count:records(x.room).length}))});
+       link.innerHTML='<a target="_blank" rel="noopener" href="'+h(res.url)+'">เปิด Google Sheets ↗</a>'
+     }catch(e){link.textContent=e.message}finally{button.disabled=false}
+   }
+ }
+ function absent(r){return (plan(r)?.absent||[]).filter(n=>!records(r).some(x=>+x.no===n))}
+ function review(j){
+   if(!guard())return;
+   const rec=records(current)[j],ex=s.activeExam,labels=getChoiceLabels(ex.choiceType);
+   const answers=Array.from({length:ex.questionCount},(_,i)=>{
+     const v=rec.answers[i];return Array.isArray(v)?v.slice():Number.isInteger(v)&&v>=0?[v]:[]
+   });
+   modal('เลขที่ '+rec.no+' • '+rec.fullName,photos(rec)+(current.startsWith(prefix)?btn('แก้เลขที่และชื่อ','edit('+j+')'):'')+
+     '<p>แตะตัวเลือกเพื่อเพิ่มหรือเอาคำตอบออก</p><div id="correctGrid"></div><button class="vbtn main" id="saveAnswers"></button>');
+   function render(){
+     $('correctGrid').innerHTML=answers.map((a,i)=>'<div class="vrow"><b>'+(i+1)+'</b>'+labels.map((l,c)=>'<button data-q="'+i+'" data-c="'+c+'" class="vbtn '+(a.includes(c)?'main':'')+'">'+h(l)+'</button>').join('')+'</div>').join('');
+     $('saveAnswers').textContent='บันทึกคะแนน '+rec.totalScore+' → '+scoreReview(ex,answers,rec.subjScore).totalScore;
+   }
+   render();
+   $('correctGrid').onclick=e=>{
+     const b=e.target.closest('button');if(!b)return;
+     const a=answers[+b.dataset.q],c=+b.dataset.c;
+     if(a.includes(c))a.splice(a.indexOf(c),1);else a.push(c);
+     render()
+   };
+   $('saveAnswers').onclick=()=>{if(confirm('ยืนยันแก้คำตอบเลขที่ '+rec.no+' ?'))mutate('answers',{selection:[{...selection(rec),answers}]})}
+ }
+ function edit(j){
+   if(!guard())return;
+   const x=records(current)[j];
+   const no=prompt('เลขที่',x.no);if(!no)return;
+   const name=prompt('ชื่อ-สกุล',x.fullName);if(name==null)return;
+   mutate('edit',{selection:[{...selection(x),name,no}]})
+ }
+ function attendance(){
+   const value=prompt('เลขที่ขาดสอบ คั่นด้วยจุลภาค ลบออกเมื่อมาสอบชดเชย',absent(current).join(', '));
+   if(value!=null)mutate('absence',{absent:[...new Set(value.split(/[,\s]+/).filter(Boolean).map(Number))]})
+ }
+ async function copyRooms(){
+   const ex=s.exams[$('fromExam').value];if(!ex)return alert('ไม่พบชุดสอบอื่น');
+   try{
+     const d=await apiTeacher('examDesk',{examId:ex.id});
+     const all=[...new Set([...d.plans.map(p=>p.room),...d.results.map(r=>r.sheetName)])].filter(x=>!rooms.includes(x));
+     if(!all.length)return alert('ไม่มีห้องให้เพิ่ม');
+     if(confirm('เพิ่ม '+all.join(', ')+' ?'))mutate('add',{rooms:all.map(room=>({room,students:d.plans.find(x=>x.room===room)?.students||[]}))})
+   }catch(e){error(e)}
+ }
+ async function undoScan(){
+   const r=lastScan;
+   if(!r||s.activeExamId!==r.examId||busy||s.isProcessingScan||s.savingBatch)return;
+   if(!confirm('ย้ายผลล่าสุด '+r.sheetName+' เลขที่ '+r.no+' ไปถังขยะ? คะแนนที่เคยซิงก์ไปห้องสอนจะยังอยู่'))return;
+   try{
+     await apiTeacher('examDesk',{op:'delete',examId:r.examId,room:r.sheetName,revision:s.activeExam.updatedMs,selection:[{sid:r.studentId,rev:r.version}]});
+     remember(null);await load()
+   }catch(e){error(e)}
+ }
+ function remember(r){
+   lastScan=r;
+   $('undoScan').hidden=!r;
+ }
+ return {useRegistry(rooms){return mutate('add',{rooms})},undoScan,remember,review,copyRooms,selectExport(complete){
+   const list=School.progressRows(rooms.filter(r=>records(r).length),data.results,data.plans);
+   dlg.querySelectorAll('.exportRoom').forEach((el,i)=>{const r=list[i];el.checked=!complete||!!r.total&&r.count+absent(r.room).length===r.total&&!r.missing?.some(no=>!absent(r.room).includes(+no));el.onchange()})
+ },edit,attendance,undo(){if(confirm('ย้อนการย้ายคะแนนล่าสุดของชุดสอบนี้?'))mutate('undoMove',{batch:data.lastMove})},archive(){archive=!archive;home()},mark(k,i){const id=s.exams[i].id;safeStorageSet(pref(k,id),flag(k,id)?'':'yes');dlg.close();home()},enter,mode,home,filter,choose,work,add,addNow,manage,change,scores,summary,written,
+ reset(){$('registryPanel').close();remember(null);ready=false;ticket++;dirty=false;dlg.close();desk.replaceChildren();data=null;rooms=[];task='overview'},
+ close(){dlg.close()},rooms(){if(view.classList.contains('previousApi'))return School.open('progress');if(guard())load()},reload(){if(!guard())return;ready=false;enter()},
+ toggle(exam){if(exam===(STATE.tab==='omr'))return;switchTab(exam?'omr':task)},
+ async tool(k){dlg.close();await School.open(k);if(k==='progress'&&$('planRoom')&&rooms.includes(current))$('planRoom').value=current},
+ scan(i){if(!guard())return;$('omrScanRoomSelect').value=rooms[i];if(!$('omrScanRoomSelect').value)return alert('โหลดข้อมูลห้องอีกครั้ง');work('scan')},
+ all(v){desk.querySelectorAll('.pick').forEach(x=>x.checked=v)},
+ calc(el,j){dirty=true;cacheWritten();el.nextElementSibling.textContent=el.validity.valid?scoreReview(s.activeExam,records(current)[j].answers,+el.value).totalScore.toFixed(2):'!'},
+ examMenu(i){modal(s.exams[i].title,btn(flag('pin',s.exams[i].id)?'ถอนหมุด':'ปักหมุดในเครื่องนี้',"mark('pin',"+i+")")+btn(archive?'นำออกจากคลัง':'เก็บเข้าคลังในเครื่องนี้',"mark('archive',"+i+")")+btn('แก้ไข / เฉลย / พิมพ์','choose('+i+',true)')+btn('ทำสำเนา','copy('+i+')')+btn('ลบชุดสอบ','remove('+i+')','danger'))},
+ create(){panel(true);startCreateNewOmrExam()},
+ copy(i){dlg.close();const e=JSON.parse(JSON.stringify(s.exams[i]));this.create();Object.assign(s.activeExam,e,{id:'',title:e.title+' (สำเนา)',updatedMs:0});populateOmrSetupForm(s.activeExam);renderOmrKeyEditor()},
+ async remove(i){dlg.close();await selectActiveOmrExam(s.exams[i].id);if(s.activeExamId===s.exams[i].id){await confirmDeleteOmrExam();home()}}
+ }
+})();

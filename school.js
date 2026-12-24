@@ -98,7 +98,7 @@ const School = (() => {
   const state = OMR_STATE;
   const panel=$('schoolPanel'), body=$('schoolBody');
   let scope='', plan=[], planId='', job=0, timer, ready=false, database, storing=false;
-  const pending = r => !!(r?.flagged?.length && !r.checked);
+  const pending = r => !!((r?.flagged?.length||r?.roomWarning) && !r.checked);
   const message = e => panel.open ? $('schoolError').textContent=e.message : showToast(e.message,'error');
   function status(text) {
     clearTimeout(timer);
@@ -112,7 +112,7 @@ const School = (() => {
     if(scope) { purge().catch(message); if(state.activeExamId&&!ready)switchQueue(); }
   }
   function reset() {
-    panel.close(); body.replaceChildren(); job++; scope=''; plan=[];planId='';ready=false;
+    document.getElementById('registryPanel')?.close();panel.close(); body.replaceChildren(); job++; scope=''; plan=[];planId='';ready=false;
     $('answerEdit').replaceChildren();
     $('omrReviewOverlayImg').removeAttribute('src');
     resetOmrClientState();
@@ -124,7 +124,7 @@ const School = (() => {
   }
   function db() {
     if (!database) database=new Promise((resolve,reject)=>{
-      const r=indexedDB.open('tps-glass-work',1);
+      const r=indexedDB.open('tps-smart-v3',1);
       r.onupgradeneeded=()=>r.result.createObjectStore('records');
       r.onerror=()=>reject(r.error);r.onsuccess=()=>resolve(r.result);
     });
@@ -222,6 +222,15 @@ const School = (() => {
         if(res.conflicts)throw new Error('คะแนนเปลี่ยนระหว่างยืนยัน กรุณาตรวจใหม่');
       }
       if(owner && owner===scope) {
+        const driveDays=Number(safeStorageGet(owner+'drive'+ex.id,'0'));
+        if(driveDays&&STATE.systemConfig?.user==='admin'){
+          for(let i=0;i<res.results.length&&scope===owner;i++){
+            const r=res.results[i];
+            if(!images[i])continue;
+            try{await apiTeacher('archivePhoto',{examId:ex.id,room:r.sheetName,sid:r.studentId,version:r.version,days:driveDays,image:images[i]})}
+            catch(e){alert('บันทึกคะแนนแล้ว แต่เก็บภาพเลขที่ '+r.no+' ไม่สำเร็จ '+e.message);break}
+          }
+        }
         const days=Number(safeStorageGet(owner+'days','0'));
         if(days>0) {
           try {
@@ -240,9 +249,10 @@ const School = (() => {
     const r=review.scanRes, ex=state.activeExam, labels=getChoiceLabels(ex.choiceType);
     const root=$('answerEdit'), flags=r.flagged||[];
     root.innerHTML='<div>ภาพด้านล่างแสดงผลอ่านครั้งแรก • แตะตัวเลือกเพื่อแก้คำตอบ</div>'+
+      (r.roomWarning?'<p>'+esc(r.roomWarning)+'</p>':'')+
       (flags.length?'<strong>ตรวจช่องว่าง ฝนซ้ำ หรือรอยจาง '+flags.join(', ')+'</strong>':'')+
       '<details '+(pending(r)?'open':'')+'><summary>ทบทวนคำตอบ '+ex.questionCount+' ข้อ</summary><div class="answers">'+r.answers.map((a,i)=>
-        '<div class="'+(flags.includes(i)?'warn':'')+'"><b>'+(i+1)+'</b>'+labels.map((l,c)=>'<button type="button" data-q="'+i+'" data-c="'+c+'" aria-pressed="'+a.includes(c)+'">'+esc(l)+'</button>').join('')+'</div>').join('')+'</div></details>'+
+        '<div class="'+(flags.includes(i+1)?'warn':'')+'"><b>'+(i+1)+'</b>'+labels.map((l,c)=>'<button type="button" data-q="'+i+'" data-c="'+c+'" aria-pressed="'+a.includes(c)+'">'+esc(l)+'</button>').join('')+'</div>').join('')+'</div></details>'+
       (pending(r)?'<button class="btn btn-primary" data-ok="1">ตรวจทานแล้ว</button>':'');
     root.onclick=e=>{
       const b=e.target.closest('button');if(!b||review!==state.pendingReview)return;
@@ -328,7 +338,8 @@ const School = (() => {
     return rooms.map(room=>{
       const saved=results.filter(x=>x.sheetName===room);
       const done=new Set(saved.map(r=>Number(r.no)));
-      const list=plans.find(p=>p.room===room)?.students ?? STATE.classes.find(c=>c.name===room)?.rollNumbers?.map(no=>({no}));
+      const assigned=plans.find(p=>p.room===room)?.students;
+      const list=(assigned?.length?assigned:null) ?? STATE.classes.find(c=>c.name===room)?.rollNumbers?.map(no=>({no}));
       const missing=list?.filter(x=>!done.has(+x.no)).map(x=>x.no);
       const total=list?.length??STATE.classes.find(c=>c.name===room)?.studentCount;
       return {room,count:saved.length,total,missing};
@@ -337,7 +348,7 @@ const School = (() => {
   const run=fn=>async e=>{try{await fn(e);}catch(err){message(err);}};
   const option=x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>';
   async function progress(ex,results) {
-    const rooms=[...new Set([...STATE.classes.map(c=>c.name),...state.extraRooms,...results.map(r=>r.sheetName)])];
+    const rooms=[...new Set([...plan.map(p=>p.room),...STATE.classes.map(c=>c.name),...state.extraRooms,...results.map(r=>r.sheetName)])];
     const list=progressRows(rooms,results,plan);
     body.innerHTML='<h3 id="counter">0</h3><p>คนที่บันทึกแล้วใน '+esc(ex.title)+'</p><div id="roomCards"></div><hr><h3>กำหนดรายชื่อเฉพาะชุดนี้</h3><select class="select" id="planRoom">'+rooms.map(option).join('')+'</select>'+
       '<p>กรอกจำนวนเพื่อใช้เลขที่ 1 ถึงจำนวนที่กำหนด หรือเลือกไฟล์ Excel .xlsx แผ่นแรก คอลัมน์ A เลขที่ B ชื่อ-สกุล</p><input type="number" class="input" id="planCount" placeholder="จำนวนนักเรียน 1–999"><input type="file" id="planFile" accept=".xlsx"><button class="btn" id="loadRoster">อ่านรายชื่อห้องสอน</button><button class="btn btn-primary" id="savePlan">ตรวจสอบและบันทึก</button>';
@@ -351,7 +362,7 @@ const School = (() => {
       if(!students.length || students.length>999 || new Set(students.map(x=>+x.no)).size!==students.length)throw new Error('ตรวจจำนวนและเลขที่ซ้ำ');
       if(!confirm(room+' • '+students.length+' คน\n'+students.slice(0,6).map(x=>x.no+' '+x.name).join('\n')+'\nแทนที่รายชื่อสำหรับชุดสอบนี้หรือไม่'))return;
       await apiTeacher('setOmrPlan',{examId:ex.id,plan:{room,students}});
-      planId='';await open('progress');
+      planId='';await open('progress');Smart.rooms();
     }
     $('loadRoster').onclick=run(async()=>{
       const room=$('planRoom').value;
@@ -365,7 +376,7 @@ const School = (() => {
       await saveRoster(room,file?await readRoster(file):Array.from({length:n},(_,i)=>({no:i+1,name:''})));
     });
   }
-  async function readRoster(file) {
+  async function readRoster(file,wholeSchool=false) {
     if(file.size>8000000)throw new Error('ไฟล์ใหญ่เกิน 8 MB');
     const bytes=new Uint8Array(await file.arrayBuffer()), view=new DataView(bytes.buffer);
     const u16=i=>view.getUint16(i,true),u32=i=>view.getUint32(i,true);
@@ -394,6 +405,29 @@ const School = (() => {
     }
     const strings=entries.has('xl/sharedStrings.xml')?Array.from((await xml('xl/sharedStrings.xml')).querySelectorAll('si'),s=>s.textContent):[];
     const book=await xml('xl/workbook.xml'),rels=await xml('xl/_rels/workbook.xml.rels');
+    if(wholeSchool){
+      const tabs=[];
+      for(const tab of book.querySelectorAll('sheet')){
+        const name=tab.getAttribute('name').trim();
+        if(!/^ม\.?\s*[1-6]\s*ปี\s*\d+/.test(name)&&!/ลาออก|พักการเรียน|จำหน่าย|ย้ายเข้า|แก้ไขชื่อ/.test(name))continue;
+        const link=Array.from(rels.querySelectorAll('Relationship')).find(r=>r.getAttribute('Id')===tab.getAttribute('r:id'));
+        const path=link.getAttribute('Target');
+        const doc=await xml(path.startsWith('/')?path.slice(1):'xl/'+path);
+        const rows=[];
+        for(const row of doc.querySelectorAll('row')){
+          const cells={line:row.getAttribute('r')};
+          for(const c of row.querySelectorAll('c')){
+            const col=c.getAttribute('r').replace(/[0-9]/g,'');
+            if(!/^[A-G]$/.test(col))continue;
+            const v=c.querySelector('v')?.textContent??c.querySelector('is')?.textContent??'';
+            cells[col]=String(c.getAttribute('t')==='s'?strings[+v]||'':v).trim();
+          }
+          rows.push(cells);
+        }
+        tabs.push({name,rows});
+      }
+      return Registry.parse(tabs);
+    }
     const id=book.querySelector('sheet').getAttribute('r:id');
     const path=Array.from(rels.querySelectorAll('Relationship')).find(r=>r.getAttribute('Id')===id).getAttribute('Target');
     const sheet=await xml(path.startsWith('/')?path.slice(1):'xl/'+path);
@@ -437,7 +471,7 @@ const School = (() => {
         $('trashList').innerHTML=trash.map((t,i)=>'<button class="roomLine" data-bin="'+i+'">กู้คืน '+esc(t.label)+' • '+esc(t.date)+'</button>').join('')||'ยังไม่มีรายการ';
         $('trashList').onclick=run(async e=>{
           const t=trash[e.target.dataset.bin];if(!t||!confirm('กู้คืน '+t.label+' เข้า OMR หรือไม่'))return;
-          await apiTeacher('restoreOmr',{batch:t.id});open(kind);
+          await apiTeacher('restoreOmr',{batch:t.id});Smart.reset();open(kind);
         });
         const users=await apiTeacher('teacherAccount');if(job!==current)return;
         $('staffList').innerHTML=users.map(name=>'<button class="roomLine" data-name="'+esc(name)+'">ปิดบัญชี '+esc(name)+'</button>').join('');
@@ -451,7 +485,7 @@ const School = (() => {
         body.innerHTML=fields.map((f,i)=>'<select class="select" id="filter'+i+'"><option value="">'+['ทุกวิชา','ทุกปี','ทุกภาคเรียน'][i]+'</option>'+[...new Set(state.exams.map(x=>x[f]).filter(Boolean))].map(option).join('')+'</select>').join('')+'<div id="matches"></div>';
         const refresh=()=>{$('matches').innerHTML=state.exams.map((x,i)=>fields.every((f,j)=>!$('filter'+j).value||String(x[f])===$('filter'+j).value)?'<button class="roomLine" data-idx="'+i+'">'+esc(x.title)+' • '+esc(x.subjectName)+' • '+esc(x.semester)+'/'+esc(x.academicYear)+'</button>':'').join('')||'ไม่พบชุดสอบ';};
         body.querySelectorAll('select').forEach(el=>el.onchange=refresh);refresh();
-        $('matches').onclick=e=>{const x=state.exams[e.target.dataset.idx];if(x){panel.close();selectActiveOmrExam(x.id);}};
+        $('matches').onclick=e=>{const x=state.exams[e.target.dataset.idx];if(x){panel.close();Smart.choose(+e.target.dataset.idx);}};
         return;
       }
       if(!ex?.id)throw new Error('กรุณาบันทึกหรือเลือกชุดสอบก่อน');
@@ -468,6 +502,12 @@ const School = (() => {
         const keys=(await storage('getAllKeys')).filter(k=>k.startsWith(prefix));
         if(job!==current)return;
         body.innerHTML='<p>ภาพครั้งแรกก่อนแก้คำตอบ • เฉพาะบัญชีนี้ในเบราว์เซอร์นี้ • งานที่ยังไม่บันทึกเก็บอัตโนมัติ 24 ชั่วโมง ล้างข้อมูลหมดอายุเมื่อเปิดระบบ</p><label>เก็บภาพหลังบันทึกครั้งถัดไป<select class="select" id="days"><option value="0">ไม่เก็บ</option><option value="1">1 วัน</option><option value="7">7 วัน</option><option value="30">30 วัน</option></select></label><button class="btn" id="recover">เปิดงานค้าง</button><div id="photos"></div><div id="photo"></div>';
+        if(STATE.systemConfig?.user==='admin'&&ex?.id){
+          body.insertAdjacentHTML('beforeend','<label>สำเนาภาพใน Drive ของผู้รันเว็บแอป เฉพาะชุดนี้จากเครื่องนี้<select class="select" id="driveDays"><option value="0">ปิด</option><option value="1">1 วัน</option><option value="7">7 วัน</option><option value="30">30 วัน</option></select></label>');
+          const key=scope+'drive'+ex.id;
+          $('driveDays').value=safeStorageGet(key,'0');
+          $('driveDays').onchange=e=>{if(+e.target.value&&!confirm('เก็บภาพหลังบันทึกลง Drive และย้ายภาพหมดอายุลงถังขยะวันละครั้ง?'))e.target.value='0';safeStorageSet(key,e.target.value)};
+        }
         $('days').value=safeStorageGet(scope+'days','0');$('days').onchange=e=>safeStorageSet(scope+'days',e.target.value);
         $('recover').onclick=()=>{panel.close();switchOmrSubTab('scan');renderOmrBatchQueue();if(!state.batchQueue.length)showToast('ไม่มีงานค้างในชุดนี้','warning');};
         for(const k of keys){
@@ -516,5 +556,5 @@ const School = (() => {
       $('omrReviewCard').classList.add('hidden');renderOmrBatchQueue();
     }
   },{passive:true});
-  return {saveKeyDraft,open,reset,configure,key,commit,draft,editor,pending,switchQueue,invalidateQueue,clearQueue,plans,nameFor,status,analysis,progressRows,readRoster};
+  return {setPlans(id,list){planId=id;plan=list},saveKeyDraft,open,reset,configure,key,commit,draft,editor,pending,switchQueue,invalidateQueue,clearQueue,plans,nameFor,status,analysis,progressRows,readRoster};
 })();

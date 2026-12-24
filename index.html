@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/scan-180.png" />
   <link rel="icon" type="image/png" href="./icons/scan-192.png">
-  <title>TPS Smart Check — ระบบตรวจงานและคะแนนเก็บ</title>
+  <title>TPS Smart Check V3 — ระบบตรวจงานและคะแนนเก็บ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -673,7 +673,7 @@
   </style>
   <link rel="stylesheet" href="./glass.css">
 <link rel="stylesheet" href="school.css">
-</head>
+<link rel="stylesheet" href="smart.css"></head>
 <body>
   <div id="toast" class="toast hidden"></div>
 
@@ -943,7 +943,9 @@
         </div>
       </header>
 
+      <nav id="smartNav"></nav>
       <main class="content-area">
+      <div id="modeSwitch"><button onclick="Smart.toggle(false)"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg> ส่งงาน</button><button onclick="Smart.toggle(true)"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M5 4H19V22H5ZM9 2H15V6H9ZM8 11L10 13L15 9M9 17H16"/></svg> ตรวจข้อสอบ</button></div>
         <div id="defaultPinBanner" class="banner banner-danger hidden">
           <span>ความปลอดภัย: คุณยังใช้รหัส PIN เริ่มต้น (1234) กรุณาเปลี่ยนรหัส PIN ใหม่เพื่อป้องกันผู้อื่นเข้าถึงคะแนน</span>
           <button class="btn btn-sm btn-primary" onclick="jumpToPinSettings()">เปลี่ยน PIN ทันที</button>
@@ -961,6 +963,7 @@
 
         <!-- TAB 1: OVERVIEW -->
         <section id="viewOverview">
+          <div class="vrow" style="margin-bottom:16px"><h2 style="margin:0">สวัสดีครับ คุณครู</h2><button class="vbtn main" onclick="switchTab('scan')">สแกนรับงาน</button></div>
           <div class="kpi-row four">
             <div class="kpi-card stagger-item" style="--i:0;"><div class="kpi-label">จำนวนห้องเรียน</div><div id="kpiRooms" class="kpi-value">-</div><div id="kpiSheetSub" class="kpi-sub">เชื่อมต่อ Google Sheet</div></div>
             <div class="kpi-card stagger-item" style="--i:1;"><div class="kpi-label">นักเรียนทั้งหมด</div><div id="kpiStudents" class="kpi-value">-</div><div class="kpi-sub">รวมทุกห้องที่เปิดสอน</div></div>
@@ -1299,11 +1302,13 @@
 
         <!-- TAB 3.8: OMR EXAM GENERATOR & AUTO-GRADER (EVALBEE-STYLE) -->
         <section id="viewOmr" class="hidden">
+          <div id="desk"></div>
+          <div class="vrow"><button class="vbtn" onclick="Smart.home()">‹ ชุดข้อสอบ</button><button class="vbtn main" onclick="Smart.rooms()">จัดการห้องสอบ</button></div>
           <div class="card stagger-item" style="--i:0;">
             <div class="card-header" style="margin-bottom:12px;">
               <div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <h2 style="margin:0;font-size:18px;font-weight:800;">ระบบสร้างกระดาษคำตอบ &amp; สแกนตรวจข้อสอบ (OMR)</h2>
+                  <h2 style="margin:0;font-size:18px;font-weight:800;">จัดการชุดข้อสอบ</h2>
                   <span id="omrActiveBadge" class="badge badge-primary">พร้อมใช้งาน</span>
                 </div>
                 <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">สร้างกระดาษคำตอบ A4 / ครึ่งแผ่น A5 ดาวน์โหลดหรือพิมพ์แจกนักเรียน แล้วสแกนตรวจพร้อมซิงก์ลง Google Sheet อัตโนมัติ</div>
@@ -1334,7 +1339,7 @@
 
           <!-- SUB 1: EXAM SETUP -->
           <div class="schoolTools">
-<button class="btn btn-primary" onclick="School.open('progress')">ติดตามห้องสอบ</button>
+<button class="btn btn-primary" onclick="Smart.rooms()">ติดตามห้องสอบ</button>
 <button class="btn" onclick="School.open('stats')">วิเคราะห์ • PDF</button>
 <button class="btn" onclick="School.open('library')">ภาพและงานค้าง</button>
 <button class="btn" onclick="School.open('history')">ประวัติคะแนน</button>
@@ -1562,22 +1567,24 @@
 
           <!-- SUB 4: EVALBEE-STYLE CAMERA & PHOTO OMR SCANNER -->
           <div id="omrSub_scan" class="hidden">
+            <h2 id="scanTitle"></h2><button class="vbtn" id="undoScan" hidden onclick="Smart.undoScan()">ยกเลิกการบันทึกใบล่าสุด</button>
             <div class="card">
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;align-items:end;">
                 <div class="field" style="margin-bottom:0;">
                   <label for="omrScanRoomSelect">ห้องเรียนที่กำลังตรวจ</label>
                   <button class="btn btn-sm" onclick="School.open('rooms')">เลือกห้องแบบด่วน</button>
 <select id="omrScanRoomSelect" class="select" onchange="onOmrScanRoomChange()"></select>
-                  <button type="button" class="btn btn-sm" onclick="addExamRoom(this)">+ เพิ่มห้องสอบที่ไม่มีรายชื่อ</button>
+                  <button type="button" class="btn btn-sm" onclick="Smart.add()">+ เพิ่มห้องสอบที่ไม่มีรายชื่อ</button>
                   <small>ใช้ใบต้นฉบับฝนเลขที่ หรือกรอกเลขที่หลังสแกน</small>
                 </div>
                 <div class="field" style="margin-bottom:0;">
+                  <details><summary>ตั้งค่าการซิงก์คะแนน</summary>
                   <label for="omrQuickSyncSelect">ส่งคะแนนเข้า Google Sheet ทันทีเมื่อบันทึก</label>
-                  <select id="omrQuickSyncSelect" class="select"></select>
+                  <select id="omrQuickSyncSelect" class="select"></select></details>
                 </div>
                 <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;padding-bottom:10px;cursor:pointer;">
-                  <input id="omrAutoSaveScanCheck" type="checkbox" />
-                  บันทึกอัตโนมัติเมื่อสแกนพบชื่อนักเรียน
+                  <input id="omrAutoSaveScanCheck" type="checkbox" checked />
+                  บันทึกใบที่อ่านชัดอัตโนมัติ (ปรนัยล้วน)
                 </label>
               </div>
             </div>
@@ -1737,7 +1744,7 @@
 
         <!-- TAB 4: SETTINGS -->
         
-<section id="viewSettings" class="hidden"><div class="schoolTools"><button class="btn btn-primary" onclick="School.open('admin')">บัญชีครู • สำรองข้อมูล • ถังขยะ</button></div>
+<section id="viewSettings" class="hidden"><div class="schoolTools"><button class="btn btn-primary" onclick="Registry.open()">ทะเบียนนักเรียนส่วนกลาง</button><button class="btn btn-primary" onclick="School.open('admin')">บัญชีครู • สำรองข้อมูล • ถังขยะ</button></div>
           <div class="settings-grid">
             <div>
               <div class="card stagger-item" style="--i:0;">
@@ -1928,22 +1935,22 @@
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbw69SJWr_tgCRWe9m6dnDW1JiSbF1PIB3hO8Ak_pFP1yf6K2icB-5gOWWyxU63csR1PLw/exec';
 
     function safeStorageGet(key, fallback) {
-      try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch (_) { return fallback; }
+      try { const v = localStorage.getItem('TPS3:'+DEFAULT_API_URL+':'+key); return v === null ? fallback : v; } catch (_) { return fallback; }
     }
     function safeStorageSet(key, val) {
-      try { localStorage.setItem(key, val); } catch (_) {}
+      try { localStorage.setItem('TPS3:'+DEFAULT_API_URL+':'+key, val); } catch (_) {}
     }
     function safeStorageRemove(key) {
-      try { localStorage.removeItem(key); } catch (_) {}
+      try { localStorage.removeItem('TPS3:'+DEFAULT_API_URL+':'+key); } catch (_) {}
     }
     function safeSessionGet(key, fallback) {
-      try { const v = sessionStorage.getItem(key); return v === null ? fallback : v; } catch (_) { return fallback; }
+      try { const v = sessionStorage.getItem('TPS3:'+DEFAULT_API_URL+':'+key); return v === null ? fallback : v; } catch (_) { return fallback; }
     }
     function safeSessionSet(key, val) {
-      try { sessionStorage.setItem(key, val); } catch (_) {}
+      try { sessionStorage.setItem('TPS3:'+DEFAULT_API_URL+':'+key, val); } catch (_) {}
     }
     function safeSessionRemove(key) {
-      try { sessionStorage.removeItem(key); } catch (_) {}
+      try { sessionStorage.removeItem('TPS3:'+DEFAULT_API_URL+':'+key); } catch (_) {}
     }
 
     // Security Upgrade: Store only random server-issued Session Token (NEVER raw PIN!)
@@ -2047,6 +2054,10 @@
     };
 
     function init() {
+      if(!DEFAULT_API_URL.startsWith('https://')){
+        document.body.insertAdjacentHTML('afterbegin','<div style="position:fixed;z-index:99999;top:0;left:0;right:0;background:#142c49;color:white;padding:16px;text-align:center">V3 • ตั้งค่า DEFAULT_API_URL ใน index.html ด้วย URL /exec ของ Apps Script V3 ก่อนใช้งาน</div>');
+        return;
+      }
       applyPrefsToUI();
       applyQrLayoutUI();
       updateCameraBtnUI(false);
@@ -2270,7 +2281,7 @@
             if (typeof OMR_STATE !== 'undefined' && OMR_STATE.subTab === 'scan' && OMR_STATE.batchQueue && OMR_STATE.batchQueue.length > 0) {
               if (typeof onOmrScanRoomChange === 'function') await onOmrScanRoomChange();
             } else if (typeof loadOmrExamsFromServer === 'function') {
-              await loadOmrExamsFromServer(false);
+              if(document.getElementById('viewOmr').classList.contains('working'))await loadOmrExamsFromServer(false);else Smart.reload();
             }
           } else if (STATE.tab === 'analytics') {
             await loadAnalyticsData(true);
@@ -2361,7 +2372,7 @@
     }
 
     function showRoleSelectScreen() {
-      if(STATE.token)School.reset();
+      if(STATE.token){Smart.reset();School.reset();}
       const oldTok = STATE.token;
       hideAllScreens();
       STATE.token = '';
@@ -2405,13 +2416,13 @@
       hideAllScreens();
       document.getElementById('teacherApp').classList.remove('hidden');
       updateDefaultPinBanner();
-      switchTab('overview');
+      switchTab(safeStorageGet('v3mode','overview')==='omr'?'omr':'overview');
       loadSystemConfigForTeacher();
       if (STATE.offlineQueue.length > 0 && navigator.onLine) flushOfflineQueue();
     }
 
     function lockApp(returnToRoleSelect = true) {
-      School.reset();
+      Smart.reset();School.reset();
       const oldTok = STATE.token;
       stopCameraSafe();
       STATE.token = '';
@@ -2836,6 +2847,10 @@
         if (d.portalConfig.notice) { document.getElementById('studentNoticeText').textContent = d.portalConfig.notice; bn.classList.remove('hidden'); }
         else bn.classList.add('hidden');
       }
+      if(d.examOnly){
+        area.innerHTML='<div class="vcard"><h2>'+escapeHtml(d.fullName)+'</h2><p>ห้อง '+escapeHtml(d.sheetName)+' · เลขที่ '+escapeHtml(d.no)+'</p></div>'+Registry.cards(d);
+        return;
+      }
       const gradeLabels = new Set(['4', '3.5', '3', '2.5', '2', '1.5', '1', '0', 'ร', 'มส', 'ผ', 'มผ']);
       const clean = arr => (arr || []).filter(item => !(gradeLabels.has(String(item.title || '').trim()) && !item.isCheckbox && !item.rawMaxScore));
       const mid = Array.isArray(d.midtermItems) ? clean(d.midtermItems) : clean(d.items).filter(x => x.section === 'กลางภาค');
@@ -2863,7 +2878,7 @@
           </div>
         </div>`;
 
-      area.innerHTML = `<div class="stu-hero stagger-item" style="${idxStyle(0)}"><div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1;"><div class="stu-avatar">${escapeHtml(initial)}</div><div style="min-width:0;flex:1;"><div style="font-size:19px;font-weight:800;line-height:1.25;">${escapeHtml(d.fullName)}${d.nickname ? ` (${escapeHtml(d.nickname)})` : ''}</div><div style="font-size:13px;color:var(--text-secondary);">ห้อง ${escapeHtml(d.sheetName)} • เลขที่ ${escapeHtml(d.no)} • รหัส ${escapeHtml(d.studentId)}</div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div></div><div style="text-align:right;"><div class="num-tab" style="font-size:28px;font-weight:800;color:var(--primary);line-height:1;">${pct}%</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px;">ความคืบหน้าการส่ง</div></div></div><div class="kpi-row"><div class="kpi-card stagger-item" style="${idxStyle(1)}"><div class="kpi-label">ส่งแล้ว</div><div class="kpi-value" style="color:var(--emerald);">${done}</div></div><div class="kpi-card stagger-item" style="${idxStyle(2)}"><div class="kpi-label">ค้างส่ง / รอแก้</div><div class="kpi-value" style="color:var(--rose);">${pending}</div></div><div class="kpi-card stagger-item" style="${idxStyle(3)}"><div class="kpi-label">งานทั้งหมด</div><div class="kpi-value">${total}</div></div></div>${badges.length ? `<div class="stagger-item" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;${idxStyle(4)}">${badges.join('')}</div>` : ''}<div class="exam-grid">${renderExamCard('สอบกลางภาค', d.midtermExam, 4)}${renderExamCard('สอบปลายภาค', d.finalExam, 5)}</div>${filterBar}<div class="portal-tables-grid">${buildCleanScoreTable('คะแนนเก็บกลางภาค', mid, d.midtermTotal, 6)}${buildCleanScoreTable('คะแนนเก็บปลายภาค', fin, d.finalTotal, 7)}</div>`;
+      area.innerHTML = Registry.cards(d)+`<div class="stu-hero stagger-item" style="${idxStyle(0)}"><div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1;"><div class="stu-avatar">${escapeHtml(initial)}</div><div style="min-width:0;flex:1;"><div style="font-size:19px;font-weight:800;line-height:1.25;">${escapeHtml(d.fullName)}${d.nickname ? ` (${escapeHtml(d.nickname)})` : ''}</div><div style="font-size:13px;color:var(--text-secondary);">ห้อง ${escapeHtml(d.sheetName)} • เลขที่ ${escapeHtml(d.no)} • รหัส ${escapeHtml(d.studentId)}</div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div></div><div style="text-align:right;"><div class="num-tab" style="font-size:28px;font-weight:800;color:var(--primary);line-height:1;">${pct}%</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px;">ความคืบหน้าการส่ง</div></div></div><div class="kpi-row"><div class="kpi-card stagger-item" style="${idxStyle(1)}"><div class="kpi-label">ส่งแล้ว</div><div class="kpi-value" style="color:var(--emerald);">${done}</div></div><div class="kpi-card stagger-item" style="${idxStyle(2)}"><div class="kpi-label">ค้างส่ง / รอแก้</div><div class="kpi-value" style="color:var(--rose);">${pending}</div></div><div class="kpi-card stagger-item" style="${idxStyle(3)}"><div class="kpi-label">งานทั้งหมด</div><div class="kpi-value">${total}</div></div></div>${badges.length ? `<div class="stagger-item" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;${idxStyle(4)}">${badges.join('')}</div>` : ''}<div class="exam-grid">${renderExamCard('สอบกลางภาค', d.midtermExam, 4)}${renderExamCard('สอบปลายภาค', d.finalExam, 5)}</div>${filterBar}<div class="portal-tables-grid">${buildCleanScoreTable('คะแนนเก็บกลางภาค', mid, d.midtermTotal, 6)}${buildCleanScoreTable('คะแนนเก็บปลายภาค', fin, d.finalTotal, 7)}</div>`;
     }
 
     // ===== Preferences & Helpers =====
@@ -2933,6 +2948,7 @@
 
     function switchTab(tab) {
       if (tab === 'scan' && !STATE.currentClass) { showToast('กรุณาเลือกห้องเรียนก่อนครับ', 'warning'); tab = 'overview'; }
+      Smart.mode(tab);
       STATE.tab = tab;
       persistTeacherSession();
       document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
@@ -2942,7 +2958,7 @@
       const targetView = document.getElementById(map[tab] || 'viewOverview');
       if (tab === 'overview') { stopCameraSafe(); targetView.classList.remove('hidden'); loadClassOverview(); }
       else if (tab === 'scan') { if (typeof stopOmrCamera === 'function') stopOmrCamera(); targetView.classList.remove('hidden'); }
-      else if (tab === 'omr') { stopCameraSafe(); targetView.classList.remove('hidden'); if (typeof initOmrTab === 'function') initOmrTab(); }
+      else if (tab === 'omr') { stopCameraSafe(); targetView.classList.remove('hidden'); Smart.enter(); }
       else if (tab === 'classroom') { stopCameraSafe(); targetView.classList.remove('hidden'); initClassroomTab(); }
       else if (tab === 'analytics') { stopCameraSafe(); targetView.classList.remove('hidden'); loadAnalyticsData(false); }
       else if (tab === 'printqr') { stopCameraSafe(); targetView.classList.remove('hidden'); initPrintQrTab(); }
@@ -4516,5 +4532,9 @@
 </script>
   <script src="./dock.js"></script>
 <script src="school.js"></script>
+<dialog id="smartSheet"></dialog>
+<dialog id="registryPanel"></dialog>
+<script src="registry.js"></script>
+<script src="smart.js"></script>
 </body>
 </html>

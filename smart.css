@@ -1,0 +1,53 @@
+html:not(.dark){--glass:#ffffff72;--sky:linear-gradient(145deg,#fcfdff,#e4ecf6 52%,#c7d7ea 68%,#fafbfe);--primary:#006bdc;--text:#192535;--text-muted:#495c74;--rim:#fffc;--lens:#ffffff84;--lift:1px 1px 0 #fff inset,-1px -1px 1px #fffc inset,0 3px 5px #fff6 inset,0 -3px 6px #708eac17 inset,0 5px 12px #314b7011}
+html:not(.dark) body:before{background:radial-gradient(ellipse 114% 69% at 0% -10%,transparent 75%,#a7bfdc77 86%,#fff 89%,#afc6df 90%,#fff9 96%,transparent 97%),radial-gradient(ellipse 90% 65% at 106% 105%,#eaf2fc 42%,#fff 65%,#afc5de 67%,transparent 81%),var(--sky)}
+#modeSwitch,.vrow,.vstats,#smartNav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#modeSwitch{width:min(100%,460px);margin:0 auto 20px;position:relative;background:#9cabbe36;padding:4px;border-radius:40px;box-shadow:inset 0 2px 4px #28395430,0 1px white}
+#modeSwitch:before{content:'';position:absolute;width:calc(50% - 4px);height:40px;background:var(--lens);border-radius:36px;box-shadow:var(--lift),0 3px 7px #1a3b6030;transition:transform .28s}
+#modeSwitch.exam:before{transform:translateX(100%)}
+#modeSwitch button,.roomName,#smartNav button{border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+#modeSwitch button{position:relative;height:40px;flex:1;font-weight:650}
+#modeSwitch:not(.exam) button:first-child,#modeSwitch.exam button:last-child{color:var(--primary)}
+#viewOmr:not(.working)>:not(#desk),#viewOmr.working>#desk,.bottom-nav-wrap{display:none!important}
+#desk{max-width:780px;margin:auto;padding-bottom:35px}
+#desk h2,#smartSheet h2{margin:0;overflow-wrap:anywhere;font-size:20px}
+#desk p,#smartSheet p,.vcard small{color:var(--text-muted);display:block;font-size:13px;margin:8px 0}
+.vcard,#smartNav,#smartSheet{background:linear-gradient(125deg,#ffffff48,#fff0 45%,#ffffff28),var(--glass);box-shadow:var(--lift);border:1px solid var(--rim);border-radius:23px;padding:15px;margin:11px 0;backdrop-filter:blur(18px) saturate(135%);-webkit-backdrop-filter:blur(18px) saturate(135%)}
+.vrow{flex-wrap:wrap;margin:5px 0}.vcard .vrow{margin:0}
+.vbtn{font:inherit;font-weight:600;background:var(--lens);color:var(--primary);border:1px solid var(--rim);border-radius:25px;min-height:42px;padding:7px 13px;cursor:pointer}
+.vbtn:active{transform:scale(.97)}.vbtn.main,#smartNav .lens{color:white;background:linear-gradient(155deg,#ffffff4a,transparent 35%,#005ad424 70%,#95dfff55),linear-gradient(#268bff,#0063e5);box-shadow:inset 1px 2px 4px #ffffff61,0 4px 10px #006cf32b}
+.vbtn.wide,#smartSheet>.vbtn{width:100%;margin:4px 0}.vbtn.danger{color:#c8233c;background:#fff3f3}
+.roomName{flex:1;text-align:left;min-width:86px;overflow-wrap:anywhere}.vcard progress{width:100%;height:8px;accent-color:var(--primary)}
+#smartSheet{margin:auto;width:min(94vw,460px);color:var(--text);background-color:var(--surface);max-height:86dvh;overflow:auto}
+#smartSheet::backdrop{background:#162d494d;backdrop-filter:blur(5px)}
+#smartSheet input,#smartSheet select{margin:7px 0}
+.vscore{display:grid;grid-template-columns:20px 1fr 14% 22% 15%;gap:5px;font-size:13px;align-items:center;overflow-wrap:anywhere;padding:9px 0;border-bottom:1px solid #6b809133}
+.vscore input{min-width:0;border-radius:9px;border:1px solid var(--rim);font:inherit;background:var(--lens);color:inherit;padding:7px 2px;text-align:center}.vscore small{margin:0;font-size:11px}
+#smartNav{display:none}
+@media(max-width:900px){
+#smartNav{display:flex;position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:10px;right:10px;margin:auto;max-width:460px;z-index:40;border-radius:45px;padding:6px;gap:2px;background-color:var(--lens);box-shadow:var(--lift),0 8px 20px #32446529}
+#smartNav button{flex:1;font-size:11px;border-radius:33px;padding:6px 0}#smartNav svg{display:block;margin:0 auto 3px;width:22px;height:22px}#smartNav .chosen{background:#579fff32;color:var(--primary)}
+#smartNav .lens{flex:none;width:55px;height:55px}#smartNav .lens span{display:none}#smartNav .lens svg{width:29px;height:29px;margin:auto}
+#smartSheet{margin:auto auto 8px}.content-area{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
+.vcard{padding:12px}.vcard .vbtn{padding:6px 10px}
+}
+@media print{#modeSwitch,#smartNav,#desk,.vrow{display:none!important}}
+#modeSwitch svg{vertical-align:middle;margin-right:5px}
+#smartNav .chosen{color:var(--primary)}
+#viewOmr.working:has(#omrSub_scan:not(.hidden))>.schoolTools,
+#viewOmr.working:has(#omrSub_scan:not(.hidden))>.card:has(#omrExamSelect),
+#omrSub_scan label[for=omrScanRoomSelect],#omrSub_scan .field>small,#omrSub_scan .field>button{display:none!important}
+#scanTitle{font-size:18px;margin:12px 0}
+#omrSub_scan>.card{padding:12px}
+#omrSub_scan .field details summary{cursor:pointer;color:var(--primary)}
+#viewOmr .segmented{overflow-x:auto}
+#desk .vcard button:focus-visible,#modeSwitch button:focus-visible{outline:2px solid var(--primary)}
+@media(min-width:901px) and (max-width:1023px){#smartNav{display:flex;justify-content:center;gap:24px}}
+@media(max-width:1023px){#topbarTitle{font-size:0}#topbarTitle:after{content:'TPS Smart Check';font-size:16px}#teacherTopbar [title="กราฟ Analytics"]{display:none}}
+@media(prefers-reduced-transparency:reduce){.vcard,#smartNav,#modeSwitch:before{background:var(--surface)}}
+#registryPanel{background:var(--surface);color:var(--text);border:1px solid var(--rim);border-radius:24px;width:min(94vw,670px);max-height:90dvh;padding:22px}
+#registryPanel::backdrop{background:#0d213957;backdrop-filter:blur(6px)}
+#registryPanel :is(.input,.select){margin:5px 0}
+.registerRows{max-height:42dvh;overflow:auto;overscroll-behavior:contain;padding:5px 0}
+.registerRows .vrow{padding:10px;border-bottom:1px solid var(--edge);font-size:14px;cursor:pointer}
+.registerRows input{accent-color:var(--primary);width:19px;height:19px;vertical-align:middle}
+#registryPanel button:disabled{opacity:.45}
