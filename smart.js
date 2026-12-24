@@ -15,6 +15,19 @@ const Smart=(()=>{
    dlg.innerHTML=title(name,btn('ปิด','close()'))+html;
    if(!dlg.open)dlg.showModal();
  }
+ const wide=matchMedia('(min-width:768px)');
+ function layout(){
+   const side=$('sideMenu'),mode=$('modeSwitch'),nav=$('smartNav');
+   if(wide.matches===side.contains(nav)&&mode.parentElement===(wide.matches?side:document.querySelector('#teacherApp .content-area')))return;
+   if(wide.matches)side.append(mode,nav);
+   else{
+     document.querySelector('#teacherApp .content-area').prepend(mode);
+     $('phoneMenu').append(nav)
+   }
+ }
+ wide.addEventListener('change',layout);
+ window.addEventListener('resize',layout,{passive:true});
+ layout();
  let examPage='home';
  function highlight(page){
    examPage=page;
@@ -29,6 +42,7 @@ const Smart=(()=>{
    const exam=tab==='omr';
    if(!exam){School.status('');task=tab;stopOmrCamera()}
    if(exam&&task==='scan'&&!STATE.currentClass)task='overview';
+   $('teacherApp').classList.toggle('examMode',exam);
    $('modeSwitch').classList.toggle('exam',exam);
    $('modeSwitch').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(exam))));
    safeStorageSet('v3mode',exam?'omr':'overview');
@@ -48,7 +62,7 @@ const Smart=(()=>{
    }))
  }
  function more(){
-   modal('เครื่องมือครู',btn('ห้องเรียนของฉันและรายวิชา','teaching()','wide')+btn('พิมพ์ QR นักเรียน',"go('printqr')",'wide')+btn('ตั้งค่าระบบและทะเบียน',"go('settings')",'wide'))
+   modal('เครื่องมือครู',btn('ห้องเรียนของฉันและรายวิชา','teaching()','wide')+btn('แสดง QR ตรวจคะแนน','projector()','wide')+btn('พิมพ์ QR นักเรียน',"go('printqr')",'wide')+btn('ตั้งค่าระบบและทะเบียน',"go('settings')",'wide'))
  }
  function panel(work=false){
    if(!work)School.status('');
@@ -398,7 +412,7 @@ const Smart=(()=>{
    }
    return mutate('add',{rooms:incoming})
  }
- return {roster,filterRooms,highlight,teaching(){dlg.close();Registry.teaching()},go(tab){dlg.close();switchTab(tab)},useRegistry,linkSheet,undoScan,remember,review,copyRooms,selectExport(complete){
+ return {projector(){dlg.close();openProjectorQrModal()},roster,filterRooms,highlight,teaching(){dlg.close();Registry.teaching()},go(tab){dlg.close();switchTab(tab)},useRegistry,linkSheet,undoScan,remember,review,copyRooms,selectExport(complete){
    const list=School.progressRows(rooms.filter(r=>records(r).length),data.results,data.plans);
    dlg.querySelectorAll('.exportRoom').forEach((el,i)=>{const r=list[i];el.checked=!complete||!!r.total&&r.count+absent(r.room).length===r.total&&!r.missing?.some(no=>!absent(r.room).includes(+no));el.onchange()})
  },edit,attendance,undo(){if(confirm('ย้อนการย้ายคะแนนล่าสุดของชุดสอบนี้?'))mutate('undoMove',{batch:data.lastMove})},archive(){archive=!archive;home()},mark(k,i){const id=s.exams[i].id;safeStorageSet(pref(k,id),flag(k,id)?'':'yes');dlg.close();home()},enter,mode,home,filter,choose,work,add,addNow,manage,change,scores,summary,written,

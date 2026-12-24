@@ -870,6 +870,7 @@
         </div>
       </div>
 
+      <div hidden aria-hidden="true">
       <div class="nav-label">เมนูหลัก</div>
       <button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">
         <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -901,6 +902,8 @@
       </button>
 
       <div class="nav-label" style="margin-top:12px;">ทางลัด</div>
+      </div>
+      <div id="sideMenu"></div>
       <button class="nav-btn" onclick="openProjectorQrModal()">
         <svg class="ic" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
         QR เช็คคะแนน นร.
@@ -943,9 +946,9 @@
         </div>
       </header>
 
-      <nav id="smartNav"></nav>
+      <div id="phoneMenu"><nav id="smartNav"></nav></div>
       <main class="content-area">
-      <div id="modeSwitch"><button onclick="Smart.toggle(false)"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg> ส่งงาน</button><button onclick="Smart.toggle(true)"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M5 4H19V22H5ZM9 2H15V6H9ZM8 11L10 13L15 9M9 17H16"/></svg> ตรวจข้อสอบ</button></div>
+      <div id="modeSwitch" role="group" aria-label="เลือกระบบ"><button onclick="Smart.toggle(false)"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg> ส่งงาน</button><button onclick="Smart.toggle(true)"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M5 4H19V22H5ZM9 2H15V6H9ZM8 11L10 13L15 9M9 17H16"/></svg> ตรวจข้อสอบ</button></div>
         <div id="defaultPinBanner" class="banner banner-danger hidden">
           <span>ความปลอดภัย: คุณยังใช้รหัส PIN เริ่มต้น (1234) กรุณาเปลี่ยนรหัส PIN ใหม่เพื่อป้องกันผู้อื่นเข้าถึงคะแนน</span>
           <button class="btn btn-sm btn-primary" onclick="jumpToPinSettings()">เปลี่ยน PIN ทันที</button>
@@ -1301,7 +1304,7 @@
         <!-- TAB 3.8: OMR EXAM GENERATOR & AUTO-GRADER (EVALBEE-STYLE) -->
         <section id="viewOmr" class="hidden">
           <div id="desk"></div>
-          <div class="vrow"><button class="vbtn" onclick="Smart.home()">‹ ชุดข้อสอบ</button><button class="vbtn main" onclick="Smart.rooms()">จัดการห้องสอบ</button></div>
+
           <div class="card stagger-item" style="--i:0;">
             <div class="card-header" style="margin-bottom:12px;">
               <div>
@@ -1326,23 +1329,23 @@
               </div>
             </div>
 
-            <div class="segmented" style="width:100%;justify-content:flex-start;">
-              <button id="omrTabBtn_setup" class="active" onclick="switchOmrSubTab('setup')">1. ตั้งค่าข้อสอบ</button>
-              <button id="omrTabBtn_key" onclick="switchOmrSubTab('key')">2. เฉลย &amp; เกณฑ์คะแนน</button>
-              <button id="omrTabBtn_sheets" onclick="switchOmrSubTab('sheets')">3. กระดาษคำตอบ (พิมพ์/โหลด)</button>
+            <div class="segmented examSteps" style="width:100%;justify-content:flex-start;">
+              <button id="omrTabBtn_setup" class="active" onclick="switchOmrSubTab('setup')">ตั้งค่าชุดสอบ</button>
+              <button id="omrTabBtn_key" onclick="switchOmrSubTab('key')">เฉลยและเกณฑ์</button>
+              <button id="omrTabBtn_sheets" onclick="switchOmrSubTab('sheets')">พิมพ์กระดาษ</button>
               <button id="omrTabBtn_scan" onclick="switchOmrSubTab('scan')">4. สแกนตรวจ</button>
               <button id="omrTabBtn_results" onclick="switchOmrSubTab('results')">5. ผลคะแนน &amp; สถิติรายข้อ</button>
             </div>
           </div>
 
           <!-- SUB 1: EXAM SETUP -->
-          <div class="schoolTools">
-<button class="btn btn-primary" onclick="Smart.rooms()">ติดตามห้องสอบ</button>
+          <details class="examExtras"><summary>เครื่องมือและประวัติ</summary><div class="schoolTools">
 <button class="btn" onclick="School.open('stats')">วิเคราะห์ • PDF</button>
 <button class="btn" onclick="School.open('library')">ภาพและงานค้าง</button>
 <button class="btn" onclick="School.open('history')">ประวัติคะแนน</button>
 <button class="btn" onclick="School.open('filter')">วิชา / ปีการศึกษา</button>
 </div>
+</details>
 <div id="omrSub_setup" class="card stagger-item" style="--i:1;">
             <h3 class="card-title" style="margin-bottom:14px;">ตั้งค่ารูปแบบกระดาษคำตอบและกติกาการตรวจ</h3>
             <div class="settings-grid">

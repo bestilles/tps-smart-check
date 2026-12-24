@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'tps-glass-' + self.registration.scope + '|';
-const CACHE_NAME = CACHE_PREFIX + 'smart-exam-v3.6';
+const CACHE_NAME = CACHE_PREFIX + 'smart-exam-v3.7';
 const CORE_ASSETS = ['./', './index.html', './omr.js', './manifest.json', './glass.css', './dock.js','./school.js','./school.css','./smart.css','./smart.js','./registry.js', './icons/scan-180.png', './icons/scan-192.png', './icons/scan-512.png'];
 const VENDOR_ASSETS = [
   'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
