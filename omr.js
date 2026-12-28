@@ -180,10 +180,11 @@ async function importBasicEnglish(input){
   if(!file)return;
   try{
     const k=JSON.parse(await file.text());
+    if(Smart.activeSubject()?.code!=='E22102')throw Error('เลือกวิชาภาษาอังกฤษพื้นฐานก่อน');
     if(k.course!=='E22102'||!Array.isArray(k.groups)||k.groups.length!==5||
        k.groups.some((g,i)=>typeof g!=='string'||g.length!==(i<2?10:5)||!(i===4?/^[A-E]+$/:/^[A-D]+$/).test(g)))throw Error('ไฟล์ไม่ตรงกับ E22102 แบบ 35 ข้อ');
     const s=OMR_STATE;
-    if(s.isProcessingScan||s.savingBatch||s.batchQueue.some(x=>!x.saved)||s.pendingReview)throw Error('บันทึกงานสแกนที่ค้างก่อน');
+    if(s.isProcessingScan||s.savingBatch||s.batchQueue.some(x=>!x.saved)||!Smart.canLeave())throw Error('บันทึกงานสแกนที่ค้างก่อน');
     if(!confirm('เปิดชุดใหม่ E22102 ปรนัย 35 ข้อ 17.5 คะแนน ข้อเขียน 2.5 คะแนน ตรวจเฉลยก่อนบันทึก ชุดปัจจุบันที่ยังไม่บันทึกจะถูกปิด'))return;
     startCreateNewOmrExam();
     const ex=s.activeExam;
@@ -225,7 +226,7 @@ function getEvalBeeLatticeSpec(examCfg) {
   const numFidRows = numFidRowIntervals + 1;
   const numBlocks = 1 + numQCols; // Block 0 = Number, Block 1..numQCols = Questions
   const numFidCols = numBlocks + 1;
-  const unitsPerBlockX = cCount <= 4 ? 8 : 9;
+  const unitsPerBlockX = basic35(examCfg)||cCount <= 4 ? 8 : 9;
 
   return {
     qCount,
@@ -744,7 +745,18 @@ async function renderTakEvalBeeA4Sheet(examCfg, studentInfo) {
   }
 
   // --- BLOCKS 1..numQCols: Answer Questions (exact EvalBee offsets u = 2.5 + c) ---
-  for (let qCol = 0; qCol < spec.numQCols; qCol++) {
+  if(basic35(examCfg)){
+    for(let q=0;q<35;q++){
+      const [block,k]=basic35Slot(q),base=8*block,n=q<30?4:5;
+      ctx.fillStyle='#0f172a';ctx.font='600 '+Math.round(pitch*.5)+'px '+fontMain;
+      ctx.textAlign='right';ctx.fillText(String(q+1),gx(base+1.8),gy(k));
+      for(let c=0;c<n;c++){
+        const x=gx(base+2.5+c);
+        if(k===2||k===15){ctx.fillStyle='#0f172a';ctx.textAlign='center';ctx.fillText(spec.choiceLabels[c],x,gy(k-1))}
+        drawEvalBeeAnswerCircle(ctx,x,gy(k),bubbleR,false);
+      }
+    }
+  }else for (let qCol = 0; qCol < spec.numQCols; qCol++) {
     const baseU = (1 + qCol) * spec.unitsPerBlockX;
 
     // Choice column header letters (A B C D / ก ข ค ง) at k = 1
@@ -1034,7 +1046,6 @@ function renderSingleA5HalfFrame(ctx, originX, originY, frameW, frameH, examCfg,
 }
 
 async function renderOmrA4PageCanvas(examCfg, studentsPairOrSingle, termText) {
-  if(basic35(examCfg))throw Error('ใช้กระดาษต้นฉบับ E22102');
   const isHalf = examCfg.paperMode === 'a5_2up' && Number(examCfg.questionCount) <= 30;
   if (!isHalf) {
     const stu = Array.isArray(studentsPairOrSingle) ? studentsPairOrSingle[0] : studentsPairOrSingle;
@@ -2156,6 +2167,10 @@ async function loadOmrExamsFromServer(showFeedback = false) {
   }
 
   renderOmrExamSelector();
+  if(typeof Smart!=='undefined'&&!document.getElementById('viewOmr').classList.contains('previousApi')){
+    if(OMR_STATE.activeExamId&&OMR_STATE.exams.some(x=>x.id===OMR_STATE.activeExamId&&Smart.matches(x)))await selectActiveOmrExam(OMR_STATE.activeExamId);
+    return;
+  }
   if (OMR_STATE.exams.length > 0) {
     const targetId = (OMR_STATE.activeExamId && OMR_STATE.exams.some(e => e.id === OMR_STATE.activeExamId))
       ? OMR_STATE.activeExamId
@@ -2174,16 +2189,18 @@ function renderOmrExamSelector() {
     sel.innerHTML = '<option value="">— ยังไม่มีชุดข้อสอบ (สร้างใหม่ด้านล่าง) —</option>';
     return;
   }
-  sel.innerHTML = OMR_STATE.exams.map(ex => {
+  const list=typeof Smart!=='undefined'&&Smart.activeSubject()?OMR_STATE.exams.filter(Smart.matches):OMR_STATE.exams;
+  sel.innerHTML = list.map(ex => {
     const cnt = OMR_STATE.resultCounts[ex.id] || 0;
     return `<option value="${escapeHtml(ex.id)}">${escapeHtml(ex.title)} (${ex.questionCount} ข้อ • ตรวจแล้ว ${cnt} คน)</option>`;
   }).join('');
-  if (OMR_STATE.activeExamId) sel.value = OMR_STATE.activeExamId;
+  sel.value = OMR_STATE.activeExamId || '';
 }
 
 async function onOmrExamSelectChange() {
   const id = document.getElementById('omrExamSelect').value;
   if (!id) return;
+  if(!Smart.canLeave()){renderOmrExamSelector();return showToast('จัดการงานสแกนค้างก่อนเปลี่ยนชุดสอบ','warning')}
   await selectActiveOmrExam(id);
 }
 
@@ -2196,6 +2213,8 @@ async function selectActiveOmrExam(examId) {
   OMR_STATE.activeExam = Object.assign(createDefaultOmrExam(), JSON.parse(JSON.stringify(found)));
   if (OMR_STATE.activeExam.paperMode === 'a4') OMR_STATE.activeExam.paperMode = 'tak_evalbee';
   if (changedExam) {
+    OMR_STATE.lastPreviewCanvas=null;
+    OMR_STATE.scanRoom='';OMR_STATE.scanClassData=null;OMR_STATE.scanRosterCache.clear();
     stopOmrCamera();
     document.getElementById("keyCheck").textContent="";
     OMR_STATE.pendingReview = null;
@@ -2235,6 +2254,7 @@ function startCreateNewOmrExam() {
   if (revCard) revCard.classList.add('hidden');
   OMR_STATE.activeExamId = '';
   OMR_STATE.activeExam = createDefaultOmrExam();
+  OMR_STATE.lastPreviewCanvas=null;OMR_STATE.pendingReview=null;
   OMR_STATE.results = [];
   const sel = document.getElementById('omrExamSelect');
   if (sel) sel.value = '';
@@ -2259,7 +2279,6 @@ function updateOmrHeaderSummary() {
 }
 
 function switchOmrSubTab(sub) {
-  if(sub==='sheets'&&basic35(OMR_STATE.activeExam))return showToast('E22102 ใช้กระดาษต้นฉบับที่พิมพ์ไว้เท่านั้น','warning');
   if (sub !== 'scan') stopOmrCamera();
   if ((sub === 'sheets' || sub === 'scan' || sub === 'results') && (!OMR_STATE.activeExam || !OMR_STATE.activeExam.id)) {
     showToast('กรุณากด “บันทึกชุดข้อสอบ & เฉลย” ก่อนพิมพ์หรือสแกนครับ', 'warning');
@@ -2307,6 +2326,7 @@ function populateOmrSetupForm(ex) {
   document.getElementById('omrQCountInput').value = ex.questionCount || 30;
   document.getElementById('omrChoiceTypeSelect').value = ex.choiceType || 'eng4';
   document.getElementById('basic35Info').hidden=!basic35(ex);
+  document.getElementById('importBasicBtn').hidden=!basic35(ex);
   const pm = ex.paperMode === 'a5_2up' ? 'a5_2up' : 'tak_evalbee';
   document.getElementById('omrPaperModeSelect').value = pm;
   document.getElementById('omrDefaultPtsInput').value = ex.defaultPoints ?? 1;
@@ -2484,6 +2504,7 @@ async function saveActiveOmrExamToServer() {
   syncOmrSetupInputsToModel();
   const ex = OMR_STATE.activeExam;
   if(!document.getElementById('basic35Info').hidden&&(!basic35(ex)||ex.wrongPenalty!==0||ex.roundingMode!=='exact2'||ex.scaleObjTo!==17.5||!ex.hasSubjective||ex.subjectiveMax!==2.5||ex.questions.some((q,i)=>q.pts!==0.5||(!q.free&&(!q.ans.length||q.ans.some(a=>a>=(i<30?4:5)))))))return showToast('ตรวจรูปแบบ E22102 และเฉลยทั้ง 35 ข้อก่อนบันทึก','warning');
+  if(typeof Smart!=='undefined'&&Smart.activeSubject()&&!Smart.matches(ex))return showToast('รหัสวิชาไม่ตรงกับวิชาที่เลือก','warning');
   if (!ex.title) {
     switchOmrSubTab('setup');
     document.getElementById('omrTitleInput').focus();
@@ -2620,11 +2641,14 @@ async function renderOmrSheetPreview() {
       : { isMaster: false, sheetName: '2/1', no: '8', studentId: '12345', fullName: 'เด็กชายตัวอย่าง ทดสอบระบบ' };
   }
 
+  const previewExam=OMR_STATE.activeExam;
+  OMR_STATE.lastPreviewCanvas=null;
   const canvas = await renderOmrA4PageCanvas(
     OMR_STATE.activeExam,
     OMR_STATE.activeExam.paperMode === 'a5_2up' ? [sampleTarget, sampleTarget] : sampleTarget,
     termText
   );
+  if(previewExam!==OMR_STATE.activeExam)return;
   canvas.style.cssText = 'width:100%;max-width:620px;height:auto;border-radius:12px;border:1px solid var(--border-strong);box-shadow:var(--shadow-md);display:block;margin:0 auto;background:#fff;';
   previewBox.innerHTML = '';
   previewBox.appendChild(canvas);
@@ -2644,7 +2668,6 @@ async function downloadOmrPreviewPng() {
 }
 
 async function printOmrAnswerSheets() {
-  if(basic35(OMR_STATE.activeExam))return showToast('ใช้กระดาษต้นฉบับ E22102','warning');
   syncOmrSetupInputsToModel();
   const ex = OMR_STATE.activeExam;
   if (!ex) return;
@@ -3517,6 +3540,7 @@ async function confirmSaveCurrentOmrReview() {
   const subjVal = OMR_STATE.activeExam.hasSubjective ? Number(document.getElementById('omrRevSubjInput').value || 0) : 0;
   const rec = buildOmrSaveRecord(scanRes, identity, subjVal);
   const ok = await commitOmrScanRecords([rec]);
+  if(ok)review.saved=true;
   if (ok && batchItem) {
     const bItem = batchItem;
     if (bItem) {

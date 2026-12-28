@@ -70,7 +70,66 @@ const Smart=(()=>{
    if(!work)stopOmrCamera();
    window.scrollTo(0,0);
  }
+ let subject=null, catalog=[];
+ const presets=[
+   {code:'E22102',name:'ภาษาอังกฤษพื้นฐาน',detail:'35 ข้อ · A–D และ A–E · ข้อเขียน 2.5 คะแนน'},
+   {code:'E22202',name:'ภาษาอังกฤษอ่าน–เขียน',detail:'30 ข้อ · A–D · ข้อเขียน 10 คะแนน'}
+ ];
+ function courseOf(e){
+   const raw=String(e.courseCode||'').trim().toUpperCase();
+   const code=raw.replace(/^อ\.?\s*(22\d{3})$/,'E$1');
+   if(code)return code;
+   const text=[e.subjectName,e.title].join(' ');
+   if(/E22102|basic english|อังกฤษพื้นฐาน/i.test(text))return 'E22102';
+   if(/E22202|read(?:ing)?\s*(?:and|&|[-–])\s*writ|อ่าน\s*[-–]?\s*เขียน/i.test(text))return 'E22202';
+   return e.subjectName?.trim()||'ยังไม่ระบุวิชา'
+ }
+ const matches=e=>!!subject&&!!e&&courseOf(e)===subject.code;
+ const canLeave=()=>!(busy||s.isProcessingScan||s.savingBatch||s.batchQueue.some(x=>!x.saved)||s.pendingReview&&!s.pendingReview.saved&&s.pendingReview.batchIndex<0);
+ function subjects(){
+   if(!guard())return;
+   if(!canLeave())return showToast('จัดการงานสแกนค้างก่อนเปลี่ยนวิชา','warning');
+   subject=null;ticket++;panel();highlight('home');archive=false;
+   catalog=presets.slice();
+   for(const e of s.exams){
+     const code=courseOf(e);
+     if(!catalog.some(c=>c.code===code))catalog.push({code,name:e.subjectName||code,detail:'ใช้รูปแบบของชุดสอบเดิม'})
+   }
+   desk.innerHTML=title('เลือกวิชา',btn('＋ เพิ่มวิชา','newSubject()'))+'<p>เลือกวิชาเพื่อสร้างชุดสอบ พิมพ์กระดาษคำตอบ หรือตรวจข้อสอบ</p><div class="courses39">'+catalog.map((c,i)=>{
+     const exams=s.exams.filter(e=>courseOf(e)===c.code);
+     return '<button class="vcard course39" onclick="Smart.subject('+i+')"><span>'+h(c.code)+'<b>›</b></span><strong>'+h(c.name)+'</strong><small>'+h(c.detail)+'</small><footer>'+exams.length+' ชุดสอบ · ตรวจแล้ว '+exams.reduce((n,e)=>n+(s.resultCounts[e.id]||0),0)+' ใบ</footer></button>'
+   }).join('')+'</div>'
+ }
+ function pickSubject(i){
+   if(!catalog[i])return;
+   subject=catalog[i];archive=false;
+   if(!matches(s.activeExam)){School.invalidateQueue();s.sheetPrintMode='master';s.sheetClassData=null;s.sheetSelectedIds=new Set();s.sheetRoom='';s.activeExam=null;s.activeExamId='';s.pendingReview=null;s.lastPreviewCanvas=null;s.subTab='setup';s.results=[];s.extraRooms=[];appendExamRooms()}
+   data=null;rooms=[];current='';
+   renderOmrExamSelector();home()
+ }
+ function newSubject(){
+   const code=prompt('รหัสวิชา เช่น E23101')?.trim().toUpperCase();
+   if(!code)return;
+   if(!/^[A-Zก-ฮ0-9.-]{1,8}$/.test(code))return alert('รหัสวิชายาวไม่เกิน 8 ตัวอักษร');
+   const key=courseOf({courseCode:code}),i=catalog.findIndex(x=>x.code===key);
+   if(i>=0)return pickSubject(i);
+   const name=prompt('ชื่อวิชา')?.trim();if(!name)return;
+   catalog.push({code:key,name});pickSubject(catalog.length-1)
+ }
+ function create(){
+   if(view.classList.contains('previousApi'))return startCreateNewOmrExam();
+   if(!subject)return subjects();
+   if(!canLeave())return showToast('จัดการงานสแกนค้างก่อนสร้างชุดสอบ','warning');
+   ticket++;panel(true);startCreateNewOmrExam();
+   const e=s.activeExam, basic=subject.code==='E22102', reading=subject.code==='E22202';
+   Object.assign(e,{subjectName:subject.name,courseCode:subject.code.length<=8?subject.code:'',title:subject.name});
+   if(basic||reading)Object.assign(e,{questionCount:basic?35:30,choiceType:basic?'eng5':'eng4',choiceCount:basic?5:4,defaultPoints:basic?0.5:1,scaleObjTo:basic?17.5:10,hasSubjective:true,subjectiveMax:basic?2.5:10});
+   e.questions=Array.from({length:e.questionCount},()=>({ans:[],pts:e.defaultPoints,free:false}));
+   populateOmrSetupForm(e);renderOmrKeyEditor();updateOmrHeaderSummary();return true
+ }
  function work(sub){
+   if(!view.classList.contains('previousApi')&&!subject)return subjects();
+   if(subject&&!matches(s.activeExam)){if(sub==='setup')return create();home();return showToast('เลือกหรือสร้างชุดสอบในวิชานี้ก่อน','warning')}
    
    if(!guard())return;
    if(!s.activeExamId&&sub!=='setup')return showToast('สร้างและบันทึกชุดสอบก่อน','warning');
@@ -78,17 +137,17 @@ const Smart=(()=>{
  }
  function home(){
    if(view.classList.contains('previousApi'))return work('setup');
+   if(!subject)return subjects();
    if(!guard())return;
    ticket++;panel();highlight('home');
-   desk.innerHTML=title('ภาพรวมการสอบ',btn('＋ สร้างชุดสอบ','create()','main'))+
-   '<div class="vrow examActions">'+btn('วิชา / ปีการศึกษา',"tool('filter')")+btn(archive?'กลับ':'คลัง','archive()')+btn('โหลดใหม่','reload()')+'</div>'+
-   card('<div class="vstats"><b>'+s.exams.length+' ชุดสอบ</b><b>'+Object.values(s.resultCounts).reduce((a,b)=>a+b,0)+' ผลตรวจ</b></div>')+
+   desk.innerHTML=btn('‹ เลือกวิชา','subjects()')+title(subject.name,btn('＋ สร้างชุดสอบ','create()','main'))+
+   '<p>'+h(subject.code)+' · '+s.exams.filter(matches).length+' ชุดสอบ</p><div class="vrow">'+btn(archive?'กลับ':'คลัง','archive()')+btn('โหลดใหม่','reload()')+'</div>'+
    '<input class="input" placeholder="ค้นหาชุดข้อสอบ" oninput="Smart.filter(this.value)"><div id="vlist"></div>';
    filter('')
  }
  function filter(q){
-   $('vlist').innerHTML=s.exams.map((e,i)=>({e,i})).sort((a,b)=>Number(flag('pin',b.e.id))-Number(flag('pin',a.e.id))).map(({e,i})=>flag('archive',e.id)!==archive||!e.title.toLowerCase().includes(q.toLowerCase())?'':card(title((flag('pin',e.id)?'★ ':'')+e.title,btn('ตัวเลือก','examMenu('+i+')'))+
-    '<p>'+h([e.subjectName,e.academicYear].filter(Boolean).join(' · '))+' · '+e.questionCount+' ข้อ · ตรวจแล้ว '+(s.resultCounts[e.id]||0)+' คน</p>'+btn('จัดการห้องสอบ','choose('+i+')','main wide'))).join('')||card('ยังไม่มีชุดสอบที่ตรงกัน')
+   $('vlist').innerHTML=s.exams.map((e,i)=>({e,i})).sort((a,b)=>Number(flag('pin',b.e.id))-Number(flag('pin',a.e.id))).map(({e,i})=>!matches(e)||flag('archive',e.id)!==archive||!e.title.toLowerCase().includes(q.toLowerCase())?'':card(title((flag('pin',e.id)?'★ ':'')+e.title,btn('ตัวเลือก','examMenu('+i+')'))+
+    '<p>'+h([e.subjectName,e.academicYear].filter(Boolean).join(' · '))+' · '+e.questionCount+' ข้อ · ตรวจแล้ว '+(s.resultCounts[e.id]||0)+' คน</p>'+btn('กระดาษคำตอบ',"choose("+i+",'sheets')",'wide')+btn('ห้องสอบและตรวจ','choose('+i+')','main wide'))).join('')||card('ยังไม่มีชุดสอบที่ตรงกัน')
  }
  async function enter(){
    if(ready)return;
@@ -106,9 +165,12 @@ const Smart=(()=>{
  }
  async function choose(i,edit=false){
    dlg.close(); const ex=s.exams[i];
+   if(!matches(ex))return home();
+   const request=++ticket;
+   if(ex.id!==s.activeExamId&&!canLeave())return showToast('จัดการงานสแกนค้างก่อนเปลี่ยนชุดสอบ','warning');
    if(ex.id!==s.activeExamId)await selectActiveOmrExam(ex.id);
-   if(s.activeExamId!==ex.id)return;
-   if(edit)work('setup');else await load()
+   if(request!==ticket||!matches(ex)||s.activeExamId!==ex.id)return;
+   if(edit)work(edit==='sheets'?'sheets':'setup');else await load()
  }
  async function load(after){
    if(!s.activeExamId)return home();
@@ -213,7 +275,7 @@ const Smart=(()=>{
    const known=list.every(r=>r.left!==null),count=data.results.length;
    const last=rooms.indexOf(safeStorageGet(pref('resume',s.activeExamId),''));
    const next=last>=0&&!list[last].done?last:list.findIndex(r=>!r.done);
-   desk.innerHTML='<div class="vrow">'+btn('‹ ชุดสอบ','home()')+btn('ตั้งค่าสอบ',"work('setup')")+'</div>'+
+   desk.innerHTML='<div class="vrow">'+btn('‹ ชุดสอบ','home()')+btn('กระดาษคำตอบ',"work('sheets')")+btn('ตั้งค่าสอบ',"work('setup')")+'</div>'+
    '<section class="vcard examHero">'+title(s.activeExam.title,btn('＋ เพิ่มห้อง','add()','main'))+
    '<div class="examMetrics">'+[[rooms.length,'ห้องสอบ'],[count,'ตรวจแล้ว'],[known?pending:'–','รอตรวจ'],[away,'ขาดสอบ']].map(([v,t])=>'<div><strong>'+v+'</strong>'+t+'</div>').join('')+'</div>'+
    (known&&total?'<p>ตรวจแล้ว '+count+' จาก '+total+' คน · '+Math.round(100*count/total)+'%</p><progress style="width:100%" value="'+count+'" max="'+total+'"></progress>':'<p>เพิ่มรายชื่อหรือจำนวนคนเพื่อดูความคืบหน้า</p>')+
@@ -228,7 +290,7 @@ const Smart=(()=>{
  function add(){
    if(view.classList.contains('previousApi'))return addExamRoom(document.querySelector('#omrSub_scan .field button'));
    if(!s.activeExamId)return showToast('บันทึกชุดสอบก่อน','warning');
-   modal('เพิ่มห้องสอบ','<button class="vbtn main wide" onclick="Registry.pick()">เลือกจากทะเบียนทั้งโรงเรียน</button><p>เลือกห้องที่สอน หรือพิมพ์ชื่อห้องสอบพิเศษ คั่นหลายห้องด้วยจุลภาค</p><select id="classPick" class="select"><option value="">เพิ่มห้องพิเศษ</option>'+STATE.classes.map((c,i)=>'<option value="'+i+'">'+h(c.name)+'</option>').join('')+'</select><input id="newRooms" class="input" placeholder="2/5, 2/6 หรือ ม.2/1-15"><input class="input" type="number" id="size" placeholder="จำนวนคนต่อห้อง (เว้นว่างได้)">'+btn('เพิ่มห้อง','addNow()','main wide')+'<p>หรือคัดลอกห้องและรายชื่อ ไม่รวมคะแนน</p><select class="select" id="fromExam">'+s.exams.map((e,i)=>e.id===s.activeExamId?'':'<option value="'+i+'">'+h(e.title)+'</option>').join('')+'</select>'+btn('คัดลอกห้องที่ยังไม่มี','copyRooms()'))
+   modal('เพิ่มห้องสอบ','<button class="vbtn main wide" onclick="Registry.pick()">เลือกจากทะเบียนทั้งโรงเรียน</button><p>เลือกห้องที่สอน หรือพิมพ์ชื่อห้องสอบพิเศษ คั่นหลายห้องด้วยจุลภาค</p><select id="classPick" class="select"><option value="">เพิ่มห้องพิเศษ</option>'+STATE.classes.map((c,i)=>'<option value="'+i+'">'+h(c.name)+'</option>').join('')+'</select><input id="newRooms" class="input" placeholder="2/5, 2/6 หรือ ม.2/1-15"><input class="input" type="number" id="size" placeholder="จำนวนคนต่อห้อง (เว้นว่างได้)">'+btn('เพิ่มห้อง','addNow()','main wide')+'<p>หรือคัดลอกห้องและรายชื่อ ไม่รวมคะแนน</p><select class="select" id="fromExam">'+s.exams.map((e,i)=>!matches(e)||e.id===s.activeExamId?'':'<option value="'+i+'">'+h(e.title)+'</option>').join('')+'</select>'+btn('คัดลอกห้องที่ยังไม่มี','copyRooms()'))
  }
  function addNow(){
    const c=STATE.classes[$('classPick').value],n=+$('size').value;
@@ -412,20 +474,20 @@ const Smart=(()=>{
    }
    return mutate('add',{rooms:incoming})
  }
- return {projector(){dlg.close();openProjectorQrModal()},roster,filterRooms,highlight,teaching(){dlg.close();Registry.teaching()},go(tab){dlg.close();switchTab(tab)},useRegistry,linkSheet,undoScan,remember,review,copyRooms,selectExport(complete){
+ return {canLeave,subjects,subject:pickSubject,newSubject,matches,activeSubject:()=>subject,projector(){dlg.close();openProjectorQrModal()},roster,filterRooms,highlight,teaching(){dlg.close();Registry.teaching()},go(tab){dlg.close();switchTab(tab)},useRegistry,linkSheet,undoScan,remember,review,copyRooms,selectExport(complete){
    const list=School.progressRows(rooms.filter(r=>records(r).length),data.results,data.plans);
    dlg.querySelectorAll('.exportRoom').forEach((el,i)=>{const r=list[i];el.checked=!complete||!!r.total&&r.count+absent(r.room).length===r.total&&!r.missing?.some(no=>!absent(r.room).includes(+no));el.onchange()})
  },edit,attendance,undo(){if(confirm('ย้อนการย้ายคะแนนล่าสุดของชุดสอบนี้?'))mutate('undoMove',{batch:data.lastMove})},archive(){archive=!archive;home()},mark(k,i){const id=s.exams[i].id;safeStorageSet(pref(k,id),flag(k,id)?'':'yes');dlg.close();home()},enter,mode,home,filter,choose,work,add,addNow,manage,change,scores,summary,written,
- reset(){$('registryPanel').close();remember(null);ready=false;examPage='home';archive=false;current='';ticket++;dirty=false;dlg.close();desk.replaceChildren();data=null;rooms=[];task='overview'},
- close(){dlg.close()},rooms(){if(view.classList.contains('previousApi'))return School.open('progress');if(!s.activeExamId)return showToast('เลือกชุดสอบก่อนเปิดห้องสอบ','warning');if(guard())load()},reload(){if(!guard())return;ready=false;enter()},
+ reset(){subject=null;catalog=[];$('registryPanel').close();remember(null);ready=false;examPage='home';archive=false;current='';ticket++;dirty=false;dlg.close();desk.replaceChildren();data=null;rooms=[];task='overview'},
+ close(){dlg.close()},rooms(){if(!matches(s.activeExam)&&!view.classList.contains('previousApi'))return home();if(view.classList.contains('previousApi'))return School.open('progress');if(!s.activeExamId)return showToast('เลือกชุดสอบก่อนเปิดห้องสอบ','warning');if(guard())load()},reload(){if(!guard()||!canLeave())return;ready=false;enter()},
  toggle(exam){if(exam===(STATE.tab==='omr'))return;switchTab(exam?'omr':task)},
  async tool(k){dlg.close();await School.open(k);if(k==='progress'&&$('planRoom')&&rooms.includes(current))$('planRoom').value=current},
  scan(i){if(dirty)return alert('บันทึกข้อเขียนก่อนสแกน');$('omrScanRoomSelect').value=rooms[i];if(!$('omrScanRoomSelect').value)return alert('โหลดข้อมูลห้องอีกครั้ง');safeStorageSet(pref('resume',s.activeExamId),rooms[i]);work('scan')},
  all(v){desk.querySelectorAll('.pick').forEach(x=>x.checked=v)},
  calc(el,j){dirty=true;cacheWritten();el.nextElementSibling.textContent=el.validity.valid?scoreReview(s.activeExam,records(current)[j].answers,+el.value).totalScore.toFixed(2):'!'},
  examMenu(i){modal(s.exams[i].title,btn(flag('pin',s.exams[i].id)?'ถอนหมุด':'ปักหมุดในเครื่องนี้',"mark('pin',"+i+")")+btn(archive?'นำออกจากคลัง':'เก็บเข้าคลังในเครื่องนี้',"mark('archive',"+i+")")+btn('แก้ไข / เฉลย / พิมพ์','choose('+i+',true)')+btn('ทำสำเนา','copy('+i+')')+btn('ลบชุดสอบ','remove('+i+')','danger'))},
- create(){panel(true);startCreateNewOmrExam()},
- copy(i){dlg.close();const e=JSON.parse(JSON.stringify(s.exams[i]));this.create();Object.assign(s.activeExam,e,{id:'',title:e.title+' (สำเนา)',updatedMs:0});populateOmrSetupForm(s.activeExam);renderOmrKeyEditor()},
+ create,
+ copy(i){dlg.close();const e=JSON.parse(JSON.stringify(s.exams[i]));if(!this.create())return;Object.assign(s.activeExam,e,{id:'',title:e.title+' (สำเนา)',updatedMs:0});populateOmrSetupForm(s.activeExam);renderOmrKeyEditor()},
  async remove(i){dlg.close();await selectActiveOmrExam(s.exams[i].id);if(s.activeExamId===s.exams[i].id){await confirmDeleteOmrExam();home()}}
  }
 })();

@@ -150,12 +150,12 @@ const School = (() => {
   function saveKeyDraft(){
     const ex=state.activeExam;
     if (!scope||!ex)return;
-    storage('put',{ex:structuredClone(ex),expires:Date.now()+86400000},keyOf('key')).catch(message);
+    storage('put',{ex:structuredClone(ex),expires:Date.now()+86400000},keyOf('key',state.activeExamId||'new:'+Smart.activeSubject()?.code)).catch(message);
   }
   async function recoverKey(){
-    const key=keyOf('key');
+    const key=keyOf('key',state.activeExamId||'new:'+Smart.activeSubject()?.code);
     const data=await storage('get',key);
-    if(key!==keyOf('key') || !data || data.expires<Date.now() || data.ex.updatedMs!==state.activeExam?.updatedMs)throw new Error('ไม่มีร่างเฉลยที่ตรงกับชุดนี้');
+    if(key!==keyOf('key',state.activeExamId||'new:'+Smart.activeSubject()?.code) || !data || !Smart.matches(data.ex) || data.expires<Date.now() || data.ex.updatedMs!==state.activeExam?.updatedMs)throw new Error('ไม่มีร่างเฉลยที่ตรงกับชุดนี้');
     if(!confirm('เปิดร่างที่บันทึกไว้และแทนที่เฉลยบนหน้าจอหรือไม่'))return;
     state.activeExam=data.ex;
     populateOmrSetupForm(data.ex);switchOmrSubTab('key');renderOmrKeyEditor();
@@ -503,8 +503,8 @@ const School = (() => {
       }
       if(kind==='filter'){
         const fields=['subjectName','academicYear','semester'];
-        body.innerHTML=fields.map((f,i)=>'<select class="select" id="filter'+i+'"><option value="">'+['ทุกวิชา','ทุกปี','ทุกภาคเรียน'][i]+'</option>'+[...new Set(state.exams.map(x=>x[f]).filter(Boolean))].map(option).join('')+'</select>').join('')+'<div id="matches"></div>';
-        const refresh=()=>{$('matches').innerHTML=state.exams.map((x,i)=>fields.every((f,j)=>!$('filter'+j).value||String(x[f])===$('filter'+j).value)?'<button class="roomLine" data-idx="'+i+'">'+esc(x.title)+' • '+esc(x.subjectName)+' • '+esc(x.semester)+'/'+esc(x.academicYear)+'</button>':'').join('')||'ไม่พบชุดสอบ';};
+        body.innerHTML=fields.map((f,i)=>'<select class="select" id="filter'+i+'"><option value="">'+['ทุกวิชา','ทุกปี','ทุกภาคเรียน'][i]+'</option>'+[...new Set(state.exams.filter(Smart.matches).map(x=>x[f]).filter(Boolean))].map(option).join('')+'</select>').join('')+'<div id="matches"></div>';
+        const refresh=()=>{$('matches').innerHTML=state.exams.map((x,i)=>Smart.matches(x)&&fields.every((f,j)=>!$('filter'+j).value||String(x[f])===$('filter'+j).value)?'<button class="roomLine" data-idx="'+i+'">'+esc(x.title)+' • '+esc(x.subjectName)+' • '+esc(x.semester)+'/'+esc(x.academicYear)+'</button>':'').join('')||'ไม่พบชุดสอบ';};
         body.querySelectorAll('select').forEach(el=>el.onchange=refresh);refresh();
         $('matches').onclick=e=>{const x=state.exams[e.target.dataset.idx];if(x){panel.close();Smart.choose(+e.target.dataset.idx);}};
         return;
