@@ -1105,6 +1105,7 @@
               </div>
             </div>
           </div>
+          <div id="classReadStatus" role="status" style="margin:8px 0;font-size:14px"></div>
           <div id="clsStatsStrip" class="kpi-row"></div>
           <div class="card stagger-item" style="--i:2;">
             <div class="card-header">
@@ -2281,7 +2282,7 @@
             await loadClassOverview();
             if (STATE.atRiskCache.length > 0) await loadAtRiskStudents();
           } else if (STATE.tab === 'scan' || STATE.tab === 'classroom') {
-            if (STATE.currentClass) await refreshCurrentClass();
+            if (STATE.currentClass) return await refreshCurrentClass(showFeedback);
             else await loadClassOverview();
           } else if (STATE.tab === 'omr') {
             if (typeof OMR_STATE !== 'undefined' && OMR_STATE.subTab === 'scan' && OMR_STATE.batchQueue && OMR_STATE.batchQueue.length > 0) {
@@ -3096,17 +3097,27 @@
       }
     }
 
-    async function refreshCurrentClass() {
+    async function refreshCurrentClass(showFeedback = true) {
       if (!STATE.currentClass) return;
+      const request=++classLoadId, sheetName=STATE.currentClass;
+      const status=document.getElementById('classReadStatus');
+      status.textContent='กำลังอ่านข้อมูลห้อง '+sheetName+' จาก Google Sheets…';
       try {
-        const request=++classLoadId, sheetName=STATE.currentClass;
         const next=await apiTeacher('getClassData',{sheetName});
         if(request!==classLoadId||STATE.currentClass!==sheetName)return;
+        if(next?.sheetName!==sheetName || !Array.isArray(next.assignments) ||
+           !Array.isArray(next.students) || next.students.some(s=>!s.scores)){
+          throw Error('ข้อมูลห้องเรียนไม่ครบ กรุณาตรวจสอบ Apps Script');
+        }
         STATE.classData=next;
         populateAssignmentSelect(STATE.activeColIndex);
         renderClassroomSub();
-        showToast('อัปเดตข้อมูลล่าสุดแล้ว', 'success');
-      } catch (err) { showToast(err.message, 'error'); }
+        if(showFeedback) showToast(next.submissionReader>=311?'อ่านข้อมูลห้อง '+sheetName+' แล้ว':'Apps Script รุ่นเก่า กรุณาอัปเดตก่อนตรวจยอดส่งงาน',next.submissionReader>=311?'success':'warning');
+      } catch (err) {
+        if(request!==classLoadId||STATE.currentClass!==sheetName)return;
+        status.textContent='โหลดไม่สำเร็จ ข้อมูลที่แสดงอาจเป็นข้อมูลเดิม • '+err.message;
+        showToast(err.message, 'error');
+      }
     }
 
     function populateAssignmentSelect(preferColIndex) {
@@ -3558,6 +3569,8 @@
 
     function renderClassroomSub() {
       if (!STATE.classData) return;
+      document.getElementById('classReadStatus').textContent=STATE.classData.submissionReader>=311
+        ? '' : '⚠ Apps Script ยังเป็นรุ่นเดิม ยอดส่งงานอาจคลาดเคลื่อน กรุณาอัปเดต Code.gs แล้วกดโหลดใหม่';
       const a = getActiveAssignment();
       const total = STATE.classData.students.length;
       const done = a ? STATE.classData.students.filter(s => { const v = s.scores[a.colIndex]; return v !== '' && v !== null && v !== undefined && v !== false; }).length : 0;
