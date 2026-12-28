@@ -351,7 +351,7 @@ const Smart=(()=>{
    modal('เลขที่ '+rec.no+' • '+rec.fullName,photos(rec)+(current.startsWith(prefix)?btn('แก้เลขที่และชื่อ','edit('+j+')'):'')+
      '<p>แตะตัวเลือกเพื่อเพิ่มหรือเอาคำตอบออก</p><div id="correctGrid"></div><button class="vbtn main" id="saveAnswers"></button>');
    function render(){
-     $('correctGrid').innerHTML=answers.map((a,i)=>'<div class="vrow"><b>'+(i+1)+'</b>'+labels.map((l,c)=>'<button data-q="'+i+'" data-c="'+c+'" class="vbtn '+(a.includes(c)?'main':'')+'">'+h(l)+'</button>').join('')+'</div>').join('');
+     $('correctGrid').innerHTML=answers.map((a,i)=>'<div class="vrow"><b>'+(i+1)+'</b>'+(basic35(ex)&&i<30?labels.slice(0,4):labels).map((l,c)=>'<button data-q="'+i+'" data-c="'+c+'" class="vbtn '+(a.includes(c)?'main':'')+'">'+h(l)+'</button>').join('')+'</div>').join('');
      $('saveAnswers').textContent='บันทึกคะแนน '+rec.totalScore+' → '+scoreReview(ex,answers,rec.subjScore).totalScore;
    }
    render();

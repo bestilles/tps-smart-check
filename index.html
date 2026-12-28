@@ -1315,6 +1315,8 @@
                 <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">สร้างกระดาษคำตอบ A4 / ครึ่งแผ่น A5 ดาวน์โหลดหรือพิมพ์แจกนักเรียน แล้วสแกนตรวจพร้อมซิงก์ลง Google Sheet อัตโนมัติ</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" onclick="document.getElementById('basic35File').click()">นำเข้าเฉลย E22102</button>
+                <input hidden id="basic35File" type="file" accept=".json,application/json" onchange="importBasicEnglish(this)">
                 <button class="btn btn-sm btn-primary" onclick="startCreateNewOmrExam()">+ สร้างข้อสอบชุดใหม่</button>
                 <button class="btn btn-sm" onclick="loadOmrExamsFromServer(true)">โหลดรายการ</button>
               </div>
@@ -1329,6 +1331,7 @@
               </div>
             </div>
 
+            <p id="basic35Info" hidden>แบบ E22102 • ตัวชี้วัด 16 ข้อ 1–20 / 5 ข้อ 21–25 / 7 ข้อ 26–30 / 3 ข้อ 31–35<br>ตรวจรอยฝน E ที่เขียนเพิ่มนอกช่องในกลุ่มสุดท้ายก่อนบันทึก ใช้กระดาษต้นฉบับเท่านั้น</p>
             <div class="segmented examSteps" style="width:100%;justify-content:flex-start;">
               <button id="omrTabBtn_setup" class="active" onclick="switchOmrSubTab('setup')">ตั้งค่าชุดสอบ</button>
               <button id="omrTabBtn_key" onclick="switchOmrSubTab('key')">เฉลยและเกณฑ์</button>

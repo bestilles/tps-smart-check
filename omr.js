@@ -171,6 +171,31 @@ function clearOmrCustomLogo() {
  * - บล็อกที่ 0 (ซ้ายสุด): Number (เลขที่ 2 หลัก 00–99, แถว 0..9 อยู่ที่ k = 3..12, คอลัมน์วงกลม u = 3/unitsX, 4/unitsX)
  * - บล็อกที่ 1..numQCols: ข้อสอบปรนัย (แถวข้อที่ r=0..rowsPerCol-1 อยู่ที่ k = 2 + r, วงกลมตัวเลือก c อยู่ที่ u = (3 + c)/unitsX)
  */
+// Printed midterm form E22102. Persist with the existing exam fields.
+function basic35(ex){
+  return ex?.courseCode==='E22102'&&Number(ex.questionCount)===35&&ex.choiceType==='eng5'&&ex.paperMode==='tak_evalbee'
+}
+async function importBasicEnglish(input){
+  const file=input.files[0];input.value='';
+  if(!file)return;
+  try{
+    const k=JSON.parse(await file.text());
+    if(k.course!=='E22102'||!Array.isArray(k.groups)||k.groups.length!==5||
+       k.groups.some((g,i)=>typeof g!=='string'||g.length!==(i<2?10:5)||!(i===4?/^[A-E]+$/:/^[A-D]+$/).test(g)))throw Error('ไฟล์ไม่ตรงกับ E22102 แบบ 35 ข้อ');
+    const s=OMR_STATE;
+    if(s.isProcessingScan||s.savingBatch||s.batchQueue.some(x=>!x.saved)||s.pendingReview)throw Error('บันทึกงานสแกนที่ค้างก่อน');
+    if(!confirm('เปิดชุดใหม่ E22102 ปรนัย 35 ข้อ 17.5 คะแนน ข้อเขียน 2.5 คะแนน ตรวจเฉลยก่อนบันทึก ชุดปัจจุบันที่ยังไม่บันทึกจะถูกปิด'))return;
+    startCreateNewOmrExam();
+    const ex=s.activeExam;
+    Object.assign(ex,{title:'Basic English E22102 • Midterm 2/2569',courseCode:k.course,subjectName:'Basic English',choiceType:'eng5',choiceCount:5,questionCount:35,defaultPoints:0.5,scaleObjTo:17.5,hasSubjective:true,subjectiveMax:2.5,questions:Array.from(k.groups.join(''),v=>({ans:['ABCDE'.indexOf(v)],pts:0.5,free:false}))});
+    populateOmrSetupForm(ex);renderOmrKeyEditor();updateOmrHeaderSummary();switchOmrSubTab('key');
+  }catch(e){showToast(e.message,'error')}
+}
+function basic35Slot(q){
+  if(q<20)return [1+Math.floor(q/10),2+q%10];
+  if(q<25)return [3,2+q%5];
+  return [q<30?1:2,15+q%5]
+}
 function getEvalBeeLatticeSpec(examCfg) {
   const qCount = Math.min(100, Math.max(5, Number(examCfg.questionCount) || 30));
   const labels = getChoiceLabels(examCfg.choiceType);
@@ -1009,6 +1034,7 @@ function renderSingleA5HalfFrame(ctx, originX, originY, frameW, frameH, examCfg,
 }
 
 async function renderOmrA4PageCanvas(examCfg, studentsPairOrSingle, termText) {
+  if(basic35(examCfg))throw Error('ใช้กระดาษต้นฉบับ E22102');
   const isHalf = examCfg.paperMode === 'a5_2up' && Number(examCfg.questionCount) <= 30;
   if (!isHalf) {
     const stu = Array.isArray(studentsPairOrSingle) ? studentsPairOrSingle[0] : studentsPairOrSingle;
@@ -1615,9 +1641,7 @@ function gradeEvalBeeLatticeSheet(sourceCanvas, lattice, activeExam) {
   let rawObjScore = 0, maxRawObjScore = 0;
 
   for (let q = 0; q < qCount; q++) {
-    const qb = Math.floor(q / rowsPerCol) + 1;
-    const rInCol = q % rowsPerCol;
-    const kGlobal = 2 + rInCol;
+    const [qb,kGlobal]=basic35(activeExam)?basic35Slot(q):[Math.floor(q/rowsPerCol)+1,2+q%rowsPerCol];
     const rule = (activeExam.questions && activeExam.questions[q]) || {};
     const pts = (rule.pts !== undefined && rule.pts !== null && !isNaN(Number(rule.pts))) ? Number(rule.pts) : defaultPts;
     const isFree = Boolean(rule.free);
@@ -1631,16 +1655,16 @@ function gradeEvalBeeLatticeSheet(sourceCanvas, lattice, activeExam) {
       continue;
     }
 
-    const cal = blockCalibrations[qb];
+    const cal = basic35(activeExam)?{u0:2.5/8,du:1/8}:blockCalibrations[qb];
     const scores = [];
-    for (let c = 0; c < cCount; c++) {
+    for (let c = 0; c < (basic35(activeExam)&&q<30?4:cCount); c++) {
       const cx = (qb + cal.u0 + c * cal.du) * cellW;
       const cy = kGlobal * pitchY;
       scores.push(measureDiskDarkness(warped.gray, bin, warped.width, warped.height, cx, cy, bubbleRad));
     }
     const marked = detectMarkedIndicesInGroup(scores, 0.25, 0.14);
     const strength = Math.max(...scores);
-    if (marked.length !== 1 || strength < .48 || scores.some((v,c)=>v>.18 && !marked.includes(c))) flagged.push(q+1);
+    if ((basic35(activeExam)&&q>=30&&(marked.includes(4)||scores[4]>.15)) || marked.length !== 1 || strength < .48 || scores.some((v,c)=>v>.18 && !marked.includes(c))) flagged.push(q+1);
     answers.push(marked);
 
     if (isFree) {
@@ -2044,9 +2068,12 @@ function scanOmrFromImageCanvas(imgCanvas, activeExam, opts = {}) {
         candCanvas = rotateCanvas90Steps(candCanvas, 2);
         prep = extractGrayAndBin(candCanvas);
         const uprightLattice = detectEvalBeeFiducialLattice(prep.gray, prep.bin, prep.w, prep.h, spec);
-        if (uprightLattice) lattice = uprightLattice;
+        if (!uprightLattice)continue;
+        lattice = uprightLattice;
       }
 
+      if(basic35(activeExam)&&(lattice.numBlocks!==4||lattice.numRowIntervals!==4))continue;
+      if(!basic35(activeExam)&&Number(activeExam.questionCount)===30&&lattice.numBlocks===4&&lattice.numRowIntervals===4)return {found:false,error:'ตารางต่างจากแบบ 30 ข้อ ตรวจสอบว่าเป็น E22102 หรือไม่'};
       const graded = gradeEvalBeeLatticeSheet(candCanvas, lattice, activeExam);
       return validateOmrScanExam(
         Object.assign({ found: true, quad: lattice.quad, latticePoints: lattice.grid.flat().filter(Boolean), width: prep.w, height: prep.h }, graded),
@@ -2232,6 +2259,7 @@ function updateOmrHeaderSummary() {
 }
 
 function switchOmrSubTab(sub) {
+  if(sub==='sheets'&&basic35(OMR_STATE.activeExam))return showToast('E22102 ใช้กระดาษต้นฉบับที่พิมพ์ไว้เท่านั้น','warning');
   if (sub !== 'scan') stopOmrCamera();
   if ((sub === 'sheets' || sub === 'scan' || sub === 'results') && (!OMR_STATE.activeExam || !OMR_STATE.activeExam.id)) {
     showToast('กรุณากด “บันทึกชุดข้อสอบ & เฉลย” ก่อนพิมพ์หรือสแกนครับ', 'warning');
@@ -2278,6 +2306,7 @@ function populateOmrSetupForm(ex) {
   document.getElementById('omrTitleInput').value = ex.title || '';
   document.getElementById('omrQCountInput').value = ex.questionCount || 30;
   document.getElementById('omrChoiceTypeSelect').value = ex.choiceType || 'eng4';
+  document.getElementById('basic35Info').hidden=!basic35(ex);
   const pm = ex.paperMode === 'a5_2up' ? 'a5_2up' : 'tak_evalbee';
   document.getElementById('omrPaperModeSelect').value = pm;
   document.getElementById('omrDefaultPtsInput').value = ex.defaultPoints ?? 1;
@@ -2379,7 +2408,7 @@ function renderOmrKeyEditor() {
 
   wrap.innerHTML = ex.questions.map((q, qIdx) => {
     const ansSet = new Set(q.ans || []);
-    const btns = labels.map((lbl, cIdx) => {
+    const btns = (basic35(ex)&&qIdx<30?labels.slice(0,4):labels).map((lbl, cIdx) => {
       const active = ansSet.has(cIdx);
       return `<button type="button" class="chip-btn ${active ? 'chip-full' : ''}" style="min-width:38px;height:36px;padding:0 10px;font-size:14px;" onclick="toggleOmrKeyChoice(${qIdx}, ${cIdx})">${escapeHtml(lbl)}</button>`;
     }).join('');
@@ -2441,6 +2470,7 @@ function applyQuickKeyString() {
   const numeric = ex.choiceType === 'num4' || ex.choiceType === 'num5';
   const source = String(raw).toUpperCase().replace(/^\s*\d+[.)]\s*/gm, '');
   const tokens = source.replace(numeric ? /[\s,.:;-]+/g : /[\s,.\d:-]+/g, '').split('');
+  if(basic35(ex)&&!/^[ABCD]{30}[ABCDE]{5}$/.test(tokens.join('')))return showToast('ต้องมีเฉลย A–D 30 ข้อ ตามด้วย A–E อีก 5 ข้อ','warning');
   let matched = 0;
   for (let i = 0; i < Math.min(ex.questionCount, tokens.length); i++) {
     const idx = labels.findIndex(l => l.toUpperCase() === tokens[i]);
@@ -2453,6 +2483,7 @@ function applyQuickKeyString() {
 async function saveActiveOmrExamToServer() {
   syncOmrSetupInputsToModel();
   const ex = OMR_STATE.activeExam;
+  if(!document.getElementById('basic35Info').hidden&&(!basic35(ex)||ex.wrongPenalty!==0||ex.roundingMode!=='exact2'||ex.scaleObjTo!==17.5||!ex.hasSubjective||ex.subjectiveMax!==2.5||ex.questions.some((q,i)=>q.pts!==0.5||(!q.free&&(!q.ans.length||q.ans.some(a=>a>=(i<30?4:5)))))))return showToast('ตรวจรูปแบบ E22102 และเฉลยทั้ง 35 ข้อก่อนบันทึก','warning');
   if (!ex.title) {
     switchOmrSubTab('setup');
     document.getElementById('omrTitleInput').focus();
@@ -2613,6 +2644,7 @@ async function downloadOmrPreviewPng() {
 }
 
 async function printOmrAnswerSheets() {
+  if(basic35(OMR_STATE.activeExam))return showToast('ใช้กระดาษต้นฉบับ E22102','warning');
   syncOmrSetupInputsToModel();
   const ex = OMR_STATE.activeExam;
   if (!ex) return;

@@ -269,10 +269,11 @@ const School = (() => {
     const r=review.scanRes, ex=state.activeExam, labels=getChoiceLabels(ex.choiceType);
     const root=$('answerEdit'), flags=r.flagged||[];
     root.innerHTML='<div>ภาพด้านล่างแสดงผลอ่านครั้งแรก • แตะตัวเลือกเพื่อแก้คำตอบ</div>'+
+      (basic35(ex)?'<p>ข้อ 31–35 ตรวจรอยฝน E นอกวงพิมพ์ก่อนยืนยัน โดยเฉพาะข้อที่เว้นว่าง</p>':'')+
       (r.roomWarning?'<p>'+esc(r.roomWarning)+'</p>':'')+
       (flags.length?'<strong>ตรวจช่องว่าง ฝนซ้ำ หรือรอยจาง '+flags.join(', ')+'</strong>':'')+
       '<details '+(pending(r)?'open':'')+'><summary>ทบทวนคำตอบ '+ex.questionCount+' ข้อ</summary><div class="answers">'+r.answers.map((a,i)=>
-        '<div class="'+(flags.includes(i+1)?'warn':'')+'"><b>'+(i+1)+'</b>'+labels.map((l,c)=>'<button type="button" data-q="'+i+'" data-c="'+c+'" aria-pressed="'+a.includes(c)+'">'+esc(l)+'</button>').join('')+'</div>').join('')+'</div></details>'+
+        '<div class="'+(flags.includes(i+1)?'warn':'')+'"><b>'+(i+1)+'</b>'+(basic35(ex)&&i<30?labels.slice(0,4):labels).map((l,c)=>'<button type="button" data-q="'+i+'" data-c="'+c+'" aria-pressed="'+a.includes(c)+'">'+esc(l)+'</button>').join('')+'</div>').join('')+'</div></details>'+
       (pending(r)?'<button class="btn btn-primary" data-ok="1">ตรวจทานแล้ว</button>':'');
     root.onclick=e=>{
       const b=e.target.closest('button');if(!b||review!==state.pendingReview)return;
