@@ -3570,7 +3570,7 @@ async function commitOmrScanRecords(records, storeOnly = false) {
     const syncTxt = res.syncedCells > 0 ? ` + ซิงก์ลงชีต (${res.targetDesc}) แล้ว` : '';
     const first = (res.results && res.results[0]) || records[0];
     Smart.remember(records.length===1&&res.addedCount===1?first:null);
-    if(navigator.vibrate)navigator.vibrate(40);
+    try { if(STATE.prefs.vibrate) navigator.vibrate?.(40); } catch {}
     if(res.kept?.length)showToast('เก็บผลเดิม '+res.kept.length+' คน · บันทึกผลใหม่ '+res.savedCount+' คน','success');
     else showToast(`บันทึกผลสอบ ${records.length === 1 ? first.fullName : `${records.length} คน`} สำเร็จ${syncTxt}`, 'success');
     return true;

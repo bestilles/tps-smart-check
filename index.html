@@ -1758,6 +1758,8 @@
                 <div class="switch-row"><div><div style="font-weight:600;font-size:14px;">ป้องกันการบันทึกทับ</div><div style="font-size:12px;color:var(--text-muted);">เตือนก่อนถ้าช่องนั้นมีคะแนนอยู่แล้ว</div></div><label class="toggle"><input id="optPreventOverwrite" type="checkbox" onchange="savePrefs()" /><span class="slider"></span></label></div>
                 <div class="switch-row"><div><div style="font-weight:600;font-size:14px;">เสียง Beep เมื่อสแกนติด</div><div style="font-size:12px;color:var(--text-muted);">ส่งเสียงสั้น ๆ ยืนยันการตรวจงาน</div></div><label class="toggle"><input id="optBeep" type="checkbox" onchange="savePrefs()" /><span class="slider"></span></label></div>
                 <div class="switch-row"><div><div style="font-weight:600;font-size:14px;">สั่นแจ้งเตือน (Vibrate)</div><div style="font-size:12px;color:var(--text-muted);">รองรับบนอุปกรณ์ที่เปิดใช้งานการสั่น</div></div><label class="toggle"><input id="optVibrate" type="checkbox" onchange="savePrefs()" /><span class="slider"></span></label></div>
+                <button class="btn btn-sm" onclick="testScanFeedback()">ทดสอบเสียงและการสั่น</button>
+                <p id="scanFeedbackStatus" role="status" style="font-size:13px;color:var(--text-muted)"></p>
               </div>
 
               <div class="card stagger-item" style="--i:1;">
@@ -3144,7 +3146,7 @@
     // ===== Camera & QR Scanner =====
     async function toggleCamera() {
       if (STATE.cameraActive) { await stopCameraSafe(); return; }
-      if (!window.Html5Qrcode) return showToast('ไม่พบไลบรารีสแกน QR กรุณาตรวจสอบอินเทอร์เน็ต', 'error');
+      enableScanAudio();if (!window.Html5Qrcode) return showToast('ไม่พบไลบรารีสแกน QR กรุณาตรวจสอบอินเทอร์เน็ต', 'error');
       try {
         document.getElementById('scannerPlaceholder').classList.add('hidden'); STATE.scanner = new Html5Qrcode('qr-reader');
         await STATE.scanner.start({ facingMode: 'environment' }, { fps: 12, qrbox: (w, h) => { const s = Math.round(Math.min(w, h) * 0.68); return { width: s, height: s }; } }, (decoded) => onQrScanned(decoded), () => {});
@@ -3154,7 +3156,7 @@
     function checkTorchSupport() { try { const caps = STATE.scanner && STATE.scanner.getRunningTrackCapabilities && STATE.scanner.getRunningTrackCapabilities(); document.getElementById('btnTorch').classList.toggle('hidden', !(caps && caps.torch)); } catch (_) { document.getElementById('btnTorch').classList.add('hidden'); } }
     async function toggleTorch() { if (!STATE.scanner || !STATE.cameraActive) return; STATE.torchOn = !STATE.torchOn; try { await STATE.scanner.applyVideoConstraints({ advanced: [{ torch: STATE.torchOn }] }); document.getElementById('btnTorch').classList.toggle('btn-primary', STATE.torchOn); } catch (_) { STATE.torchOn = false; } }
     async function stopCameraSafe() { if (typeof stopOmrCamera === 'function') stopOmrCamera(); if (STATE.scanner) { try { if (STATE.cameraActive) await STATE.scanner.stop(); } catch (_) {} try { STATE.scanner.clear(); } catch (_) {} STATE.scanner = null; } STATE.cameraActive = false; STATE.torchOn = false; updateCameraBtnUI(false); const ph = document.getElementById('scannerPlaceholder'); if (ph) ph.classList.remove('hidden'); const t = document.getElementById('btnTorch'); if (t) t.classList.add('hidden'); }
-    async function handlePhotoScan(e) { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; if (!window.Html5Qrcode) return showToast('ไม่พบไลบรารีสแกน QR', 'error'); const tmp = new Html5Qrcode('qr-file-reader'); try { onQrScanned(await tmp.scanFile(f, false)); } catch (_) { showToast('ไม่พบ QR Code ในรูปภาพนี้', 'error'); } finally { try { tmp.clear(); } catch (_) {} } }
+    async function handlePhotoScan(e) { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; enableScanAudio();if (!window.Html5Qrcode) return showToast('ไม่พบไลบรารีสแกน QR', 'error'); const tmp = new Html5Qrcode('qr-file-reader'); try { onQrScanned(await tmp.scanFile(f, false)); } catch (_) { showToast('ไม่พบ QR Code ในรูปภาพนี้', 'error'); } finally { try { tmp.clear(); } catch (_) {} } }
     function handleManualScan() { const i = document.getElementById('manualInput'); const v = i.value.trim(); if (!v) return; i.value = ''; onQrScanned(v, true); }
 
     function onQrScanned(rawText, bypass = false) {
@@ -3171,6 +3173,7 @@
         return;
       }
       document.getElementById('wrongClassBanner').classList.add('hidden');
+      if(!identifier){playFeedback(false);return showToast('QR ไม่มีรหัสนักเรียน','warning')}
       const isNumIdent = /^\d+$/.test(identifier);
       const s = STATE.classData.students.find(x =>
         x.studentId === identifier ||
@@ -3386,7 +3389,12 @@
       };
 
       try {
+        const badge=document.getElementById('curStuStatusBadge');
+        const active=()=>STATE.currentClass===payload.sheetName&&STATE.activeStudentId===s.studentId&&STATE.activeColIndex===a.colIndex;
+        if(active()){badge.className='badge badge-warning';badge.textContent='กำลังบันทึก…'}
         const res = await apiTeacher('saveScore', payload);
+        if(!res?.success||(a.isCheckbox&&(!res.isCheckbox||res.score!==normalizedVal)))throw Error('สถานะช่องติ๊กไม่ตรงกัน กรุณาโหลดห้องใหม่');
+        if(active())showStudentForScoring(s,false);
         if (res && res.checkedAt && s.meta[a.colIndex]) {
           s.meta[a.colIndex].checkedAt = res.checkedAt;
         }
@@ -3395,6 +3403,7 @@
         showToast(`บันทึก ${s.fullName}${statusSuffix} เรียบร้อย`, 'success');
       } catch (err) {
         if (isNetworkError(err)) {
+          if(STATE.activeStudentId===s.studentId&&STATE.activeColIndex===a.colIndex)document.getElementById('curStuStatusBadge').textContent='รอซิงก์';
           STATE.offlineQueue.push(payload);
           safeStorageSet('tps_offline_queue', JSON.stringify(STATE.offlineQueue));
           updateOfflineUI();
@@ -3475,12 +3484,13 @@
       try {
         const res = await apiTeacher('batchSaveScores', { items: queueSnapshot });
         const newlyAdded = STATE.offlineQueue.slice(queueSnapshot.length);
-        STATE.offlineQueue = newlyAdded;
+        const failed=queueSnapshot.filter((item,i)=>res?.results?.[i]?.success!==true);
+        STATE.offlineQueue = failed.concat(newlyAdded);
         safeStorageSet('tps_offline_queue', JSON.stringify(STATE.offlineQueue));
         updateOfflineUI();
 
         const syncedCount = (res && res.syncedCount) || 0;
-        const failedCount = (res && res.failedCount) || 0;
+        const failedCount = failed.length;
         if (syncedCount > 0) invalidateClientAnalytics();
         if (failedCount > 0) {
           showToast(`ซิงก์สำเร็จ ${syncedCount} รายการ, ถูกปฏิเสธ ${failedCount} รายการ`, 'warning');
@@ -4336,10 +4346,48 @@
     }
 
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-    function playFeedback(ok) {
-      if (STATE.prefs.vibrate && navigator.vibrate) navigator.vibrate(ok ? 60 : [80, 50, 80]);
-      if (!STATE.prefs.beep) return;
-      try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = ok ? 880 : 280; gain.gain.value = 0.08; osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, ok ? 100 : 180); } catch (_) {}
+    let scanAudio;
+    function enableScanAudio(){
+      if(!STATE.prefs.beep)return;
+      try{
+        const Audio=window.AudioContext||window.webkitAudioContext;
+        if(!Audio)return;
+        if(!scanAudio||scanAudio.state==='closed')scanAudio=new Audio();
+        if(scanAudio.state!=='running')scanAudio.resume().catch(()=>{});
+        return scanAudio;
+      }catch(_){}
+    }
+    document.addEventListener('click',e=>{
+      if(e.target.closest('#teacherApp')&&scanAudio?.state!=='running')enableScanAudio()
+    },true);
+    function playFeedback(ok){
+      let vibration=false;
+      try{if(STATE.prefs.vibrate&&navigator.vibrate)vibration=navigator.vibrate(ok?110:[100,55,100])}catch(_){}
+      const card=document.getElementById('currentStudentCard');
+      if(STATE.tab==='scan'&&card&&card.animate){
+        card.animate([{boxShadow:'0 0 0 4px '+(ok?'#16b887':'#ed5555')},{boxShadow:'0 0 0 0 transparent'}],{duration:550});
+      }
+      const ctx=enableScanAudio();
+      if(ctx)try{
+        const osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
+        osc.connect(gain);gain.connect(ctx.destination);
+        osc.frequency.value=ok?920:310;
+        const end=t+(ok ? .16 : .26);
+        gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.24,t+.012);
+        gain.gain.exponentialRampToValueAtTime(.001,end);
+        osc.start(t);osc.stop(end+.01);
+        osc.onended=()=>{osc.disconnect();gain.disconnect()};
+      }catch(_){}
+      return vibration;
+    }
+    function testScanFeedback(){
+      const vibrated=playFeedback(true);
+      setTimeout(()=>{
+        document.getElementById('scanFeedbackStatus').textContent=[
+          !STATE.prefs.beep?'ปิดเสียงอยู่':scanAudio?.state==='running'?'ส่งเสียงทดสอบแล้ว หากไม่ได้ยินให้ตรวจระดับเสียงและโหมดเงียบ':'เปิดเสียงไม่ได้ ลองแตะทดสอบอีกครั้ง',
+          !STATE.prefs.vibrate?'ปิดการสั่นอยู่':vibrated?'ส่งคำสั่งสั่นแล้ว':'อุปกรณ์หรือเบราว์เซอร์นี้ไม่รองรับการสั่นหรือปิดกั้นอยู่'
+        ].join(' · ')
+      },240)
     }
     let toastTimer = null;
     function showToast(msg, type = '') { const t = document.getElementById('toast'); t.textContent = msg; t.className = `toast ${type}`; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2600); }
