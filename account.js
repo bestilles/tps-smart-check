@@ -154,7 +154,6 @@ const Account=(()=>{
  }
  async function boot(){
    const wantStudent=new URLSearchParams(location.search).get('mode')==='student'
-   const resumeTeacherTab=safeSessionGet('tps_in_teacher_tab','')==='1'
    $('aForm').onsubmit=submit
    const saved=readSavedDevice()
    if((saved&&saved.role==='teacher')||safeStorageGet('tps_auth41','')==='1')setAuth41(true)
@@ -168,26 +167,6 @@ const Account=(()=>{
      return
    }
 
-   // หากครูกำลังเปิดทำงานอยู่ในแท็บนี้แล้วกด Refresh หน้าเว็บ ให้กลับเข้าหน้าทำงานครูต่อทันที
-   if(resumeTeacherTab&&saved&&saved.role==='teacher'){
-     setAuth41(true)
-     try{
-       const cfg=await apiPost('getPortalConfig')
-       if(cfg?.termLabel){$('aTerm').textContent=cfg.termLabel;applyTermBadges(cfg.termLabel,cfg.subjectName)}
-       if(cfg?.authVersion===41){
-         await enter(saved)
-         return
-       }
-     }catch(err){
-       if(!isNetworkError(err))forget()
-       else{
-         STATE.token=saved.token;STATE.isDefaultPin=false;enterTeacherApp()
-         return
-       }
-     }
-   }
-
-   // หน้าแรก: แสดง 2 ปุ่มแยกชัดเจน (นักเรียน / ครูผู้สอน) เหมือนเดิม!
    backToRoles()
    configReady=loadAuthConfig()
    await configReady

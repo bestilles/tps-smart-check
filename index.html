@@ -749,8 +749,8 @@
           <span id="roleTermBadge" class="badge badge-primary">คะแนนเก็บ 2/69</span>
           <button class="btn btn-icon theme-toggle-btn" onclick="toggleDarkMode()" title="สลับโหมดมืด"></button>
         </div>
-        <h2 class="stagger-item" style="--i:2;margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-0.02em;">เข้าใช้งาน</h2>
-        <p class="stagger-item" style="--i:3;margin:0 0 20px;font-size:14px;color:var(--text-muted);">เลือกเพื่อเข้าสู่หน้าที่ต้องการ</p>
+        <h2 class="stagger-item" style="--i:2;margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-0.02em;">เลือกผู้ใช้งาน</h2>
+        <p class="stagger-item" style="--i:3;margin:0 0 20px;font-size:14px;color:var(--text-muted);">คุณต้องการเข้าใช้งานในฐานะใคร</p>
 
         <div style="display:grid;gap:12px;">
           <button class="role-card student-role stagger-item" style="--i:4;" onclick="openStudentPortal()">
@@ -2473,7 +2473,6 @@
     }
 
     function enterTeacherApp() {
-      safeSessionSet('tps_in_teacher_tab', '1');
       STATE.systemConfig = null;
       hideAllScreens();
       document.getElementById('teacherApp').classList.remove('hidden');

@@ -139,3 +139,30 @@ body table tbody tr:hover{background:var(--primary-soft)}
 #admin41 :is(input,select,details,.vrow),#aResult{margin:12px 0;overflow-wrap:anywhere}
 #admin41 a{color:var(--primary)}
 @media(max-width:790px){.accessShell{grid-template-columns:1fr;max-width:480px;border-radius:24px}.accessCover{padding:23px;gap:12px}.accessCover>div:nth-child(2){display:none}.accessBody{padding:24px}.accessBody h2{font-size:24px}.accessBrand{font-size:18px}#account41{padding:calc(16px + env(safe-area-inset-top)) 14px 22px}}
+
+/* Keep the actual page title readable alongside the room and toolbar. */
+@media screen and (max-width:1100px){
+ #teacherTopbar .topbar-left{flex-wrap:wrap;gap:3px 8px}
+ #teacherTopbar #topbarTitle{font-size:15px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;overflow:visible}
+ #teacherTopbar #topbarTitle::after{content:none}
+ #teacherTopbar #topbarRoomBadge{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+}
+@media screen and (max-width:480px){
+ #teacherTopbar .brand-square{display:none!important}
+ #teacherTopbar .topbar-right{flex-wrap:wrap;justify-content:flex-end;max-width:50%}
+}
+@media screen and (max-width:600px){
+ #portalStickyBar .portal-sticky-inner{flex-wrap:wrap;gap:6px}
+ #portalStickyBar .portal-sticky-inner>div{max-width:100%;margin-left:auto}
+ #portalStickyBar #studentTermBadge{white-space:normal;overflow-wrap:anywhere;min-width:0}
+ #portalStickyBar .btn-icon{flex-shrink:0}
+}
+#studentResultArea .stu-hero{overflow-wrap:anywhere}
+@media screen and (max-width:767px){
+ html{scroll-padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+ #teacherApp #phoneMenu::before{
+   content:"";position:fixed;inset:auto 0 0;height:calc(70px + env(safe-area-inset-bottom));
+   z-index:39;background:linear-gradient(transparent,var(--bg) 8px);pointer-events:auto
+ }
+ #teacherApp #phoneMenu #smartNav button{font-size:11px;font-weight:500;line-height:15px}
+}
