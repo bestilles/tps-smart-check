@@ -1,9 +1,33 @@
 const Account=(()=>{
  const $=id=>document.getElementById(id),el=$('account41'),dialog=$('admin41'),esc=t=>escapeHtml(String(t??''))
- let active=false,busy=false,session=null,mode='login',challenge='',generation=0
+ let active=false,busy=false,session=null,mode='login',challenge='',generation=0,configReady=null
+ function setAuth41(on){
+   active=Boolean(on)
+   document.documentElement.classList.toggle('auth41',active)
+   if(active)safeStorageSet('tps_auth41','1');else safeStorageRemove('tps_auth41')
+ }
+ function readSavedDevice(){
+   try{
+     const raw=safeStorageGet('device41','')||safeSessionGet('device41','')
+     if(!raw)return null
+     const parsed=JSON.parse(raw)
+     return (parsed&&parsed.token&&parsed.exp>Date.now())?parsed:null
+   }catch(_){return null}
+ }
+ function syncRoleCardBadge(){
+   const saved=readSavedDevice()
+   const isSavedTeacher=Boolean(saved&&saved.role==='teacher')
+   const b=$('teacherSavedBadge'),desc=$('teacherRoleDesc')
+   if(b)b.classList.toggle('hidden',!isSavedTeacher)
+   if(desc)desc.textContent=isSavedTeacher
+     ?'เข้าใช้งานได้ทันที (จำบัญชีเครื่องนี้ไว้แล้ว)'
+     :'เข้าสู่ระบบเพื่อตรวจงาน ตรวจข้อสอบ และจัดการห้องเรียน'
+ }
  function forget(){
-   generation++;session=null;document.documentElement.classList.remove('studentSession');safeStorageRemove('device41');safeSessionRemove('device41');clearTeacherSession()
+   generation++;session=null;document.documentElement.classList.remove('studentSession')
+   safeStorageRemove('device41');safeSessionRemove('device41');safeSessionRemove('tps_in_teacher_tab');clearTeacherSession()
    STATE.lastStudentReport=null;$('studentResultArea').replaceChildren()
+   syncRoleCardBadge()
  }
  function exit(){
    const old=session?.token||STATE.token
@@ -18,17 +42,15 @@ const Account=(()=>{
  function draw(m,info=''){
    mode=m;challenge=''
    const signup=m==='register',reset=m==='reset',login=m==='login'
-   $('aTitle').textContent=signup?'สร้างบัญชีครูผู้สอน':reset?'ตั้งรหัสผ่านใหม่':'ยินดีต้อนรับ'
-   $('aHelp').textContent=signup?'ใช้รหัสเชิญส่วนตัวจากผู้ดูแลระบบ ยืนยันอีเมลเพื่อกู้คืนบัญชีได้ในภายหลัง':reset?'รับรหัสที่อีเมลที่ยืนยันไว้ มีอายุ 10 นาที':'เข้าสู่ระบบสำหรับครูผู้สอน (นักเรียนกดปุ่มสีเขียวด้านล่างเพื่อดูคะแนนได้ทันที)'
+   $('aTitle').textContent=signup?'สร้างบัญชีครูผู้สอน':reset?'ตั้งรหัสผ่านใหม่':'เข้าสู่ระบบครูผู้สอน'
+   $('aHelp').textContent=signup?'ใช้รหัสเชิญส่วนตัวจากผู้ดูแลระบบ ยืนยันอีเมลเพื่อกู้คืนบัญชีได้ในภายหลัง':reset?'รับรหัสที่อีเมลที่ยืนยันไว้ มีอายุ 10 นาที':'กรอกชื่อผู้ใช้และรหัสผ่าน (ระบบจะจำเครื่องนี้ไว้ให้เข้าครั้งหน้าได้ทันที)'
    const field=(id,label,auto='off',type='text',required=true)=>'<label>'+label+'<input class="input" id="'+id+'" type="'+type+'" autocomplete="'+auto+'" '+(required?'required':'')+'></label>'
    $('aFields').innerHTML=(signup?field('aInvite','รหัสเชิญครั้งเดียว')+field('aEmail','อีเมล','email','email')+field('aUser','ชื่อผู้ใช้ · เริ่มด้วยตัวอักษรอังกฤษ 3–32 ตัว','username')+field('aPhone','เบอร์โทรสำหรับเข้าสู่ระบบ (ถ้ามี)','tel','tel',false):field('aLogin','ชื่อผู้ใช้ อีเมล หรือเบอร์โทร','username'))+
      (login?'':'<button type="button" id="send41" class="vbtn" onclick="Account.send()">ส่งรหัสยืนยันทางอีเมล</button>'+field('aCode','รหัสยืนยันจากอีเมล','one-time-code'))+
      field('aPass',login?'รหัสผ่าน':'รหัสผ่านใหม่ • อย่างน้อย 12 ตัวอักษร',login?'current-password':'new-password','password')+
-     (login?'<div class="aLinks"><label><input type="checkbox" id="aRemember"> จำเครื่องนี้ 30 วัน</label><button type="button" onclick="Account.draw(\'reset\')">ลืมรหัสผ่าน?</button></div>':'')+
-     '<button class="btn btn-primary btn-block" type="submit">'+(login?'เข้าสู่ระบบครูผู้สอน':signup?'สร้างบัญชี':'บันทึกรหัสผ่านใหม่')+'</button>'
-   const stuBtn=$('aStudentEntry')
-   if(stuBtn)stuBtn.classList.toggle('hidden',!login)
-   $('aToggle').textContent=login?'สำหรับครู: มีรหัสเชิญ? สร้างบัญชี':'กลับไปเข้าสู่ระบบ'
+     (login?'<div class="aLinks"><label><input type="checkbox" id="aRemember" checked> จำเครื่องนี้ 30 วัน (ไม่ต้องกรอกใหม่)</label><button type="button" onclick="Account.draw(\'reset\')">ลืมรหัสผ่าน?</button></div>':'')+
+     '<button class="btn btn-primary btn-block" type="submit">'+(login?'เข้าสู่ระบบ':signup?'สร้างบัญชี':'บันทึกรหัสผ่านใหม่')+'</button>'
+   $('aToggle').textContent=login?'มีรหัสเชิญ? สร้างบัญชีครู':'กลับไปเข้าสู่ระบบ'
    $('aToggle').onclick=()=>{if(!busy)draw(login?'register':'login')}
    status(info)
  }
@@ -56,7 +78,7 @@ const Account=(()=>{
      const valid=await apiPost('verifySession',{token:s.token})
      if(!valid.valid)throw Error('เซสชันหมดอายุ')
      if(session!==s)return
-     STATE.token=s.token;STATE.isDefaultPin=false;persistTeacherSession();enterTeacherApp()
+     STATE.token=s.token;STATE.isDefaultPin=false;persistTeacherSession();syncRoleCardBadge();enterTeacherApp()
    }else{
      document.documentElement.classList.add('studentSession')
      const lbl=$('stuBackBtnLabel');if(lbl)lbl.textContent='ออกจากระบบ'
@@ -64,18 +86,41 @@ const Account=(()=>{
      hideAllScreens();$('studentPortalScreen').classList.remove('hidden');window.scrollTo(0,0)
    }
  }
- function openPublicStudent(){
+ function backToRoles(){
+   safeSessionRemove('tps_in_teacher_tab')
    document.documentElement.classList.remove('studentSession')
-   const lbl=$('stuBackBtnLabel');if(lbl)lbl.textContent='หน้าหลัก / สำหรับครู'
-   openStudentPortal()
+   hideAllScreens()
+   syncRoleCardBadge()
+   const roleEl=$('roleSelectScreen')
+   roleEl.classList.remove('hidden')
+   replayStagger(roleEl)
+   window.scrollTo(0,0)
  }
- function showLogin(){
+ function showLogin(info=''){
    document.documentElement.classList.remove('studentSession')
-   hideAllScreens();el.classList.remove('hidden');draw('login');wait(false);window.scrollTo(0,0)
+   hideAllScreens();el.classList.remove('hidden');draw('login',info);wait(false);window.scrollTo(0,0)
+ }
+ async function enterOrLogin(){
+   const saved=readSavedDevice()
+   if(saved&&saved.role==='teacher'){
+     showLogin('กำลังเข้าสู่ระบบครูผู้สอนที่จำไว้…')
+     wait(true)
+     try{
+       await enter(saved)
+       return
+     }catch(_){
+       forget()
+       showLogin('เซสชันเดิมหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง')
+       return
+     }finally{
+       wait(false)
+     }
+   }
+   showLogin()
  }
  async function submit(e){
    e.preventDefault();if(busy)return
-   const b=form(),remember=!!$('aRemember')?.checked
+   const b=form(),remember=$('aRemember')?!!$('aRemember').checked:true
    if(mode!=='login'&&JSON.stringify(b)!==challenge)return status('กรุณาขอรหัสยืนยันสำหรับข้อมูลนี้ก่อน')
    Object.assign(b,{remember,username:$('aUser')?.value,phone:$('aPhone')?.value,password:$('aPass').value,code:$('aCode')?.value})
    wait(true);status('กำลังตรวจสอบ…')
@@ -83,40 +128,69 @@ const Account=(()=>{
      const result=await apiPost(mode+'41',b)
      if(mode!=='login'){draw('login','เรียบร้อยแล้ว เข้าสู่ระบบด้วยรหัสผ่านของคุณ');return}
      $('aPass').value=''
+     if(remember){safeStorageSet('device41',JSON.stringify(result));safeSessionRemove('device41')}
+     else{safeSessionSet('device41',JSON.stringify(result));safeStorageRemove('device41')}
+     syncRoleCardBadge()
      await enter(result)
-     if(session===result)(remember?safeStorageSet:safeSessionSet)('device41',JSON.stringify(result))
    }catch(e){if(mode==='login')forget();status(e.message)}finally{wait(false)}
+ }
+ async function openTeacher(){
+   if(!active&&configReady){try{await configReady}catch(_){}}
+   if(!active)return false
+   await enterOrLogin()
+   return true
+ }
+ async function loadAuthConfig(){
+   try{
+     const cfg=await apiPost('getPortalConfig')
+     if(cfg?.termLabel){$('aTerm').textContent=cfg.termLabel;applyTermBadges(cfg.termLabel,cfg.subjectName)}
+     if(cfg?.authVersion===41)setAuth41(true)
+     else if(cfg&&typeof cfg==='object')setAuth41(false)
+     syncRoleCardBadge()
+     return cfg
+   }catch(err){
+     return null
+   }
  }
  async function boot(){
    const wantStudent=new URLSearchParams(location.search).get('mode')==='student'
-   hideAllScreens();$('aForm').onsubmit=submit
+   const resumeTeacherTab=safeSessionGet('tps_in_teacher_tab','')==='1'
+   $('aForm').onsubmit=submit
+   const saved=readSavedDevice()
+   if((saved&&saved.role==='teacher')||safeStorageGet('tps_auth41','')==='1')setAuth41(true)
+   syncRoleCardBadge()
+
    if(wantStudent){
-     // ลิงก์เดิม ?mode=student เข้าหน้าเช็คคะแนนนักเรียนทันทีโดยไม่ต้องสมัครบัญชี
-     openPublicStudent()
-     try{
-       const cfg=await apiPost('getPortalConfig')
-       if(cfg?.authVersion===41){active=true;document.documentElement.classList.add('auth41');$('aTerm').textContent=cfg.termLabel||''}
-     }catch(_){}
+     // ลิงก์เดิม ?mode=student เข้าหน้าเช็คคะแนนนักเรียนทันที
+     openStudentPortal()
+     configReady=loadAuthConfig()
+     await configReady
      return
    }
-   el.classList.remove('hidden')
-   draw('login');wait(true);status('กำลังเชื่อมต่อโรงเรียน…')
-   try{
-     const cfg=await apiPost('getPortalConfig')
-     if(cfg?.authVersion!==41){
-       el.classList.add('hidden')
-       const t=safeSessionGet('tps_sess_token','');if(t)restoreTeacherSession(t);else showRoleSelectScreen()
-       return
+
+   // หากครูกำลังเปิดทำงานอยู่ในแท็บนี้แล้วกด Refresh หน้าเว็บ ให้กลับเข้าหน้าทำงานครูต่อทันที
+   if(resumeTeacherTab&&saved&&saved.role==='teacher'){
+     setAuth41(true)
+     try{
+       const cfg=await apiPost('getPortalConfig')
+       if(cfg?.termLabel){$('aTerm').textContent=cfg.termLabel;applyTermBadges(cfg.termLabel,cfg.subjectName)}
+       if(cfg?.authVersion===41){
+         await enter(saved)
+         return
+       }
+     }catch(err){
+       if(!isNetworkError(err))forget()
+       else{
+         STATE.token=saved.token;STATE.isDefaultPin=false;enterTeacherApp()
+         return
+       }
      }
-     active=true;document.documentElement.classList.add('auth41')
-     $('aTerm').textContent=cfg.termLabel
-     const s=JSON.parse(safeSessionGet('device41','')||safeStorageGet('device41','null'))
-     if(s&&s.exp>Date.now()){await enter(s);return}
-     forget();status('')
-   }catch(e){
-     if(e.message.includes('หมดอายุ'))forget()
-     status(e.message+' · โหลดหน้าใหม่เพื่อลองอีกครั้ง')
-   }finally{wait(false)}
+   }
+
+   // หน้าแรก: แสดง 2 ปุ่มแยกชัดเจน (นักเรียน / ครูผู้สอน) เหมือนเดิม!
+   backToRoles()
+   configReady=loadAuthConfig()
+   await configReady
  }
  function close(){generation++;dialog.close();dialog.replaceChildren()}
  function panel(title,html){
@@ -133,7 +207,7 @@ const Account=(()=>{
    finally{if(id===generation)dialog.querySelectorAll('button').forEach(b=>b.disabled=false)}
  }
  function invite(){
-   panel('จัดการบัญชีครูผู้สอน','<p>นักเรียนเช็คคะแนนผ่านลิงก์เดิม (?mode=student) ได้เลยโดยไม่ต้องสมัคร ส่วนรหัสเชิญด้านล่างใช้สำหรับเพิ่มหรือจัดการบัญชีครูผู้สอน</p><select class="select" id="aRole"><option value="teacher">ครูผู้สอน</option><option value="student">นักเรียน (ไม่บังคับ)</option></select><input id="aRoom" class="input" placeholder="ห้องนักเรียน (เฉพาะกรณีออกให้นักเรียน)"><input id="aRef" class="input" placeholder="ชื่อบัญชีครู (ภาษาอังกฤษ เช่น teacher2) หรือรหัสนักเรียน"><button class="vbtn main" onclick="Account.issue(false)">ออกรหัสเชิญ</button> <button class="vbtn" onclick="Account.issue(true)">ระงับบัญชี</button> <button class="vbtn" onclick="Account.issue(false,true)">เปิดใช้อีกครั้ง</button>')
+   panel('จัดการบัญชีครูผู้สอน','<p>นักเรียนเช็คคะแนนได้ทันทีโดยไม่ต้องสมัครบัญชี ส่วนรหัสเชิญด้านล่างใช้สำหรับเพิ่มหรือจัดการบัญชีครูผู้สอน</p><select class="select" id="aRole"><option value="teacher">ครูผู้สอน</option><option value="student">นักเรียน (ไม่บังคับ)</option></select><input id="aRoom" class="input" placeholder="ห้องนักเรียน (เฉพาะกรณีออกให้นักเรียน)"><input id="aRef" class="input" placeholder="ชื่อบัญชีครู (ภาษาอังกฤษ เช่น teacher2) หรือรหัสนักเรียน"><button class="vbtn main" onclick="Account.issue(false)">ออกรหัสเชิญ</button> <button class="vbtn" onclick="Account.issue(true)">ระงับบัญชี</button> <button class="vbtn" onclick="Account.issue(false,true)">เปิดใช้อีกครั้ง</button>')
  }
  function issue(disable,enable=false){
    const ref=$('aRef').value.trim(),role=$('aRole').value,room=$('aRoom').value.trim()
@@ -159,5 +233,5 @@ const Account=(()=>{
  function restore(){
    if(pending&&confirm('สร้างสำเนาก่อน แล้วกู้คืนเฉพาะรายการที่แสดง?'))run(async()=>{const r=await apiTeacher('recover41',pending);pending=null;refreshCurrentClass(false);return 'กู้คืนแล้ว '+r.restored+' ช่อง'})
  }
- return {get active(){return active},hasSession:()=>!!session,hasStudentSession:()=>Boolean(active&&session&&session.role==='student'),openPublicStudent,showLogin,draw,boot,send,report,exit,invite,issue,close,history,compare,copy,restore,check}
+ return {get active(){return active},hasSession:()=>!!session,hasStudentSession:()=>Boolean(active&&session&&session.role==='student'),hasSavedTeacher:()=>{const s=readSavedDevice();return Boolean(s&&s.role==='teacher')},openTeacher,enterOrLogin,backToRoles,showLogin,draw,boot,send,report,exit,invite,issue,close,history,compare,copy,restore,check}
 })()

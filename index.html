@@ -705,13 +705,15 @@
    <div id="aTerm"></div>
   </div>
   <div class="accessBody">
-    <div class="vrow"><h2 id="aTitle">เข้าสู่ระบบ</h2><button class="btn btn-icon theme-toggle-btn" title="สลับธีม" onclick="toggleDarkMode()"></button></div>
+    <div class="vrow" style="margin-bottom:8px;">
+      <button type="button" class="btn btn-sm btn-ghost" style="padding:6px 10px;margin-left:-8px;" onclick="Account.backToRoles()">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>กลับหน้าเลือกผู้ใช้งาน
+      </button>
+      <button class="btn btn-icon theme-toggle-btn" title="สลับธีม" onclick="toggleDarkMode()"></button>
+    </div>
+    <h2 id="aTitle">เข้าสู่ระบบครูผู้สอน</h2>
     <p id="aHelp"></p><form id="aForm"><div id="aFields"></div></form>
     <div id="aMsg" role="status" aria-live="polite"></div>
-    <button type="button" id="aStudentEntry" onclick="Account.openPublicStudent()">
-      <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
-      สำหรับนักเรียน — ตรวจสอบคะแนน (ไม่ต้องสมัคร)
-    </button>
     <button type="button" id="aToggle"></button>
   </div>
  </div>
@@ -767,8 +769,11 @@
               <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>
             </div>
             <div style="flex:1;min-width:0;">
-              <div style="font-size:16px;font-weight:700;margin-bottom:3px;">ครูผู้สอน</div>
-              <div style="font-size:13px;color:var(--text-muted);line-height:1.45;">ตรวจงาน ตรวจข้อสอบ และจัดการห้องเรียน</div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;">
+                <span style="font-size:16px;font-weight:700;">ครูผู้สอน</span>
+                <span id="teacherSavedBadge" class="badge badge-success hidden" style="font-size:11px;padding:2px 8px;">จำบัญชีไว้แล้ว</span>
+              </div>
+              <div id="teacherRoleDesc" style="font-size:13px;color:var(--text-muted);line-height:1.45;">ตรวจงาน ตรวจข้อสอบ และจัดการห้องเรียน</div>
             </div>
             <svg class="ic" style="color:var(--text-muted);" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
           </button>
@@ -832,7 +837,7 @@
     <header id="portalStickyBar" class="portal-sticky-bar">
       <div class="portal-sticky-inner">
         <button id="stuBackBtn" class="btn btn-sm btn-ghost" onclick="showRoleSelectScreen()">
-          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span id="stuBackBtnLabel">หน้าหลัก / สำหรับครู</span>
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span id="stuBackBtnLabel">กลับหน้าเลือกผู้ใช้งาน</span>
         </button>
         <div style="display:flex;align-items:center;gap:6px;">
           <span id="studentTermBadge" class="badge badge-primary">คะแนนเก็บ 2/69</span>
@@ -2420,8 +2425,8 @@
 
     function showRoleSelectScreen() {
       if(Account.active){
-        if(!Account.hasSession())return Account.showLogin();
-        return Account.exit();
+        if(Account.hasStudentSession())return Account.exit();
+        return Account.backToRoles();
       }
       if(STATE.token){Smart.reset();School.reset();}
       const oldTok = STATE.token;
@@ -2438,7 +2443,8 @@
       window.scrollTo(0, 0);
     }
 
-    function openTeacherLogin() {
+    async function openTeacherLogin() {
+      if(await Account.openTeacher())return;
       const oldTok = STATE.token;
       hideAllScreens();
       STATE.token = '';
@@ -2452,6 +2458,10 @@
     }
 
     async function openStudentPortal() {
+      safeSessionRemove('tps_in_teacher_tab');
+      document.documentElement.classList.remove('studentSession');
+      const lbl = document.getElementById('stuBackBtnLabel');
+      if (lbl) lbl.textContent = 'กลับหน้าเลือกผู้ใช้งาน';
       hideAllScreens();
       const el = document.getElementById('studentPortalScreen');
       el.classList.remove('hidden');
@@ -2463,6 +2473,7 @@
     }
 
     function enterTeacherApp() {
+      safeSessionSet('tps_in_teacher_tab', '1');
       STATE.systemConfig = null;
       hideAllScreens();
       document.getElementById('teacherApp').classList.remove('hidden');
