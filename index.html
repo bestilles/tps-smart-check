@@ -354,6 +354,21 @@
       .portal-form-grid { grid-template-columns: 1.2fr 0.7fr 1.1fr auto; }
       .portal-form-grid .field { margin-bottom: 0; }
     }
+    .term-result {
+      margin:0 0 16px; border:1px solid var(--border); border-radius:var(--radius-lg);
+      background:linear-gradient(115deg,var(--primary-soft),transparent 57%,var(--emerald-soft));
+      padding:20px 10px 14px; text-align:center;
+    }
+    .term-result dl {display:grid;grid-template-columns:1fr 1fr;margin:0}
+    .term-result dl>div+div {border-left:1px solid var(--border)}
+    .term-result dt {font-size:15px;font-weight:650}
+    .term-result dd {margin:6px 0 0;font-size:clamp(32px,6vw,46px);line-height:1.25;
+      font-weight:800;font-variant-numeric:tabular-nums;color:#105fc4;overflow-wrap:anywhere}
+    .term-result dl>div+div dd {color:#047664}
+    .dark .term-result dd {color:#9acaff}
+    .dark .term-result dl>div+div dd {color:#71e6c6}
+    .term-result dd small {font-size:15px;color:var(--text-secondary)}
+    .term-result p {margin:12px 0 0;color:var(--text-secondary);font-size:13px}
     .stu-hero {
       background: linear-gradient(135deg, var(--primary-soft), var(--emerald-soft));
       border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px;
@@ -2870,8 +2885,19 @@
       const initial = (d.fullName || 'น').replace(/^(เด็กชาย|เด็กหญิง|นาย|นางสาว|ด\.ช\.|ด\.ญ\.)/, '').trim().charAt(0) || 'น';
 
       const badges = [];
-      if (d.grandTotal) badges.push(`<span class="badge badge-success">คะแนนรวม ${escapeHtml(d.grandTotal)}</span>`);
-      if (d.grade) badges.push(`<span class="badge badge-success">เกรด ${escapeHtml(d.grade)}</span>`);
+      const resultValue = value => {
+        const text = String(value ?? '').trim();
+        if (!text || text === '-' || text === '—') return '<small>รอผล</small>';
+        if (text.startsWith('#')) return '<small>ตรวจสอบกับครู</small>';
+        return escapeHtml(text);
+      };
+      const termResult = `<section class="term-result stagger-item" aria-label="ผลการเรียนปัจจุบัน" style="${idxStyle(1)}">
+        <dl>
+          <div><dt>คะแนนรวม</dt><dd>${resultValue(d.grandTotal)}</dd></div>
+          <div><dt>เกรดปัจจุบัน</dt><dd>${resultValue(d.grade)}</dd></div>
+        </dl>
+        <p>อิงจากคะแนนที่ครูบันทึกแล้ว เกรดอาจเปลี่ยนเมื่อมีคะแนนเพิ่ม</p>
+      </section>`;
       if (d.reviseCount > 0) badges.push(`<span class="badge badge-warning">รอแก้ไข ${d.reviseCount} งาน</span>`);
       if (d.lateCount > 0) badges.push(`<span class="badge badge-violet">ส่งช้า ${d.lateCount} งาน</span>`);
 
@@ -2885,7 +2911,9 @@
           </div>
         </div>`;
 
-      area.innerHTML = Registry.cards(d)+`<div class="stu-hero stagger-item" style="${idxStyle(0)}"><div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1;"><div class="stu-avatar">${escapeHtml(initial)}</div><div style="min-width:0;flex:1;"><div style="font-size:19px;font-weight:800;line-height:1.25;">${escapeHtml(d.fullName)}${d.nickname ? ` (${escapeHtml(d.nickname)})` : ''}</div><div style="font-size:13px;color:var(--text-secondary);">ห้อง ${escapeHtml(d.sheetName)} • เลขที่ ${escapeHtml(d.no)} • รหัส ${escapeHtml(d.studentId)}</div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div></div><div style="text-align:right;"><div class="num-tab" style="font-size:28px;font-weight:800;color:var(--primary);line-height:1;">${pct}%</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px;">ความคืบหน้าการส่ง</div></div></div><div class="kpi-row"><div class="kpi-card stagger-item" style="${idxStyle(1)}"><div class="kpi-label">ส่งแล้ว</div><div class="kpi-value" style="color:var(--emerald);">${done}</div></div><div class="kpi-card stagger-item" style="${idxStyle(2)}"><div class="kpi-label">ค้างส่ง / รอแก้</div><div class="kpi-value" style="color:var(--rose);">${pending}</div></div><div class="kpi-card stagger-item" style="${idxStyle(3)}"><div class="kpi-label">งานทั้งหมด</div><div class="kpi-value">${total}</div></div></div>${badges.length ? `<div class="stagger-item" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;${idxStyle(4)}">${badges.join('')}</div>` : ''}<div class="exam-grid">${renderExamCard('สอบกลางภาค', d.midtermExam, 4)}${renderExamCard('สอบปลายภาค', d.finalExam, 5)}</div>${filterBar}<div class="portal-tables-grid">${buildCleanScoreTable('คะแนนเก็บกลางภาค', mid, d.midtermTotal, 6)}${buildCleanScoreTable('คะแนนเก็บปลายภาค', fin, d.finalTotal, 7)}</div>`;
+      area.innerHTML = `<div class="stu-hero stagger-item" style="${idxStyle(0)}"><div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1;"><div class="stu-avatar">${escapeHtml(initial)}</div><div style="min-width:0;flex:1;"><div style="font-size:19px;font-weight:800;line-height:1.25;">${escapeHtml(d.fullName)}${d.nickname ? ` (${escapeHtml(d.nickname)})` : ''}</div><div style="font-size:13px;color:var(--text-secondary);">ห้อง ${escapeHtml(d.sheetName)} • เลขที่ ${escapeHtml(d.no)} • รหัส ${escapeHtml(d.studentId)}</div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div></div><div style="text-align:right;"><div class="num-tab" style="font-size:28px;font-weight:800;color:var(--primary);line-height:1;">${pct}%</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px;">ความคืบหน้าการส่ง</div></div></div>
+        ${termResult}${Registry.cards(d)}
+        <div class="kpi-row"><div class="kpi-card stagger-item" style="${idxStyle(1)}"><div class="kpi-label">ส่งแล้ว</div><div class="kpi-value" style="color:var(--emerald);">${done}</div></div><div class="kpi-card stagger-item" style="${idxStyle(2)}"><div class="kpi-label">ค้างส่ง / รอแก้</div><div class="kpi-value" style="color:var(--rose);">${pending}</div></div><div class="kpi-card stagger-item" style="${idxStyle(3)}"><div class="kpi-label">งานทั้งหมด</div><div class="kpi-value">${total}</div></div></div>${badges.length ? `<div class="stagger-item" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;${idxStyle(4)}">${badges.join('')}</div>` : ''}<div class="exam-grid">${renderExamCard('สอบกลางภาค', d.midtermExam, 4)}${renderExamCard('สอบปลายภาค', d.finalExam, 5)}</div>${filterBar}<div class="portal-tables-grid">${buildCleanScoreTable('คะแนนเก็บกลางภาค', mid, d.midtermTotal, 6)}${buildCleanScoreTable('คะแนนเก็บปลายภาค', fin, d.finalTotal, 7)}</div>`;
     }
 
     // ===== Preferences & Helpers =====
