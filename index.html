@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/scan-180.png" />
   <link rel="icon" type="image/png" href="./icons/scan-192.png">
-  <title>TPS Smart Check V3 — ระบบตรวจงานและคะแนนเก็บ</title>
+  <title>TPS Smart Check V4 — ระบบตรวจงานและคะแนนเก็บ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -688,7 +688,7 @@
   </style>
   <link rel="stylesheet" href="./glass.css">
 <link rel="stylesheet" href="school.css">
-<link rel="stylesheet" href="smart.css"></head>
+<link rel="stylesheet" href="smart.css"><link rel="stylesheet" href="studio.css"></head>
 <body>
   <div id="toast" class="toast hidden"></div>
 
@@ -712,8 +712,8 @@
               <div style="font-size:12px;opacity:0.82;">Tak Pittayakhom School</div>
             </div>
           </div>
-          <h1 class="hero-headline stagger-item" style="--i:1;">ตรวจงานและข้อสอบ<br>ดูคะแนนได้ทุกที่</h1>
-          <p class="hero-desc stagger-item" style="--i:2;">สแกนงาน ตรวจคำตอบ และบันทึกคะแนนลง Google Sheets</p>
+          <h1 class="hero-headline stagger-item" style="--i:1;">ทุกห้องเรียน<br>ในที่เดียว</h1>
+          <p class="hero-desc stagger-item" style="--i:2;">ติดตามงาน ดูผลสอบ และเช็กคะแนนรายวิชา</p>
         </div>
         <div class="hero-pills stagger-item" style="--i:3;">
           <span class="hero-pill"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 12h10"/></svg>สแกน + คะแนนด่วน</span>
@@ -728,7 +728,7 @@
           <span id="roleTermBadge" class="badge badge-primary">คะแนนเก็บ 2/69</span>
           <button class="btn btn-icon theme-toggle-btn" onclick="toggleDarkMode()" title="สลับโหมดมืด"></button>
         </div>
-        <h2 class="stagger-item" style="--i:2;margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-0.02em;">เลือกบทบาท</h2>
+        <h2 class="stagger-item" style="--i:2;margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-0.02em;">เข้าใช้งาน</h2>
         <p class="stagger-item" style="--i:3;margin:0 0 20px;font-size:14px;color:var(--text-muted);">เลือกเพื่อเข้าสู่หน้าที่ต้องการ</p>
 
         <div style="display:grid;gap:12px;">
@@ -737,7 +737,7 @@
               <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
             </div>
             <div style="flex:1;min-width:0;">
-              <div style="font-size:16px;font-weight:700;margin-bottom:3px;">สำหรับนักเรียน</div>
+              <div style="font-size:16px;font-weight:700;margin-bottom:3px;">นักเรียน</div>
               <div style="font-size:13px;color:var(--text-muted);line-height:1.45;">ดูคะแนนสอบ คะแนนเก็บ และงานค้างส่ง</div>
             </div>
             <svg class="ic" style="color:var(--text-muted);" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
@@ -748,7 +748,7 @@
               <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>
             </div>
             <div style="flex:1;min-width:0;">
-              <div style="font-size:16px;font-weight:700;margin-bottom:3px;">สำหรับครูผู้สอน</div>
+              <div style="font-size:16px;font-weight:700;margin-bottom:3px;">ครูผู้สอน</div>
               <div style="font-size:13px;color:var(--text-muted);line-height:1.45;">ตรวจงาน ตรวจข้อสอบ และจัดการห้องเรียน</div>
             </div>
             <svg class="ic" style="color:var(--text-muted);" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
@@ -764,7 +764,7 @@
       <div class="entry-body">
         <div class="entry-top-bar">
           <button class="btn btn-sm btn-ghost" onclick="showRoleSelectScreen()">
-            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>กลับหน้าเลือกบทบาท
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>กลับหน้าเข้าใช้งาน
           </button>
           <button class="btn btn-icon theme-toggle-btn" onclick="toggleDarkMode()" title="สลับโหมดมืด"></button>
         </div>
@@ -813,7 +813,7 @@
     <header id="portalStickyBar" class="portal-sticky-bar">
       <div class="portal-sticky-inner">
         <button class="btn btn-sm btn-ghost" onclick="showRoleSelectScreen()">
-          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>กลับหน้าเลือกบทบาท
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>กลับหน้าเข้าใช้งาน
         </button>
         <div style="display:flex;align-items:center;gap:6px;">
           <span id="studentTermBadge" class="badge badge-primary">คะแนนเก็บ 2/69</span>
@@ -830,7 +830,7 @@
         <div class="stagger-item" style="--i:0;margin-bottom:16px;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
             <h1 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-0.02em;">ตรวจสอบคะแนนรายบุคคล</h1>
-            <span class="badge badge-success">สำหรับนักเรียน</span>
+            <span class="badge badge-success">นักเรียน</span>
           </div>
           <p style="margin:0;font-size:14px;color:var(--text-muted);">กรอกเลขที่และเลขประจำตัวให้ตรงกันเพื่อดูคะแนนเก็บ คะแนนสอบ และเวลาที่ครูตรวจล่าสุด</p>
         </div>
@@ -881,7 +881,7 @@
         </div>
         <div style="min-width:0;">
           <div style="font-weight:800;font-size:16px;line-height:1.15;">TPS Smart Check</div>
-          <div id="sidebarTermSub" style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ระบบสำหรับครูผู้สอน</div>
+          <div id="sidebarTermSub" style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ระบบครูผู้สอน</div>
         </div>
       </div>
 
@@ -942,7 +942,7 @@
           <div id="topbarTitle" class="topbar-title">ภาพรวม &amp; เลือกห้อง</div>
           <span id="topbarRoomBadge" class="badge badge-primary hidden">ห้อง -</span>
         </div>
-        <div class="topbar-right">
+        <div class="topbar-right"><button class="btn btn-icon" aria-label="ค้นหา" onclick="Silver.search()"><svg class="ic" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button>
           <span id="netStatusBadge" class="badge badge-success desktop-only"><span class="dot dot-green"></span> ออนไลน์</span>
           <button id="topbarRefreshBtn" class="btn btn-icon refresh-trigger-btn" onclick="refreshActiveViewData(true)" title="รีเฟรชข้อมูล">
             <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
@@ -981,7 +981,14 @@
 
         <!-- TAB 1: OVERVIEW -->
         <section id="viewOverview">
-          <div class="vrow" style="margin-bottom:16px"><h2 style="margin:0">สวัสดีครับ คุณครู</h2><button class="vbtn main" onclick="switchTab('scan')">สแกนรับงาน</button></div>
+          <div class="vrow silverHead"><h2>สวัสดีครับ คุณครู</h2><button class="vbtn" onclick="Silver.arrange()">จัดเรียง</button></div>
+          <header class="welcome4">
+            <div><small>TPS SMART CHECK</small><h2>ห้องเรียนวันนี้</h2><button type="button" id="silverToday" onclick="Silver.schedule()">ตารางสอน</button></div>
+            <nav aria-label="งานด่วน">
+              <button class="vbtn" onclick="Silver.roll()">เช็กชื่อ</button>
+              <button class="vbtn main" onclick="switchTab('scan')">สแกนรับงาน</button>
+            </nav>
+          </header>
           <div class="kpi-row four">
             <div class="kpi-card stagger-item" style="--i:0;"><div class="kpi-label">จำนวนห้องเรียน</div><div id="kpiRooms" class="kpi-value">-</div><div id="kpiSheetSub" class="kpi-sub">เชื่อมต่อ Google Sheet</div></div>
             <div class="kpi-card stagger-item" style="--i:1;"><div class="kpi-label">นักเรียนทั้งหมด</div><div id="kpiStudents" class="kpi-value">-</div><div class="kpi-sub">รวมทุกห้องที่เปิดสอน</div></div>
@@ -994,6 +1001,9 @@
             <button class="vbtn" onclick="loadClassOverview()">รีเฟรช</button>
             <button class="vbtn main" onclick="Registry.teaching()">จัดการห้องและวิชา</button>
           </div>
+          <div class="schoolTools"><button class="vbtn" onclick="Silver.add()">มอบหมายหลายห้อง</button><button class="vbtn" onclick="Silver.quick()">เครื่องมือครู</button></div>
+          <input type="search" id="roomSearch4" class="input" placeholder="ค้นหาห้อง เช่น 2/4" aria-label="ค้นหาห้องเรียน" oninput="filterRooms4()">
+          <p id="noRooms4" role="status" hidden>ไม่พบห้องที่ค้นหา</p>
           <div id="classGrid" class="room-grid" style="margin-bottom:20px;"><div style="color:var(--text-muted);font-size:14px;">กำลังโหลดรายชื่อห้องเรียน...</div></div>
 
           <div class="card stagger-item" style="--i:4;">
@@ -1017,6 +1027,7 @@
 
         <!-- TAB 2: SCAN -->
         <section id="viewScan" class="hidden">
+<div class="vrow"><button class="vbtn" onclick="Silver.focus()">เข้า / ออกโหมดโฟกัส</button><button class="vbtn" onclick="Silver.quick()">คำสั่งลัด</button></div>
           <div class="card stagger-item" style="--i:0;">
             <div class="assign-toolbar" style="grid-template-columns:1fr;gap:12px;">
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;">
@@ -1188,7 +1199,7 @@
         </section>
 
         <!-- TAB 3.2: ANALYTICS -->
-        <section id="viewAnalytics" class="hidden">
+        <section id="viewAnalytics" class="hidden"><button class="vbtn" onclick="Silver.grades()">ดูเกรดห้องที่เปิด</button>
           <div class="card stagger-item" style="--i:0;">
             <div class="card-header" style="margin-bottom:0;">
               <div>
@@ -1764,7 +1775,7 @@
 
         <!-- TAB 4: SETTINGS -->
         
-<section id="viewSettings" class="hidden"><div class="schoolTools"><button class="btn btn-primary" onclick="Registry.open()">ทะเบียนนักเรียนส่วนกลาง</button><button class="btn btn-primary" onclick="School.open('admin')">บัญชีครู • สำรองข้อมูล • ถังขยะ</button></div>
+<section id="viewSettings" class="hidden"><button class="vbtn" onclick="Silver.resetTheme()">ใช้ธีมตามอุปกรณ์</button><div class="schoolTools"><button class="btn btn-primary" onclick="Registry.open()">ทะเบียนนักเรียนส่วนกลาง</button><button class="btn btn-primary" onclick="School.open('admin')">บัญชีครู • สำรองข้อมูล • ถังขยะ</button></div>
           <div class="settings-grid">
             <div>
               <div class="card stagger-item" style="--i:0;">
@@ -2080,7 +2091,7 @@
         document.body.insertAdjacentHTML('afterbegin','<div style="position:fixed;z-index:99999;top:0;left:0;right:0;background:#142c49;color:white;padding:16px;text-align:center">V3 • ตั้งค่า DEFAULT_API_URL ใน index.html ด้วย URL /exec ของ Apps Script V3 ก่อนใช้งาน</div>');
         return;
       }
-      applyPrefsToUI();
+      Silver.theme();applyPrefsToUI();
       applyQrLayoutUI();
       updateCameraBtnUI(false);
       updateOfflineUI();
@@ -2220,6 +2231,7 @@
         STATE.classSub = savedState.classSub;
       }
 
+      if(!STATE.classes.length) grid.innerHTML='<div class="silverLoading"></div>'.repeat(4);
       try {
         STATE.classes = await apiTeacher('getClassOverviewList') || [];
       } catch (_) {}
@@ -2382,7 +2394,7 @@
     function updateCameraBtnUI(active) { const btn = document.getElementById('btnToggleCam'); if (!btn) return; btn.innerHTML = active ? ICONS.camOff : ICONS.camOn; btn.classList.toggle('btn-primary', !active); btn.classList.toggle('btn-danger-soft', active); }
     function updateThemeIcons() { const isDark = document.documentElement.classList.contains('dark'); document.querySelectorAll('.theme-toggle-btn').forEach(btn => { btn.innerHTML = isDark ? ICONS.sun : ICONS.moon; }); }
     function updateNetBadge() { const b = document.getElementById('netStatusBadge'); if (!b) return; b.className = `badge ${navigator.onLine ? 'badge-success' : 'badge-warning'} desktop-only`; b.innerHTML = navigator.onLine ? '<span class="dot dot-green"></span> ออนไลน์' : '<span class="dot dot-amber"></span> ออฟไลน์'; }
-    function hideAllScreens() { classLoadId++;stopCameraSafe(); ['roleSelectScreen', 'pinScreen', 'studentPortalScreen', 'teacherApp'].forEach(id => document.getElementById(id).classList.add('hidden')); }
+    function hideAllScreens() { Silver.close(true);document.body.classList.remove("silverFocus"); classLoadId++;stopCameraSafe(); ['roleSelectScreen', 'pinScreen', 'studentPortalScreen', 'teacherApp'].forEach(id => document.getElementById(id).classList.add('hidden')); }
 
     function revokeTokenQuietly(tok) {
       if (!tok) return;
@@ -2521,7 +2533,7 @@
         const cfg = await apiTeacher('getSystemConfig');
         if (!cfg) return;
         STATE.systemConfig = cfg;
-        School.configure(cfg);
+        School.configure(cfg);Silver.dashboard();if(cfg.silverVersion>=4&&STATE.offlineQueue.length&&navigator.onLine)flushOfflineQueue();
         STATE.isDefaultPin = Boolean(cfg.isDefaultPin);
         updateDefaultPinBanner();
         applyTermBadges(cfg.termLabel, cfg.subjectName);
@@ -2584,7 +2596,7 @@
           showFinalExam: document.getElementById('optShowFinalExam').checked
         });
         STATE.systemConfig = cfg;
-        School.configure(cfg);
+        School.configure(cfg);Silver.dashboard();if(cfg.silverVersion>=4&&STATE.offlineQueue.length&&navigator.onLine)flushOfflineQueue();
         showToast('บันทึกการตั้งค่าหน้านักเรียนแล้ว', 'success');
       } catch (err) { showToast(err.message, 'error'); }
       finally { btn.disabled = false; }
@@ -2843,6 +2855,8 @@
           <td class="c num-tab" style="color:var(--text-muted);width:38px;">${idx + 1}</td>
           <td>
             <div style="font-weight:600;">${escapeHtml(item.title)}</div>
+            ${item.details?.due?'<small>กำหนดส่ง '+escapeHtml(item.details.due)+'</small>':''}
+            ${item.details?.url?.startsWith('https://drive.google.com/')?'<a target="_blank" rel="noopener noreferrer" href="'+escapeHtml(item.details.url)+'"> เปิดใบงาน</a>':''}
             ${item.checkedAt ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">ตรวจเมื่อ ${escapeHtml(item.checkedAt)}</div>` : ''}
           </td>
           <td class="c">${buildStudentStatusBadgeHtml(item)}</td>
@@ -2896,7 +2910,7 @@
           <div><dt>คะแนนรวม</dt><dd>${resultValue(d.grandTotal)}</dd></div>
           <div><dt>เกรดปัจจุบัน</dt><dd>${resultValue(d.grade)}</dd></div>
         </dl>
-        <p>อิงจากคะแนนที่ครูบันทึกแล้ว เกรดอาจเปลี่ยนเมื่อมีคะแนนเพิ่ม</p>
+        ${Silver.goal(d)}<p>อิงจากคะแนนที่ครูบันทึกแล้ว เกรดอาจเปลี่ยนเมื่อมีคะแนนเพิ่ม</p>
       </section>`;
       if (d.reviseCount > 0) badges.push(`<span class="badge badge-warning">รอแก้ไข ${d.reviseCount} งาน</span>`);
       if (d.lateCount > 0) badges.push(`<span class="badge badge-violet">ส่งช้า ${d.lateCount} งาน</span>`);
@@ -2912,7 +2926,7 @@
         </div>`;
 
       area.innerHTML = `<div class="stu-hero stagger-item" style="${idxStyle(0)}"><div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1;"><div class="stu-avatar">${escapeHtml(initial)}</div><div style="min-width:0;flex:1;"><div style="font-size:19px;font-weight:800;line-height:1.25;">${escapeHtml(d.fullName)}${d.nickname ? ` (${escapeHtml(d.nickname)})` : ''}</div><div style="font-size:13px;color:var(--text-secondary);">ห้อง ${escapeHtml(d.sheetName)} • เลขที่ ${escapeHtml(d.no)} • รหัส ${escapeHtml(d.studentId)}</div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div></div><div style="text-align:right;"><div class="num-tab" style="font-size:28px;font-weight:800;color:var(--primary);line-height:1;">${pct}%</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px;">ความคืบหน้าการส่ง</div></div></div>
-        ${termResult}${Registry.cards(d)}
+        ${termResult}${Array.isArray(d.attendance)?'<div class="vcard"><h3>การเข้าเรียนภาคนี้</h3>'+['มา','สาย','ลา','ป่วย','ขาด'].map((x,i)=>x+' '+Number(d.attendance[i])).join(' · ')+' คาบ</div>':''}${Registry.cards(d)}
         <div class="kpi-row"><div class="kpi-card stagger-item" style="${idxStyle(1)}"><div class="kpi-label">ส่งแล้ว</div><div class="kpi-value" style="color:var(--emerald);">${done}</div></div><div class="kpi-card stagger-item" style="${idxStyle(2)}"><div class="kpi-label">ค้างส่ง / รอแก้</div><div class="kpi-value" style="color:var(--rose);">${pending}</div></div><div class="kpi-card stagger-item" style="${idxStyle(3)}"><div class="kpi-label">งานทั้งหมด</div><div class="kpi-value">${total}</div></div></div>${badges.length ? `<div class="stagger-item" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;${idxStyle(4)}">${badges.join('')}</div>` : ''}<div class="exam-grid">${renderExamCard('สอบกลางภาค', d.midtermExam, 4)}${renderExamCard('สอบปลายภาค', d.finalExam, 5)}</div>${filterBar}<div class="portal-tables-grid">${buildCleanScoreTable('คะแนนเก็บกลางภาค', mid, d.midtermTotal, 6)}${buildCleanScoreTable('คะแนนเก็บปลายภาค', fin, d.finalTotal, 7)}</div>`;
     }
 
@@ -2929,6 +2943,7 @@
       updateThemeIcons();
     }
     function toggleDarkMode(forceVal) {
+      safeStorageSet('silverTheme','manual');
       STATE.prefs.dark = typeof forceVal === 'boolean' ? forceVal : !STATE.prefs.dark;
       safeStorageSet('tps_prefs', JSON.stringify(STATE.prefs));
       applyPrefsToUI();
@@ -2978,10 +2993,11 @@
         showToast('คัดลอกไม่สำเร็จ กรุณาคัดลอกด้วยตนเอง', 'warning');
       }
     }
-    function copyStudentShareUrl() { copyTextSafe(document.getElementById('studentShareUrl').value, 'คัดลอกลิงก์สำหรับนักเรียนแล้ว'); }
+    function copyStudentShareUrl() { copyTextSafe(document.getElementById('studentShareUrl').value, 'คัดลอกลิงก์นักเรียนแล้ว'); }
     function openProjectorQrModal() { const box = document.getElementById('projectorQrBox'); renderQrImage(box, document.getElementById('studentShareUrl').value, 220); document.getElementById('modalProjectorQr').classList.remove('hidden'); }
 
     function switchTab(tab) {
+      document.body.classList.remove("silverFocus");
       classLoadId++;
       if (tab === 'scan' && !STATE.currentClass) { showToast('กรุณาเลือกห้องเรียนก่อนครับ', 'warning'); tab = 'overview'; }
       Smart.mode(tab);
@@ -3006,6 +3022,7 @@
     async function loadClassOverview() {
       const grid = document.getElementById('classGrid');
       if (!STATE.classes.length) grid.innerHTML = '<div style="color:var(--text-muted);font-size:14px;">กำลังโหลดรายชื่อห้องเรียน...</div>';
+      if(!STATE.classes.length) grid.innerHTML='<div class="silverLoading"></div>'.repeat(4);
       try {
         STATE.classes = await apiTeacher('getClassOverviewList') || [];
         document.getElementById('kpiRooms').textContent = STATE.classes.length;
@@ -3016,7 +3033,20 @@
           const badgeCls = rate >= 80 ? 'badge-success' : (rate >= 50 ? 'badge-warning' : 'badge-danger');
           return `<button class="room-card stagger-item ${STATE.currentClass === c.name ? 'active-room' : ''}" style="${idxStyle(idx)}" onclick="selectClass('${escapeJs(c.name)}')"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><div class="room-num">${escapeHtml(c.name)}</div>${STATE.currentClass === c.name ? '<span class="badge badge-primary">กำลังเปิด</span>' : `<span class="badge ${badgeCls} num-tab">${rate}%</span>`}</div><div style="font-size:13px;color:var(--text-secondary);margin-top:10px;font-weight:600;">นักเรียน ${c.studentCount} คน • งาน ${c.namedAssignmentCount} ช่อง</div><div class="room-prog-wrap"><div class="room-prog-meta"><span>ความคืบหน้าการส่ง</span><span class="num-tab">${rate}%</span></div><div class="room-prog-track"><div class="room-prog-fill" style="width:${rate}%"></div></div></div></button>`;
         }).join('');
+        filterRooms4();Silver.dashboard();
       } catch (err) { grid.innerHTML = `<div style="color:var(--rose);font-size:13px;">${escapeHtml(err.message)}</div>`; }
+    }
+
+    function filterRooms4(){
+      const query=document.getElementById('roomSearch4').value.trim().toLowerCase();
+      const cards=document.querySelectorAll('#classGrid .room-card');
+      let matches=0;
+      for(const card of cards){
+        const match=card.querySelector('.room-num').textContent.toLowerCase().includes(query);
+        card.style.display=match?'':'none';
+        if(match) matches++;
+      }
+      document.getElementById('noRooms4').hidden=!cards.length||matches>0;
     }
 
     async function loadAtRiskStudents() {
@@ -3200,6 +3230,7 @@
 
     function onQrScanned(rawText, bypass = false) {
       const text = String(rawText || '').trim(); if (!text || !STATE.classData) return;
+      if(text.split('|').length>2)return showToast('รูปแบบ QR ไม่ถูกต้อง','warning');
       const now = Date.now(); if (!bypass && text === STATE.lastScanText && (now - STATE.lastScanAt) < 2500) return;
       STATE.lastScanText = text; STATE.lastScanAt = now;
       let targetClass = STATE.currentClass, identifier = text;
@@ -3214,12 +3245,11 @@
       document.getElementById('wrongClassBanner').classList.add('hidden');
       if(!identifier){playFeedback(false);return showToast('QR ไม่มีรหัสนักเรียน','warning')}
       const isNumIdent = /^\d+$/.test(identifier);
-      const s = STATE.classData.students.find(x =>
-        x.studentId === identifier ||
-        x.no === identifier ||
-        (isNumIdent && /^\d+$/.test(String(x.no)) && Number(x.no) === Number(identifier)) ||
-        x.fullName.includes(identifier)
-      );
+      const roster=STATE.classData.students;
+      let candidates=roster.filter(x=>String(x.studentId)===identifier);
+      if(!candidates.length && !text.includes('|')) candidates=roster.filter(x=>isNumIdent?Number(x.no)===Number(identifier):x.fullName.includes(identifier));
+      if(candidates.length>1){playFeedback(false);return showToast('พบหลายคน กรุณาใช้รหัสนักเรียน','warning')}
+      const s=candidates[0];
       if (!s) { playFeedback(false); return showToast(`ไม่พบนักเรียน "${identifier}" ในห้อง ${STATE.currentClass}`, 'error'); }
       playFeedback(true); showStudentForScoring(s, true);
     }
@@ -3422,6 +3452,7 @@
         studentId: s.studentId,
         colIndex: a.colIndex,
         score: normalizedVal,
+        guard: STATE.systemConfig?.silverVersion>=4 && STATE.systemConfig?.bookId ? {book:STATE.systemConfig.bookId,user:STATE.systemConfig.user,term:STATE.systemConfig.termLabel,title:a.rawTitle||a.title,previous:prev??'',checkbox:a.isCheckbox} : undefined,
         statusTag: statusTag,
         allowBonus: allowBonus,
         clientTime: nowFull
@@ -3520,6 +3551,11 @@
       if (STATE.isFlushingOffline || !STATE.offlineQueue.length || !STATE.token) return;
       STATE.isFlushingOffline = true;
       const queueSnapshot = [...STATE.offlineQueue];
+      if(queueSnapshot.some(x=>x.guard)&&!(STATE.systemConfig?.silverVersion>=4)){
+        STATE.isFlushingOffline=false;
+        showToast('คิวคะแนนต้องใช้ Apps Script V4 โหลดข้อมูลระบบอีกครั้งแล้วกดซิงก์','warning');
+        return;
+      }
       try {
         const res = await apiTeacher('batchSaveScores', { items: queueSnapshot });
         const newlyAdded = STATE.offlineQueue.slice(queueSnapshot.length);
@@ -4639,5 +4675,6 @@
 <dialog id="registryPanel"></dialog>
 <script src="registry.js"></script>
 <script src="smart.js"></script>
+<dialog id="silverPanel"></dialog><script src="silver.js"></script>
 </body>
 </html>

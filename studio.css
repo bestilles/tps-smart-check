@@ -1,0 +1,113 @@
+:root{--weave:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22900%22%20height%3D%22360%22%20viewBox%3D%220%200%20900%20360%22%3E%3Cg%20stroke%3D%22%2399e6ff%22%20fill%3D%22none%22%20opacity%3D%22.34%22%3E%3Cpath%20d%3D%22M0%20340%20C420%20465%20610%2090%20940%2014%22/%3E%3Cpath%20d%3D%22M0%20343%20C420%20459%20610%20103%20940%2018%22/%3E%3Cpath%20d%3D%22M0%20346%20C420%20453%20610%20116%20940%2022%22/%3E%3Cpath%20d%3D%22M0%20349%20C420%20447%20610%20129%20940%2026%22/%3E%3Cpath%20d%3D%22M0%20352%20C420%20441%20610%20142%20940%2030%22/%3E%3Cpath%20d%3D%22M0%20355%20C420%20435%20610%20155%20940%2034%22/%3E%3Cpath%20d%3D%22M0%20358%20C420%20429%20610%20168%20940%2038%22/%3E%3Cpath%20d%3D%22M0%20361%20C420%20423%20610%20181%20940%2042%22/%3E%3Cpath%20d%3D%22M0%20364%20C420%20417%20610%20194%20940%2046%22/%3E%3Cpath%20d%3D%22M0%20367%20C420%20411%20610%20207%20940%2050%22/%3E%3Cpath%20d%3D%22M0%20370%20C420%20405%20610%20220%20940%2054%22/%3E%3Cpath%20d%3D%22M0%20373%20C420%20399%20610%20233%20940%2058%22/%3E%3Cpath%20d%3D%22M0%20376%20C420%20393%20610%20246%20940%2062%22/%3E%3Cpath%20d%3D%22M0%20379%20C420%20387%20610%20259%20940%2066%22/%3E%3Cpath%20d%3D%22M0%20382%20C420%20381%20610%20272%20940%2070%22/%3E%3Cpath%20d%3D%22M0%20385%20C420%20375%20610%20285%20940%2074%22/%3E%3Cpath%20d%3D%22M0%20388%20C420%20369%20610%20298%20940%2078%22/%3E%3Cpath%20d%3D%22M0%20391%20C420%20363%20610%20311%20940%2082%22/%3E%3Cpath%20d%3D%22M0%20394%20C420%20357%20610%20324%20940%2086%22/%3E%3Cpath%20d%3D%22M0%20397%20C420%20351%20610%20337%20940%2090%22/%3E%3Cpath%20d%3D%22M0%20400%20C420%20345%20610%20350%20940%2094%22/%3E%3Cpath%20d%3D%22M0%20403%20C420%20339%20610%20363%20940%2098%22/%3E%3Cpath%20d%3D%22M0%20406%20C420%20333%20610%20376%20940%20102%22/%3E%3Cpath%20d%3D%22M0%20409%20C420%20327%20610%20389%20940%20106%22/%3E%3Cpath%20d%3D%22M0%20412%20C420%20321%20610%20402%20940%20110%22/%3E%3Cpath%20d%3D%22M0%20415%20C420%20315%20610%20415%20940%20114%22/%3E%3Cpath%20d%3D%22M0%20418%20C420%20309%20610%20428%20940%20118%22/%3E%3Cpath%20d%3D%22M0%20421%20C420%20303%20610%20441%20940%20122%22/%3E%3Cpath%20d%3D%22M0%20424%20C420%20297%20610%20454%20940%20126%22/%3E%3Cpath%20d%3D%22M0%20427%20C420%20291%20610%20467%20940%20130%22/%3E%3Cpath%20d%3D%22M0%20430%20C420%20285%20610%20480%20940%20134%22/%3E%3Cpath%20d%3D%22M0%20433%20C420%20279%20610%20493%20940%20138%22/%3E%3Cpath%20d%3D%22M0%20436%20C420%20273%20610%20506%20940%20142%22/%3E%3Cpath%20d%3D%22M0%20439%20C420%20267%20610%20519%20940%20146%22/%3E%3Cpath%20d%3D%22M0%20442%20C420%20261%20610%20532%20940%20150%22/%3E%3Cpath%20d%3D%22M0%20445%20C420%20255%20610%20545%20940%20154%22/%3E%3Cpath%20d%3D%22M0%20448%20C420%20249%20610%20558%20940%20158%22/%3E%3Cpath%20d%3D%22M0%20451%20C420%20243%20610%20571%20940%20162%22/%3E%3Cpath%20d%3D%22M0%20454%20C420%20237%20610%20584%20940%20166%22/%3E%3Cpath%20d%3D%22M0%20457%20C420%20231%20610%20597%20940%20170%22/%3E%3C/g%3E%3C/svg%3E")}
+@media screen {
+html:not(.dark){
+ --bg:#f3f6fa;--surface:#fff;--bg-subtle:#edf2f8;--text:#14243c;--text-muted:#586b83;--text-secondary:#42556c;
+ --primary:#165bc8;--primary-soft:#e8f1ff;--border:#dfe6ef;--rim:var(--border);--glass:#ffffffed;--lens:white;
+ --lift:0 3px 12px #11294407;--sky:var(--bg)
+}
+html.dark{--bg:#0d1727;--surface:#162339;--glass:#162339;--rim:#314159;--lift:none;--sky:var(--bg)}
+html body:before,html:not(.dark) body:before{background:var(--bg)}
+body{font-variant-numeric:tabular-nums}
+#roleSelectScreen,#pinScreen{background:radial-gradient(ellipse at 18% 0%,#519cf02b,transparent 62%),var(--bg)}
+.entry-shell{border-radius:26px;background:var(--surface);box-shadow:0 28px 85px #112b5319}
+.hero-pane,.welcome4,#studentResultArea .term-result{
+ background:var(--weave) right bottom/cover no-repeat,linear-gradient(115deg,#0d2550,#114789 75%,#156fb1);color:white
+}
+.hero-pane:before,.hero-pane:after,.hero-pills{display:none}
+.entry-body{background:var(--surface)}
+.entry-body .role-card{border-radius:16px;padding:18px 14px;background:var(--bg);border:1px solid var(--border);box-shadow:none}
+.role-card:hover,.role-card:focus-visible{border-color:var(--primary);transform:translateY(-2px)}
+.role-card .role-icon{border-radius:14px;box-shadow:none}
+#teacherApp .sidebar{background:var(--surface);border-right:1px solid var(--border);box-shadow:none}
+#teacherTopbar,.portal-sticky-bar{box-shadow:none;border-bottom:1px solid var(--border);background:var(--glass)}
+#sideMenu #smartNav button.chosen{color:var(--primary);background:var(--primary-soft);box-shadow:inset 3px 0 var(--primary);border-radius:10px}
+#modeSwitch,.segmented{border-radius:14px;background:var(--bg-subtle);box-shadow:none}
+#modeSwitch:before,.segmented button,.segmented button.active{border-radius:11px}
+#phoneMenu #smartNav{background:var(--glass);border:1px solid var(--rim);box-shadow:0 8px 32px #0b235625}
+body :is(.card,.portal-card,.vcard,.room-card,.kpi-card,.exam-card,.modal,.stu-hero,#schoolPanel){
+ background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--lift);backdrop-filter:none
+}
+body :is(.input,.select,textarea){border-radius:11px;background:var(--bg-subtle);border:1px solid var(--border)}
+body :is(.btn:not(.btn-icon),.vbtn){border-radius:12px;font-weight:650;box-shadow:none}
+body :is(.btn-primary,.vbtn.main){background:#155dcc;color:white;border-color:transparent}
+body :is(.btn-primary,.vbtn.main):hover{background:#124ea6}
+.welcome4{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:26px;border-radius:20px;margin-bottom:14px}
+.welcome4 h2{color:white;margin:3px 0;font-size:clamp(22px,3vw,29px)}
+.welcome4 small{color:#c9e5ff;letter-spacing:.1em;font-size:11px;font-weight:700}
+.welcome4 .vbtn{background:#112e5ec9;color:white;border:1px solid #ffffff70}
+.welcome4 .vbtn.main{background:white;color:#164f99}
+.welcome4 nav{display:flex;gap:8px;flex-wrap:wrap}
+#viewOverview .kpi-row{gap:0;background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden}
+#viewOverview .kpi-card{box-shadow:none;border:0;border-radius:0;border-inline-end:1px solid var(--border)}
+#viewOverview .kpi-value{font-size:26px}
+#roomSearch4{max-width:260px;margin-bottom:14px}
+#classGrid .room-card{padding:18px;text-align:left}
+#classGrid .room-card:hover,#classGrid .active-room{border-color:var(--primary);box-shadow:0 5px 16px #17488310}
+#classGrid .active-room{background:var(--primary-soft)}
+#classGrid .room-num{font-size:23px;color:var(--text)}
+.room-prog-fill,.progress-fill{background:linear-gradient(90deg,#2267d6,#12a8ad)}
+#studentResultArea .term-result{margin-bottom:16px;border:0;border-radius:20px;padding:24px 12px}
+#studentResultArea .term-result :is(dt,dd,small,p){color:white}
+#studentResultArea .term-result dl>div+div{border-color:#ffffff55}
+#studentResultArea .term-result p{background:#0a245482;border-radius:12px;width:fit-content;margin:16px auto 0;padding:6px 12px}
+#matrixContainer table,.portal-content table{background:var(--surface)}
+body table th{background:var(--bg-subtle);color:var(--text-secondary)}
+body table tbody tr:hover{background:var(--primary-soft)}
+#vlist .vcard{border-top:3px solid #5996e7}
+#viewOmr .examExtras{gap:8px}
+@media(max-width:700px){
+ .welcome4{padding:18px;gap:12px}
+ .welcome4 nav,#roomSearch4{width:100%;max-width:none}
+ .welcome4 button{flex:1;padding:10px 5px;min-height:44px}
+ #viewOverview .kpi-row.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #viewOverview .kpi-card{padding:12px;border-bottom:1px solid var(--border)}
+ #classGrid .room-card{padding:12px}
+ .entry-body .role-card{padding:14px 10px}
+ .entry-shell .hero-pane{padding:22px}
+ .portal-content{padding-inline:12px}
+}
+@media(prefers-reduced-motion:reduce){.stagger-item,.entry-shell{animation:none!important;opacity:1;transform:none}}
+}
+
+@media screen{
+#silverPanel{margin:auto;width:min(94vw,580px);max-height:86dvh;padding:20px;border-radius:24px;border:1px solid var(--rim);background:var(--surface);color:var(--text);overflow:auto}
+#silverPanel::backdrop{background:#0e20385c;backdrop-filter:blur(7px)}
+#silverPanel .vrow,.silverHead{margin-bottom:14px}
+.silverActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+#silverPanel :is(.roomLine,input,select){margin:5px 0}
+.silverLine{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);gap:6px}
+.silverLine select{width:100px;flex:none}.silverLine small{display:block;color:var(--text-muted)}
+#silverToday{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.welcome4{isolation:isolate;position:relative;overflow:hidden;background:linear-gradient(115deg,#fff,#dfedff 55%,#9dc6ff);color:#153458}
+.welcome4 small{color:#315575}
+.welcome4:before{content:"";position:absolute;z-index:-1;width:320px;aspect-ratio:1;border-radius:50%;right:-135px;top:-120px;background:conic-gradient(#83b6fc,#a7ebed,#c5dcfe,#639be9,#e3faff,#83b6fc);box-shadow:inset 0 0 24px white,0 0 0 16px #fff4}
+.dark .welcome4{background:#14375b;color:white}.dark .welcome4 small{color:white}.dark .welcome4:before{opacity:.24}
+.welcome4 .vbtn{background:white;color:#1256a7}.welcome4 .vbtn.main{background:#075ace;color:white}
+.silverFocus #teacherApp :is(.sidebar,#teacherTopbar,#modeSwitch,#phoneMenu){display:none!important}
+.silverFocus #teacherApp .workspace{margin:0;width:100%}
+.silverLoading{height:105px;border-radius:16px;background:linear-gradient(110deg,var(--bg-subtle) 30%,var(--surface),var(--bg-subtle) 70%);background-size:240% 100%;animation:silverShine 1s linear infinite}
+@keyframes silverShine{to{background-position:-170%}}
+#toast,#schoolStatus{background:#0b1220;color:white;pointer-events:none}#toast.success:before{content:'✓ ';color:#6bf0c7}#toast.error:before{content:'! ';color:#ff937f}
+#teacherApp #phoneMenu #smartNav svg{margin:0}
+@media(max-width:767px){
+#teacherApp #phoneMenu #smartNav{bottom:calc(7px + env(safe-area-inset-bottom));width:min(92%,382px);gap:0;max-width:382px;left:0;right:0;margin:auto;height:54px;padding:4px;border:1px solid #ffffffbf;border-radius:99px;background:linear-gradient(155deg,#ffffffa8,#ffffff4f 60%,#ecf5ff88);backdrop-filter:blur(25px) saturate(190%);-webkit-backdrop-filter:blur(25px) saturate(190%);box-shadow:0 5px 20px #152f5424,0 1px 5px #1b38551a,inset 0 1px 2px #fff,inset 0 -2px 3px #637d9826;isolation:isolate;touch-action:none}
+ #teacherApp #phoneMenu #smartNav button{position:relative;z-index:1;color:var(--text);background:none;font-size:10px;line-height:14px;font-weight:600;gap:2px;min-width:0;min-height:44px;padding:0;transition:color .22s}
+ #teacherApp #phoneMenu #smartNav button.chosen{color:var(--primary)}
+ #teacherApp #phoneMenu #smartNav button.chosen svg{stroke-width:2.35}
+ #teacherApp #phoneMenu #smartNav svg{width:21px;height:21px}
+ #phoneMenu #smartNav:before{content:'';position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/5);border-radius:28px;transform:translateX(calc(var(--slot)*100%));background:linear-gradient(145deg,#b9cce973,#9db6d948);box-shadow:inset 0 1px 1px #ffffffce,inset 0 -1px 2px #7691af24;transition:transform .36s cubic-bezier(.22,1.35,.4,1)}
+ #phoneMenu #smartNav.drag:before{transform:translateX(calc(var(--slot)*100%)) scale(1.06,1.13);transition-duration:.08s;background:#cbe6ff8f;box-shadow:inset 0 0 3px white,0 3px 9px #14315522}
+ .dark #teacherApp #phoneMenu #smartNav{background:#172134aa;border-color:#ffffff30;box-shadow:inset 0 1px 1px #ffffff47,0 5px 18px #0005}
+ .dark #phoneMenu #smartNav:before{background:#ffffff23;box-shadow:inset 0 1px 1px #fff3}
+}
+
+@media(prefers-reduced-motion:reduce){#phoneMenu #smartNav:before{transition:none}.silverLoading{animation:none}}
+}
+@media screen and (max-width:767px){
+ #teacherApp #phoneMenu #smartNav button{height:44px;width:auto;box-shadow:none;margin:0;outline-offset:-2px}
+ #teacherApp #phoneMenu #smartNav button.chosen:not(:focus-visible){outline:none}
+ #teacherTopbar .topbar-left{min-width:0}
+ #teacherTopbar .topbar-title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #teacherTopbar .topbar-right{flex-shrink:0;gap:4px}
+ #teacherTopbar .btn-icon{width:36px;height:36px}
+}

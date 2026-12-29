@@ -62,7 +62,7 @@ const Smart=(()=>{
    }))
  }
  function more(){
-   modal('เครื่องมือครู',btn('ห้องเรียนของฉันและรายวิชา','teaching()','wide')+btn('แสดง QR ตรวจคะแนน','projector()','wide')+btn('พิมพ์ QR นักเรียน',"go('printqr')",'wide')+btn('ตั้งค่าระบบและทะเบียน',"go('settings')",'wide'))
+   modal('เครื่องมือครู','<button class="vbtn wide main" onclick="Smart.close();Silver.quick()">เช็กชื่อ • เกรด • ตารางสอน • ค้นหา</button>'+btn('ห้องเรียนของฉันและรายวิชา','teaching()','wide')+btn('แสดง QR ตรวจคะแนน','projector()','wide')+btn('พิมพ์ QR นักเรียน',"go('printqr')",'wide')+btn('ตั้งค่าระบบและทะเบียน',"go('settings')",'wide'))
  }
  function panel(work=false){
    if(!work)School.status('');
