@@ -350,9 +350,10 @@ const School = (() => {
   }
   function printReport(){
     const frame=document.createElement('iframe');
+    const fontsHref=new URL('./fonts.css',location.href).href;
     frame.style.cssText='position:fixed;width:1px;height:1px;left:-100px';
-    frame.onload=()=>{const w=frame.contentWindow;w.onafterprint=()=>frame.remove();w.focus();w.print();};
-    frame.srcdoc='<meta charset="utf-8"><style>body{font:14px system-ui;color:#14335a}table,progress{width:100%}th,td{text-align:center;padding:5px;border-bottom:1px solid #ddd}tr{break-inside:avoid}</style>'+$('quality').outerHTML;
+    frame.onload=async()=>{const w=frame.contentWindow;w.document.body.offsetHeight;await w.document.fonts?.ready;w.onafterprint=()=>frame.remove();w.focus();w.print();};
+    frame.srcdoc='<meta charset="utf-8"><link rel="stylesheet" href="'+fontsHref+'"><style>body{font:14px inter,seed,sans-serif;font-synthesis:none;color:#14335a}table,progress{width:100%}th,td{text-align:center;padding:5px;border-bottom:1px solid #ddd}tr{break-inside:avoid}</style>'+$('quality').outerHTML;
     document.body.append(frame);
   }
   function progressRows(rooms,results,plans) {

@@ -312,7 +312,7 @@ function drawSchoolEmblem(ctx, cx, cy, radius) {
   drawRoundedRectPath(ctx, cx - radius * 0.85, cy + radius * 0.32, radius * 1.7, radius * 0.34, 8);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
-  ctx.font = `700 ${Math.round(radius * 0.19)}px 'Plus Jakarta Sans', sans-serif`;
+  ctx.font = `700 ${Math.round(radius * 0.19)}px inter, seed, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('TAKPITTAYAKHOM', cx, cy + radius * 0.49);
@@ -335,7 +335,7 @@ function drawLabeledCircle(ctx, cx, cy, r, label, isShaded = false, strokeColor 
   if (label !== '' && label !== null && label !== undefined) {
     ctx.fillStyle = isShaded ? '#ffffff' : strokeColor;
     const fs = String(label).length >= 2 ? Math.round(r * 0.88) : Math.round(r * 1.12);
-    ctx.font = `600 ${fs}px 'Plus Jakarta Sans', 'Anuphan', sans-serif`;
+    ctx.font = `600 ${fs}px inter, seed, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(label), cx, cy + r * 0.04);
@@ -356,7 +356,7 @@ async function renderTakEvalBeeA4Sheet(examCfg, studentInfo) {
 
   const isMaster = !studentInfo || Boolean(studentInfo.isMaster);
   const isTh = examCfg.headerLang === 'th';
-  const fontMain = "'Plus Jakarta Sans', 'Anuphan', sans-serif";
+  const fontMain = "inter, seed, sans-serif";
 
   // 1) Top Title: ANSWER SHEET
   ctx.fillStyle = '#0f172a';
@@ -934,7 +934,7 @@ function renderSingleA5HalfFrame(ctx, originX, originY, frameW, frameH, examCfg,
   const pxX = u => originX + u * frameW;
   const pxY = v => originY + v * frameH;
   const pxR = r => r * frameW;
-  const fontBase = "'Anuphan', 'Plus Jakarta Sans', sans-serif";
+  const fontBase = "inter, seed, sans-serif";
   const pad = frameW * 0.014;
 
   const fidPx = bp.fidSizeNorm * frameW;
@@ -1046,6 +1046,7 @@ function renderSingleA5HalfFrame(ctx, originX, originY, frameW, frameH, examCfg,
 }
 
 async function renderOmrA4PageCanvas(examCfg, studentsPairOrSingle, termText) {
+  await waitForSheetFonts();
   const isHalf = examCfg.paperMode === 'a5_2up' && Number(examCfg.questionCount) <= 30;
   if (!isHalf) {
     const stu = Array.isArray(studentsPairOrSingle) ? studentsPairOrSingle[0] : studentsPairOrSingle;
@@ -1066,7 +1067,7 @@ async function renderOmrA4PageCanvas(examCfg, studentsPairOrSingle, termText) {
   ctx.save();
   ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.setLineDash([12, 10]);
   ctx.beginPath(); ctx.moveTo(36, halfH); ctx.lineTo(canvas.width - 36, halfH); ctx.stroke();
-  ctx.setLineDash([]); ctx.fillStyle = '#64748b'; ctx.font = "600 20px 'Anuphan', sans-serif";
+  ctx.setLineDash([]); ctx.fillStyle = '#64748b'; ctx.font = "600 20px inter, seed, sans-serif";
   ctx.fillText('✂ ตัดครึ่งกระดาษตามแนวเส้นประ', 48, halfH - 10);
   ctx.restore();
   if (list[1]) await renderSingleA5HalfFrame(ctx, mx, halfH + my, fW, fH, examCfg, list[1], termText);
@@ -1765,11 +1766,11 @@ function gradeEvalBeeLatticeSheet(sourceCanvas, lattice, activeExam) {
   drawRoundedRectPath(outCtx, bx, by, badgeW, badgeH, 14);
   outCtx.fill();
   outCtx.fillStyle = '#34d399';
-  outCtx.font = "800 26px 'Plus Jakarta Sans', 'Anuphan', sans-serif";
+  outCtx.font = "700 26px inter, seed, sans-serif";
   outCtx.textAlign = 'left'; outCtx.textBaseline = 'top';
   outCtx.fillText(`Score: ${totalScore} / ${maxScore}`, bx + 16, by + 11);
   outCtx.fillStyle = '#e2e8f0';
-  outCtx.font = "600 14px 'Anuphan', sans-serif";
+  outCtx.font = "600 14px inter, seed, sans-serif";
   outCtx.fillText(`${bubbledNo ? `No. ${bubbledNo} • ` : ''}✓ ${correctCount}  ✗ ${wrongCount}  ○ ${blankCount}`, bx + 16, by + 46);
   outCtx.restore();
 
@@ -2625,7 +2626,16 @@ function selectAllOmrSheetStudents(selectAll) {
   renderOmrSheetStudentList();
 }
 
+async function waitForSheetFonts() {
+  if (!document.fonts?.load) return;
+  await Promise.allSettled([
+    ...[400, 500, 600, 700].map(w => document.fonts.load(`${w} 18px inter`, 'A1')),
+    ...[400, 700].map(w => document.fonts.load(`${w} 18px seed`, 'ชื่อกข'))
+  ]);
+}
+
 async function renderOmrSheetPreview() {
+  await waitForSheetFonts();
   syncOmrSetupInputsToModel();
   const previewBox = document.getElementById('omrPreviewCanvasWrap');
   if (!previewBox || !OMR_STATE.activeExam) return;
@@ -2668,6 +2678,7 @@ async function downloadOmrPreviewPng() {
 }
 
 async function printOmrAnswerSheets() {
+  await waitForSheetFonts();
   syncOmrSetupInputsToModel();
   const ex = OMR_STATE.activeExam;
   if (!ex) return;
