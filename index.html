@@ -708,6 +708,10 @@
     <div class="vrow"><h2 id="aTitle">เข้าสู่ระบบ</h2><button class="btn btn-icon theme-toggle-btn" title="สลับธีม" onclick="toggleDarkMode()"></button></div>
     <p id="aHelp"></p><form id="aForm"><div id="aFields"></div></form>
     <div id="aMsg" role="status" aria-live="polite"></div>
+    <button type="button" id="aStudentEntry" onclick="Account.openPublicStudent()">
+      <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
+      สำหรับนักเรียน — ตรวจสอบคะแนน (ไม่ต้องสมัคร)
+    </button>
     <button type="button" id="aToggle"></button>
   </div>
  </div>
@@ -827,8 +831,8 @@
   <section id="studentPortalScreen" class="entry-bg portal-page hidden">
     <header id="portalStickyBar" class="portal-sticky-bar">
       <div class="portal-sticky-inner">
-        <button class="btn btn-sm btn-ghost" onclick="showRoleSelectScreen()">
-          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>ออกจากระบบ
+        <button id="stuBackBtn" class="btn btn-sm btn-ghost" onclick="showRoleSelectScreen()">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span id="stuBackBtnLabel">หน้าหลัก / สำหรับครู</span>
         </button>
         <div style="display:flex;align-items:center;gap:6px;">
           <span id="studentTermBadge" class="badge badge-primary">คะแนนเก็บ 2/69</span>
@@ -2303,7 +2307,7 @@
         const teacherVisible = !document.getElementById('teacherApp').classList.contains('hidden');
 
         if (studentVisible) {
-          if(Account.active)return await Account.report();
+          if(Account.hasStudentSession())return await Account.report();
           await Promise.all([loadPublicClassNames(), loadPortalConfigForStudent()]);
           const no = document.getElementById('stuNoInput').value.trim();
           const sid = document.getElementById('stuIdInput').value.trim();
@@ -2415,7 +2419,10 @@
     }
 
     function showRoleSelectScreen() {
-      if(Account.active)return Account.exit();
+      if(Account.active){
+        if(!Account.hasSession())return Account.showLogin();
+        return Account.exit();
+      }
       if(STATE.token){Smart.reset();School.reset();}
       const oldTok = STATE.token;
       hideAllScreens();

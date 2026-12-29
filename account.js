@@ -2,7 +2,7 @@ const Account=(()=>{
  const $=id=>document.getElementById(id),el=$('account41'),dialog=$('admin41'),esc=t=>escapeHtml(String(t??''))
  let active=false,busy=false,session=null,mode='login',challenge='',generation=0
  function forget(){
-   generation++;session=null;safeStorageRemove('device41');safeSessionRemove('device41');clearTeacherSession()
+   generation++;session=null;document.documentElement.classList.remove('studentSession');safeStorageRemove('device41');safeSessionRemove('device41');clearTeacherSession()
    STATE.lastStudentReport=null;$('studentResultArea').replaceChildren()
  }
  function exit(){
@@ -18,15 +18,17 @@ const Account=(()=>{
  function draw(m,info=''){
    mode=m;challenge=''
    const signup=m==='register',reset=m==='reset',login=m==='login'
-   $('aTitle').textContent=signup?'สร้างบัญชี':reset?'ตั้งรหัสผ่านใหม่':'ยินดีต้อนรับ'
-   $('aHelp').textContent=signup?'ใช้รหัสเชิญส่วนตัวจากผู้ดูแล ยืนยันอีเมลเพื่อกู้คืนบัญชีได้ในภายหลัง':reset?'รับรหัสที่อีเมลที่ยืนยันไว้ มีอายุ 10 นาที':'บัญชีเดียวสำหรับเข้าถึงพื้นที่ของคุณ'
+   $('aTitle').textContent=signup?'สร้างบัญชีครูผู้สอน':reset?'ตั้งรหัสผ่านใหม่':'ยินดีต้อนรับ'
+   $('aHelp').textContent=signup?'ใช้รหัสเชิญส่วนตัวจากผู้ดูแลระบบ ยืนยันอีเมลเพื่อกู้คืนบัญชีได้ในภายหลัง':reset?'รับรหัสที่อีเมลที่ยืนยันไว้ มีอายุ 10 นาที':'เข้าสู่ระบบสำหรับครูผู้สอน (นักเรียนกดปุ่มสีเขียวด้านล่างเพื่อดูคะแนนได้ทันที)'
    const field=(id,label,auto='off',type='text',required=true)=>'<label>'+label+'<input class="input" id="'+id+'" type="'+type+'" autocomplete="'+auto+'" '+(required?'required':'')+'></label>'
    $('aFields').innerHTML=(signup?field('aInvite','รหัสเชิญครั้งเดียว')+field('aEmail','อีเมล','email','email')+field('aUser','ชื่อผู้ใช้ · เริ่มด้วยตัวอักษรอังกฤษ 3–32 ตัว','username')+field('aPhone','เบอร์โทรสำหรับเข้าสู่ระบบ (ถ้ามี)','tel','tel',false):field('aLogin','ชื่อผู้ใช้ อีเมล หรือเบอร์โทร','username'))+
      (login?'':'<button type="button" id="send41" class="vbtn" onclick="Account.send()">ส่งรหัสยืนยันทางอีเมล</button>'+field('aCode','รหัสยืนยันจากอีเมล','one-time-code'))+
      field('aPass',login?'รหัสผ่าน':'รหัสผ่านใหม่ • อย่างน้อย 12 ตัวอักษร',login?'current-password':'new-password','password')+
      (login?'<div class="aLinks"><label><input type="checkbox" id="aRemember"> จำเครื่องนี้ 30 วัน</label><button type="button" onclick="Account.draw(\'reset\')">ลืมรหัสผ่าน?</button></div>':'')+
-     '<button class="btn btn-primary btn-block" type="submit">'+(login?'เข้าสู่ระบบ':signup?'สร้างบัญชี':'บันทึกรหัสผ่านใหม่')+'</button>'
-   $('aToggle').textContent=login?'มีรหัสเชิญ? สร้างบัญชี':'กลับไปเข้าสู่ระบบ'
+     '<button class="btn btn-primary btn-block" type="submit">'+(login?'เข้าสู่ระบบครูผู้สอน':signup?'สร้างบัญชี':'บันทึกรหัสผ่านใหม่')+'</button>'
+   const stuBtn=$('aStudentEntry')
+   if(stuBtn)stuBtn.classList.toggle('hidden',!login)
+   $('aToggle').textContent=login?'สำหรับครู: มีรหัสเชิญ? สร้างบัญชี':'กลับไปเข้าสู่ระบบ'
    $('aToggle').onclick=()=>{if(!busy)draw(login?'register':'login')}
    status(info)
  }
@@ -50,14 +52,26 @@ const Account=(()=>{
  async function enter(s){
    session=s
    if(s.role==='teacher'){
+     document.documentElement.classList.remove('studentSession')
      const valid=await apiPost('verifySession',{token:s.token})
      if(!valid.valid)throw Error('เซสชันหมดอายุ')
      if(session!==s)return
      STATE.token=s.token;STATE.isDefaultPin=false;persistTeacherSession();enterTeacherApp()
    }else{
+     document.documentElement.classList.add('studentSession')
+     const lbl=$('stuBackBtnLabel');if(lbl)lbl.textContent='ออกจากระบบ'
      await report();if(session!==s)return
      hideAllScreens();$('studentPortalScreen').classList.remove('hidden');window.scrollTo(0,0)
    }
+ }
+ function openPublicStudent(){
+   document.documentElement.classList.remove('studentSession')
+   const lbl=$('stuBackBtnLabel');if(lbl)lbl.textContent='หน้าหลัก / สำหรับครู'
+   openStudentPortal()
+ }
+ function showLogin(){
+   document.documentElement.classList.remove('studentSession')
+   hideAllScreens();el.classList.remove('hidden');draw('login');wait(false);window.scrollTo(0,0)
  }
  async function submit(e){
    e.preventDefault();if(busy)return
@@ -74,18 +88,28 @@ const Account=(()=>{
    }catch(e){if(mode==='login')forget();status(e.message)}finally{wait(false)}
  }
  async function boot(){
-   hideAllScreens();el.classList.remove('hidden');$('aForm').onsubmit=submit
+   const wantStudent=new URLSearchParams(location.search).get('mode')==='student'
+   hideAllScreens();$('aForm').onsubmit=submit
+   if(wantStudent){
+     // ลิงก์เดิม ?mode=student เข้าหน้าเช็คคะแนนนักเรียนทันทีโดยไม่ต้องสมัครบัญชี
+     openPublicStudent()
+     try{
+       const cfg=await apiPost('getPortalConfig')
+       if(cfg?.authVersion===41){active=true;document.documentElement.classList.add('auth41');$('aTerm').textContent=cfg.termLabel||''}
+     }catch(_){}
+     return
+   }
+   el.classList.remove('hidden')
    draw('login');wait(true);status('กำลังเชื่อมต่อโรงเรียน…')
    try{
      const cfg=await apiPost('getPortalConfig')
      if(cfg?.authVersion!==41){
        el.classList.add('hidden')
-       if(new URLSearchParams(location.search).get('mode')==='student')openStudentPortal()
-       else{const t=safeSessionGet('tps_sess_token','');if(t)restoreTeacherSession(t);else showRoleSelectScreen()}
+       const t=safeSessionGet('tps_sess_token','');if(t)restoreTeacherSession(t);else showRoleSelectScreen()
        return
      }
      active=true;document.documentElement.classList.add('auth41')
-     $('aTerm').textContent=cfg.termLabel;safeStorageRemove('tps_student_saved')
+     $('aTerm').textContent=cfg.termLabel
      const s=JSON.parse(safeSessionGet('device41','')||safeStorageGet('device41','null'))
      if(s&&s.exp>Date.now()){await enter(s);return}
      forget();status('')
@@ -109,7 +133,7 @@ const Account=(()=>{
    finally{if(id===generation)dialog.querySelectorAll('button').forEach(b=>b.disabled=false)}
  }
  function invite(){
-   panel('จัดการบัญชี','<p>ครูได้รับสิทธิ์อ่านและแก้คะแนน จัดส่งรหัสให้เจ้าของโดยตรงเท่านั้น</p><select class="select" id="aRole"><option value="student">นักเรียน</option><option value="teacher">ครู</option></select><input id="aRoom" class="input" placeholder="ห้องนักเรียน เช่น 2/4"><input id="aRef" class="input" placeholder="รหัสนักเรียน หรือชื่อบัญชีครูเดิม"><button class="vbtn main" onclick="Account.issue(false)">ออกรหัสเชิญ</button> <button class="vbtn" onclick="Account.issue(true)">ระงับบัญชี</button> <button class="vbtn" onclick="Account.issue(false,true)">เปิดใช้อีกครั้ง</button>')
+   panel('จัดการบัญชีครูผู้สอน','<p>นักเรียนเช็คคะแนนผ่านลิงก์เดิม (?mode=student) ได้เลยโดยไม่ต้องสมัคร ส่วนรหัสเชิญด้านล่างใช้สำหรับเพิ่มหรือจัดการบัญชีครูผู้สอน</p><select class="select" id="aRole"><option value="teacher">ครูผู้สอน</option><option value="student">นักเรียน (ไม่บังคับ)</option></select><input id="aRoom" class="input" placeholder="ห้องนักเรียน (เฉพาะกรณีออกให้นักเรียน)"><input id="aRef" class="input" placeholder="ชื่อบัญชีครู (ภาษาอังกฤษ เช่น teacher2) หรือรหัสนักเรียน"><button class="vbtn main" onclick="Account.issue(false)">ออกรหัสเชิญ</button> <button class="vbtn" onclick="Account.issue(true)">ระงับบัญชี</button> <button class="vbtn" onclick="Account.issue(false,true)">เปิดใช้อีกครั้ง</button>')
  }
  function issue(disable,enable=false){
    const ref=$('aRef').value.trim(),role=$('aRole').value,room=$('aRoom').value.trim()
@@ -135,5 +159,5 @@ const Account=(()=>{
  function restore(){
    if(pending&&confirm('สร้างสำเนาก่อน แล้วกู้คืนเฉพาะรายการที่แสดง?'))run(async()=>{const r=await apiTeacher('recover41',pending);pending=null;refreshCurrentClass(false);return 'กู้คืนแล้ว '+r.restored+' ช่อง'})
  }
- return {get active(){return active},draw,boot,send,report,exit,invite,issue,close,history,compare,copy,restore,check}
+ return {get active(){return active},hasSession:()=>!!session,hasStudentSession:()=>Boolean(active&&session&&session.role==='student'),openPublicStudent,showLogin,draw,boot,send,report,exit,invite,issue,close,history,compare,copy,restore,check}
 })()
