@@ -477,7 +477,7 @@ const School = (() => {
     try {
       if(kind==='admin'){
         if(STATE.systemConfig?.user!=='admin')throw new Error('เฉพาะผู้ดูแลระบบ');
-        body.innerHTML='<button class="btn" id="copyBook">สำรองทั้งสมุดคะแนน</button><p id="backupLink"></p><h3>บัญชีครู</h3><p>ครูทุกคนใช้ห้องและผลสอบร่วมกัน สามารถอ่านและแก้คะแนนได้ ผู้ดูแลเท่านั้นที่จัดการบัญชี สำรอง กู้คืน และเปลี่ยนการตั้งค่าส่วนกลาง</p><input class="input" id="staffId" placeholder="ชื่อบัญชีภาษาอังกฤษ"><input class="input" id="staffPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="PIN ใหม่ 6–8 หลัก"><button class="btn" id="addStaff">เพิ่ม / ตั้ง PIN ใหม่</button><div id="staffList"></div><h3>ถังขยะข้อสอบ</h3><div id="trashList"></div>';
+        body.innerHTML='<button class="btn" id="copyBook">สำรองทั้งสมุดคะแนน</button><p id="backupLink"></p><div id="legacyStaff"><h3>บัญชีครู</h3><p>ครูทุกคนใช้ห้องและผลสอบร่วมกัน สามารถอ่านและแก้คะแนนได้ ผู้ดูแลเท่านั้นที่จัดการบัญชี สำรอง กู้คืน และเปลี่ยนการตั้งค่าส่วนกลาง</p><input class="input" id="staffId" placeholder="ชื่อบัญชีภาษาอังกฤษ"><input class="input" id="staffPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="PIN ใหม่ 6–8 หลัก"><button class="btn" id="addStaff">เพิ่ม / ตั้ง PIN ใหม่</button><div id="staffList"></div></div><h3>ถังขยะข้อสอบ</h3><div id="trashList"></div>';
         $('copyBook').onclick=run(async e=>{
           e.target.disabled=true;
           try{const {url}=await apiTeacher('backupBook');if(job===current)$('backupLink').innerHTML='<a target="_blank" rel="noopener" href="'+esc(url)+'">เปิดสำเนาใน Drive</a>';}
@@ -494,6 +494,7 @@ const School = (() => {
           const t=trash[e.target.dataset.bin];if(!t||!confirm('กู้คืน '+t.label+' เข้า OMR หรือไม่'))return;
           await apiTeacher('restoreOmr',{batch:t.id});Smart.reset();open(kind);
         });
+        if(typeof Account!=='undefined'&&Account.active)return;
         const users=await apiTeacher('teacherAccount');if(job!==current)return;
         $('staffList').innerHTML=users.map(name=>'<button class="roomLine" data-name="'+esc(name)+'">ปิดบัญชี '+esc(name)+'</button>').join('');
         $('staffList').onclick=run(async e=>{

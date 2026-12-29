@@ -111,3 +111,30 @@ body table tbody tr:hover{background:var(--primary-soft)}
  #teacherTopbar .topbar-right{flex-shrink:0;gap:4px}
  #teacherTopbar .btn-icon{width:36px;height:36px}
 }
+.auth41 :is(#legacyStaff,#legacyPin,#studentPortalScreen .portal-content>.portal-card:first-child){display:none!important}
+#account41{background:radial-gradient(ellipse at 20% 10%,#739bdf30,transparent 60%),var(--bg);padding:24px 15px;min-height:100dvh;height:auto}
+.accessShell{width:min(100%,970px);display:grid;grid-template-columns:1fr 1.06fr;border-radius:32px;overflow:hidden;background:var(--surface);border:1px solid var(--rim);box-shadow:0 32px 90px #102c5219;margin:auto}
+.accessCover{display:flex;flex-direction:column;justify-content:space-between;align-items:start;gap:42px;position:relative;isolation:isolate;overflow:hidden;padding:40px;color:white;background:var(--weave) center bottom/cover,linear-gradient(155deg,#0a214a,#164e97 64%,#508cd2)}
+.accessCover:after{content:'';position:absolute;z-index:-1;right:-180px;bottom:-65px;border-radius:50%;width:380px;height:380px;background:conic-gradient(#7cb9faaa,#bcf6ff70,#518cf729,#d6fbff88,#7cb9faaa);box-shadow:inset 4px 6px 32px #ffffff66,inset 2px 1px 2px #ffffffbf,0 0 0 24px #ffffff0c,0 0 0 25px #ffffff47}
+.accessBrand{display:flex;align-items:center;gap:13px;font-size:20px;font-weight:750}
+.accessBrand img{border-radius:15px;box-shadow:0 6px 12px #03193f47}
+.accessCover small{display:block;font-size:12px;font-weight:500;opacity:.85}
+.accessCover h1{color:white;line-height:1.24;font-size:43px;letter-spacing:-1px;margin:18px 0 12px}
+.accessCover p{color:white;font-size:15px}
+#aTerm:not(:empty){border-radius:40px;background:#14356480;border:1px solid #ffffff47;padding:7px 16px}
+.accessBody{padding:42px;align-self:center}
+.accessBody h2{font-size:28px;margin:0}
+#aHelp,#aMsg{font-size:14px;color:var(--text-muted);margin:10px 0 22px;line-height:1.6}
+#aMsg{margin:10px 0;color:var(--text-secondary)}
+#aFields{display:grid;gap:16px}
+#aFields label{font-size:14px;font-weight:600}
+#aFields .input{margin-top:6px;font-size:16px;min-height:48px;border-radius:14px}
+.aLinks{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}
+.aLinks button,#aToggle{color:var(--primary);background:none;border:none;font:inherit;font-weight:650;font-size:14px;cursor:pointer}
+#aToggle{display:block;width:100%;border-top:1px solid var(--border);padding-top:18px;margin-top:22px}
+#aFields .btn{min-height:49px;border-radius:15px}
+#admin41{margin:auto;width:min(94vw,630px);border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:22px;padding:22px;max-height:84dvh;overflow:auto}
+#admin41::backdrop{background:#0c234361;backdrop-filter:blur(8px)}
+#admin41 :is(input,select,details,.vrow),#aResult{margin:12px 0;overflow-wrap:anywhere}
+#admin41 a{color:var(--primary)}
+@media(max-width:790px){.accessShell{grid-template-columns:1fr;max-width:480px;border-radius:24px}.accessCover{padding:23px;gap:12px}.accessCover>div:nth-child(2){display:none}.accessBody{padding:24px}.accessBody h2{font-size:24px}.accessBrand{font-size:18px}#account41{padding:calc(16px + env(safe-area-inset-top)) 14px 22px}}

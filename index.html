@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/scan-180.png" />
   <link rel="icon" type="image/png" href="./icons/scan-192.png">
-  <title>TPS Smart Check V4 — ระบบตรวจงานและคะแนนเก็บ</title>
+  <title>TPS Smart Check V4.1 — ระบบตรวจงานและคะแนนเก็บ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -698,8 +698,24 @@
     <span id="ptrText">ดึงลงเพื่อรีเฟรช</span>
   </div>
 
+<section id="account41" class="entry-bg hidden">
+ <div class="accessShell">
+  <div class="accessCover">
+   <div class="accessBrand"><img src="./icons/scan-180.png" alt="" width="49" height="49"><div>TPS Smart Check<small>Tak Pittayakhom School</small></div></div>
+   <div><small>TPS　/　SMART CHECK　4.1</small><h1>ทุกชั้นเรียน<br>ในที่เดียว</h1><p>ตรวจงาน ดูผลสอบ และติดตามคะแนน</p></div>
+   <div id="aTerm"></div>
+  </div>
+  <div class="accessBody">
+    <div class="vrow"><h2 id="aTitle">เข้าสู่ระบบ</h2><button class="btn btn-icon theme-toggle-btn" title="สลับธีม" onclick="toggleDarkMode()"></button></div>
+    <p id="aHelp"></p><form id="aForm"><div id="aFields"></div></form>
+    <div id="aMsg" role="status" aria-live="polite"></div>
+    <button type="button" id="aToggle"></button>
+  </div>
+ </div>
+</section>
+<dialog id="admin41" oncancel="event.preventDefault();Account.close()"></dialog>
   <!-- 1. ROLE SELECTION -->
-  <section id="roleSelectScreen" class="entry-bg">
+  <section id="roleSelectScreen" class="entry-bg hidden">
     <div class="entry-shell split">
       <div class="hero-pane">
         <div>
@@ -764,7 +780,7 @@
       <div class="entry-body">
         <div class="entry-top-bar">
           <button class="btn btn-sm btn-ghost" onclick="showRoleSelectScreen()">
-            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>กลับหน้าเข้าใช้งาน
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>ออกจากระบบ
           </button>
           <button class="btn btn-icon theme-toggle-btn" onclick="toggleDarkMode()" title="สลับโหมดมืด"></button>
         </div>
@@ -813,7 +829,7 @@
     <header id="portalStickyBar" class="portal-sticky-bar">
       <div class="portal-sticky-inner">
         <button class="btn btn-sm btn-ghost" onclick="showRoleSelectScreen()">
-          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>กลับหน้าเข้าใช้งาน
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>ออกจากระบบ
         </button>
         <div style="display:flex;align-items:center;gap:6px;">
           <span id="studentTermBadge" class="badge badge-primary">คะแนนเก็บ 2/69</span>
@@ -1775,7 +1791,7 @@
 
         <!-- TAB 4: SETTINGS -->
         
-<section id="viewSettings" class="hidden"><button class="vbtn" onclick="Silver.resetTheme()">ใช้ธีมตามอุปกรณ์</button><div class="schoolTools"><button class="btn btn-primary" onclick="Registry.open()">ทะเบียนนักเรียนส่วนกลาง</button><button class="btn btn-primary" onclick="School.open('admin')">บัญชีครู • สำรองข้อมูล • ถังขยะ</button></div>
+<section id="viewSettings" class="hidden"><div id="adminTools41" hidden><h2>ศูนย์ผู้ดูแล V4.1</h2><div class="schoolTools"><button class="vbtn main" onclick="Account.invite()">รหัสเชิญและบัญชี</button><button class="vbtn" onclick="Account.check()">ตรวจสูตรและเทียบคะแนน</button><button class="vbtn" onclick="Account.history()">ประวัติสำรองและกู้คืน</button></div></div><button class="vbtn" onclick="Silver.resetTheme()">ใช้ธีมตามอุปกรณ์</button><div class="schoolTools"><button class="btn btn-primary" onclick="Registry.open()">ทะเบียนนักเรียนส่วนกลาง</button><button class="btn btn-primary" onclick="School.open('admin')">บัญชีครู • สำรองข้อมูล • ถังขยะ</button></div>
           <div class="settings-grid">
             <div>
               <div class="card stagger-item" style="--i:0;">
@@ -1844,7 +1860,7 @@
                 <button class="btn btn-emerald btn-block" onclick="openProjectorQrModal()"><svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>เปิด QR Code เต็มจอหน้าห้อง</button>
               </div>
 
-              <div class="card stagger-item" style="--i:4;">
+              <div id="legacyPin" class="card stagger-item" style="--i:4;">
                 <h3 class="card-title" style="margin-bottom:10px;">ความปลอดภัย (PIN ครูผู้สอน)</h3>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                   <div class="field"><label for="oldPinInput">PIN เดิม</label><input id="oldPinInput" class="input" type="password" inputmode="numeric" placeholder="****" /></div>
@@ -2152,14 +2168,7 @@
         else if (e.key === 'Enter' && STATE.pinInput.length >= 4) verifyEnteredPin();
       });
 
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('mode') === 'student') {
-        openStudentPortal();
-      } else {
-        const savedToken = safeSessionGet('tps_sess_token', '');
-        if (savedToken) restoreTeacherSession(savedToken);
-        else showRoleSelectScreen();
-      }
+      Account.boot();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else setTimeout(init, 0);
@@ -2209,7 +2218,7 @@
         if (!res || !res.valid) {
           clearTeacherSession();
           STATE.token = '';
-          showToast('เซสชันหมดอายุหรือรหัส PIN ถูกเปลี่ยน กรุณาเข้าสู่ระบบใหม่', 'warning');
+          showToast('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่', 'warning');
           openTeacherLogin();
           return;
         }
@@ -2295,6 +2304,7 @@
         const teacherVisible = !document.getElementById('teacherApp').classList.contains('hidden');
 
         if (studentVisible) {
+          if(Account.active)return await Account.report();
           await Promise.all([loadPublicClassNames(), loadPortalConfigForStudent()]);
           const no = document.getElementById('stuNoInput').value.trim();
           const sid = document.getElementById('stuIdInput').value.trim();
@@ -2394,18 +2404,19 @@
     function updateCameraBtnUI(active) { const btn = document.getElementById('btnToggleCam'); if (!btn) return; btn.innerHTML = active ? ICONS.camOff : ICONS.camOn; btn.classList.toggle('btn-primary', !active); btn.classList.toggle('btn-danger-soft', active); }
     function updateThemeIcons() { const isDark = document.documentElement.classList.contains('dark'); document.querySelectorAll('.theme-toggle-btn').forEach(btn => { btn.innerHTML = isDark ? ICONS.sun : ICONS.moon; }); }
     function updateNetBadge() { const b = document.getElementById('netStatusBadge'); if (!b) return; b.className = `badge ${navigator.onLine ? 'badge-success' : 'badge-warning'} desktop-only`; b.innerHTML = navigator.onLine ? '<span class="dot dot-green"></span> ออนไลน์' : '<span class="dot dot-amber"></span> ออฟไลน์'; }
-    function hideAllScreens() { Silver.close(true);document.body.classList.remove("silverFocus"); classLoadId++;stopCameraSafe(); ['roleSelectScreen', 'pinScreen', 'studentPortalScreen', 'teacherApp'].forEach(id => document.getElementById(id).classList.add('hidden')); }
+    function hideAllScreens() { Silver.close(true);document.body.classList.remove("silverFocus"); classLoadId++;stopCameraSafe(); ['account41', 'roleSelectScreen', 'pinScreen', 'studentPortalScreen', 'teacherApp'].forEach(id => document.getElementById(id).classList.add('hidden')); }
 
     function revokeTokenQuietly(tok) {
       if (!tok) return;
       fetch(DEFAULT_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'logoutSession', token: tok })
+        keepalive:true,body: JSON.stringify({ action: 'logoutSession', token: tok })
       }).catch(() => {});
     }
 
     function showRoleSelectScreen() {
+      if(Account.active)return Account.exit();
       if(STATE.token){Smart.reset();School.reset();}
       const oldTok = STATE.token;
       hideAllScreens();
@@ -2456,6 +2467,7 @@
     }
 
     function lockApp(returnToRoleSelect = true) {
+      if(Account.active)return Account.exit();
       Smart.reset();School.reset();
       const oldTok = STATE.token;
       stopCameraSafe();
@@ -2483,7 +2495,7 @@
       if (!json.ok) {
         const errMsg = String(json.error || '');
         if ((errMsg.includes('PIN ไม่ถูกต้อง') || errMsg.includes('เซสชันหมดอายุ')) && STATE.token && action !== 'verifyPin' && action !== 'changePin') {
-          showToast('เซสชันหมดอายุหรือรหัส PIN ถูกเปลี่ยน กรุณาเข้าสู่ระบบใหม่', 'warning');
+          showToast('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่', 'warning');
           lockApp(false);
         }
         throw new Error(json.error || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์');
@@ -2533,7 +2545,9 @@
         const cfg = await apiTeacher('getSystemConfig');
         if (!cfg) return;
         STATE.systemConfig = cfg;
-        School.configure(cfg);Silver.dashboard();if(cfg.silverVersion>=4&&STATE.offlineQueue.length&&navigator.onLine)flushOfflineQueue();
+        School.configure(cfg);Silver.dashboard();
+        document.getElementById('adminTools41').hidden=!(Account.active&&cfg.user==='admin');
+        if(cfg.silverVersion>=4&&STATE.offlineQueue.length&&navigator.onLine)flushOfflineQueue();
         STATE.isDefaultPin = Boolean(cfg.isDefaultPin);
         updateDefaultPinBanner();
         applyTermBadges(cfg.termLabel, cfg.subjectName);
@@ -2596,7 +2610,9 @@
           showFinalExam: document.getElementById('optShowFinalExam').checked
         });
         STATE.systemConfig = cfg;
-        School.configure(cfg);Silver.dashboard();if(cfg.silverVersion>=4&&STATE.offlineQueue.length&&navigator.onLine)flushOfflineQueue();
+        School.configure(cfg);Silver.dashboard();
+        document.getElementById('adminTools41').hidden=!(Account.active&&cfg.user==='admin');
+        if(cfg.silverVersion>=4&&STATE.offlineQueue.length&&navigator.onLine)flushOfflineQueue();
         showToast('บันทึกการตั้งค่าหน้านักเรียนแล้ว', 'success');
       } catch (err) { showToast(err.message, 'error'); }
       finally { btn.disabled = false; }
@@ -3633,7 +3649,7 @@
 
     function renderClassroomSub() {
       if (!STATE.classData) return;
-      document.getElementById('classReadStatus').textContent=STATE.classData.submissionReader>=311
+      document.getElementById('classReadStatus').textContent=STATE.classData.formulaWarnings?.length?'⚠ '+STATE.classData.formulaWarnings.join(' • '):STATE.classData.submissionReader>=311
         ? '' : '⚠ Apps Script ยังเป็นรุ่นเดิม ยอดส่งงานอาจคลาดเคลื่อน กรุณาอัปเดต Code.gs แล้วกดโหลดใหม่';
       const a = getActiveAssignment();
       const total = STATE.classData.students.length;
@@ -4675,6 +4691,6 @@
 <dialog id="registryPanel"></dialog>
 <script src="registry.js"></script>
 <script src="smart.js"></script>
-<dialog id="silverPanel"></dialog><script src="silver.js"></script>
+<dialog id="silverPanel"></dialog><script src="silver.js"></script><script src="account.js"></script>
 </body>
 </html>
