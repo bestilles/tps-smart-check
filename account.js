@@ -45,13 +45,15 @@ const Account=(()=>{
    $('aTitle').textContent=signup?'สร้างบัญชีครูผู้สอน':reset?'ตั้งรหัสผ่านใหม่':'เข้าสู่ระบบครูผู้สอน'
    $('aHelp').textContent=signup?'ใช้รหัสเชิญส่วนตัวจากผู้ดูแลระบบ ยืนยันอีเมลเพื่อกู้คืนบัญชีได้ในภายหลัง':reset?'รับรหัสที่อีเมลที่ยืนยันไว้ มีอายุ 10 นาที':'กรอกชื่อผู้ใช้และรหัสผ่าน (ระบบจะจำเครื่องนี้ไว้ให้เข้าครั้งหน้าได้ทันที)'
    const field=(id,label,auto='off',type='text',required=true)=>'<label>'+label+'<input class="input" id="'+id+'" type="'+type+'" autocomplete="'+auto+'" '+(required?'required':'')+'></label>'
-   $('aFields').innerHTML=(signup?field('aInvite','รหัสเชิญครั้งเดียว')+field('aEmail','อีเมล','email','email')+field('aUser','ชื่อผู้ใช้ · เริ่มด้วยตัวอักษรอังกฤษ 3–32 ตัว','username')+field('aPhone','เบอร์โทรสำหรับเข้าสู่ระบบ (ถ้ามี)','tel','tel',false):field('aLogin','ชื่อผู้ใช้ อีเมล หรือเบอร์โทร','username'))+
-     (login?'':'<button type="button" id="send41" class="vbtn" onclick="Account.send()">ส่งรหัสยืนยันทางอีเมล</button>'+field('aCode','รหัสยืนยันจากอีเมล','one-time-code'))+
+   $('aFields').innerHTML=(signup?field('aName','ชื่อ–นามสกุลที่แสดง','name')+field('aInvite','รหัสเชิญครั้งเดียว')+field('aEmail','อีเมล','email','email')+field('aUser','ชื่อผู้ใช้ · เริ่มด้วยตัวอักษรอังกฤษ 3–32 ตัว','username')+field('aPhone','เบอร์โทรสำหรับเข้าสู่ระบบ (ถ้ามี)','tel','tel',false):field('aLogin','ชื่อผู้ใช้ อีเมล หรือเบอร์โทร','username'))+
+     (login?'':'<button type="button" id="send41" class="vbtn" onclick="Account.send()">ส่งรหัสยืนยันทางอีเมล</button>'+field('aCode',window.hubVersion5?'รหัสยืนยัน 6 หลักจากอีเมล':'รหัสยืนยันจากอีเมล','one-time-code'))+
      field('aPass',login?'รหัสผ่าน':'รหัสผ่านใหม่ • อย่างน้อย 12 ตัวอักษร',login?'current-password':'new-password','password')+
      (login?'<div class="aLinks"><label><input type="checkbox" id="aRemember" checked> จำเครื่องนี้ 30 วัน (ไม่ต้องกรอกใหม่)</label><button type="button" onclick="Account.draw(\'reset\')">ลืมรหัสผ่าน?</button></div>':'')+
      '<button class="btn btn-primary btn-block" type="submit">'+(login?'เข้าสู่ระบบ':signup?'สร้างบัญชี':'บันทึกรหัสผ่านใหม่')+'</button>'
    $('aToggle').textContent=login?'มีรหัสเชิญ? สร้างบัญชีครู':'กลับไปเข้าสู่ระบบ'
    $('aToggle').onclick=()=>{if(!busy)draw(login?'register':'login')}
+   if(signup){$('aName').maxLength=90;if(!window.hubVersion5)$('aHelp').textContent='การสมัครพร้อมชื่อครูจะเปิดเมื่อผู้ดูแลอัปเดต Code.gs V5 บัญชีเดิมยังเข้าสู่ระบบได้'}
+   if($('aCode')){ $('aCode').inputMode=window.hubVersion5?'numeric':'text';$('aCode').maxLength=window.hubVersion5?6:10 }
    status(info)
  }
  function form(){const val=id=>$(id)?.value.trim()||'';return {email:val('aEmail'),login:val('aLogin'),invite:val('aInvite')}}
@@ -59,6 +61,8 @@ const Account=(()=>{
  async function send(){
    if(busy)return
    const b=form()
+   if(mode==='register'&&!window.hubVersion5)return status('กรุณาอัปเดต Apps Script V5 ก่อนสมัคร')
+   if(mode==='register'&&!$('aName').value.trim())return status('กรุณากรอกชื่อที่แสดง')
    if(mode==='register'?(!b.invite||!b.email||!$('aEmail').checkValidity()):!b.login)return status('กรุณากรอกข้อมูลสำหรับรับรหัส')
    wait(true);status('กำลังขอรหัส…')
    try{await apiPost(mode==='register'?'mail41':'forgot41',b);challenge=JSON.stringify(b);status('หากข้อมูลถูกต้อง รหัสจะส่งไปยังอีเมลของคุณ ตรวจสอบจดหมายขยะด้วย')}
@@ -83,7 +87,7 @@ const Account=(()=>{
      document.documentElement.classList.add('studentSession')
      const lbl=$('stuBackBtnLabel');if(lbl)lbl.textContent='ออกจากระบบ'
      await report();if(session!==s)return
-     hideAllScreens();$('studentPortalScreen').classList.remove('hidden');window.scrollTo(0,0)
+     hideAllScreens();$('studentPortalScreen').classList.remove('hidden');Hub5.layoutAll();window.scrollTo(0,0)
    }
  }
  function backToRoles(){
@@ -121,8 +125,9 @@ const Account=(()=>{
  async function submit(e){
    e.preventDefault();if(busy)return
    const b=form(),remember=$('aRemember')?!!$('aRemember').checked:true
+   if(mode==='register'&&!window.hubVersion5)return status('รอผู้ดูแลอัปเดต Apps Script V5 ก่อนสมัครบัญชี')
    if(mode!=='login'&&JSON.stringify(b)!==challenge)return status('กรุณาขอรหัสยืนยันสำหรับข้อมูลนี้ก่อน')
-   Object.assign(b,{remember,username:$('aUser')?.value,phone:$('aPhone')?.value,password:$('aPass').value,code:$('aCode')?.value})
+   Object.assign(b,{displayName:$('aName')?.value.trim(),remember,username:$('aUser')?.value,phone:$('aPhone')?.value,password:$('aPass').value,code:$('aCode')?.value})
    wait(true);status('กำลังตรวจสอบ…')
    try{
      const result=await apiPost(mode+'41',b)
@@ -135,14 +140,14 @@ const Account=(()=>{
    }catch(e){if(mode==='login')forget();status(e.message)}finally{wait(false)}
  }
  async function openTeacher(){
-   if(!active&&configReady){try{await configReady}catch(_){}}
+   if(configReady){try{await configReady}catch(_){}}
    if(!active)return false
    await enterOrLogin()
    return true
  }
  async function loadAuthConfig(){
    try{
-     const cfg=await apiPost('getPortalConfig')
+     const cfg=await apiPost('getPortalConfig');window.hubVersion5=cfg?.hubVersion===5
      if(cfg?.termLabel){$('aTerm').textContent=cfg.termLabel;applyTermBadges(cfg.termLabel,cfg.subjectName)}
      if(cfg?.authVersion===41)setAuth41(true)
      else if(cfg&&typeof cfg==='object')setAuth41(false)
@@ -212,5 +217,5 @@ const Account=(()=>{
  function restore(){
    if(pending&&confirm('สร้างสำเนาก่อน แล้วกู้คืนเฉพาะรายการที่แสดง?'))run(async()=>{const r=await apiTeacher('recover41',pending);pending=null;refreshCurrentClass(false);return 'กู้คืนแล้ว '+r.restored+' ช่อง'})
  }
- return {get active(){return active},hasSession:()=>!!session,hasStudentSession:()=>Boolean(active&&session&&session.role==='student'),hasSavedTeacher:()=>{const s=readSavedDevice();return Boolean(s&&s.role==='teacher')},openTeacher,enterOrLogin,backToRoles,showLogin,draw,boot,send,report,exit,invite,issue,close,history,compare,copy,restore,check}
+ return {panel,get active(){return active},hasSession:()=>!!session,hasStudentSession:()=>Boolean(active&&session&&session.role==='student'),hasSavedTeacher:()=>{const s=readSavedDevice();return Boolean(s&&s.role==='teacher')},openTeacher,enterOrLogin,backToRoles,showLogin,draw,boot,send,report,exit,invite,issue,close,history,compare,copy,restore,check}
 })()

@@ -1,6 +1,6 @@
 {
-  "name": "TPS Smart Check V4.1 • Smart Exam",
-  "short_name": "TPS V4.1",
+  "name": "TPS School Hub V5",
+  "short_name": "TPS V5",
   "description": "ระบบสแกน QR Code หน้าสมุดและตรวจกระดาษคำตอบ OMR เชื่อมต่อ Google Sheets โรงเรียนตากพิทยาคม",
   "start_url": "./index.html",
   "scope": "./",

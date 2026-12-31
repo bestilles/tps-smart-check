@@ -184,3 +184,29 @@ body table tbody tr:hover{background:var(--primary-soft)}
 .studio-set-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin-bottom:12px}
 .studio-key-sec-banner{grid-column:1/-1;background:var(--primary-soft);color:var(--primary);border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px}
 @media(max-width:960px){.studio-designer-split{grid-template-columns:1fr}.studio-preview-col{position:static}}
+
+/* V5 homes */
+#viewOverview:has(#teacherHub5)>:is(.silverHead,.welcome4,.kpi-row.four){display:none}
+#courses5{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+#courses5 .badge{white-space:normal;overflow-wrap:anywhere}
+#studentResultArea:has(#studentHub5)>.stu-hero{display:none}
+#studentPortalScreen:has(#studentHub5) .portal-card>:is(form,.stagger-item:first-child){display:none}
+#studentResultArea:has(#studentHub5){padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+#studentResultArea>* ,#atRiskThreshold,#roomSearch4,#viewOverview .card{scroll-margin-top:105px}
+#admin41{width:min(92vw,760px);max-height:88dvh;overflow:auto;overflow-wrap:anywhere}
+#admin41 .line5,#courseList5 label{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--border)}
+#admin41 small{color:var(--text-muted)}
+#admin41 .line5 button{justify-self:start}
+#admin41 .input{width:100%;margin:8px 0}
+#myQR5{width:fit-content;margin:auto;background:white;padding:14px}
+@media(max-width:600px){
+ #studentPortalScreen:has(#studentHub5) .portal-content{padding-inline:8px}
+ #studentPortalScreen:has(#studentHub5) .portal-card{padding:8px}
+ #teacherApp .content-area:has(#viewOverview:not(.hidden)){padding-inline:10px}
+}
+#studentHub5{position:relative;z-index:3}
+#teacherApp:has(#viewOverview:not(.hidden)) #teacherTopbar [aria-label="ค้นหา"]{display:none}
+#teacherApp:has(#viewOverview:not(.hidden)) #modeSwitch{display:none}
+#studentPortalScreen:has(#studentHub5) #studentResultArea .term-result{background:linear-gradient(120deg,#074948,#007b6d)}
+#studentPortalScreen:has(#studentHub5) #studentResultArea .term-result p{background:#093b39}
+#teacherApp:has(#viewOverview:not(.hidden)) .sidebar #modeSwitch{display:flex}
