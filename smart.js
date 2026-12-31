@@ -15,15 +15,44 @@ const Smart=(()=>{
    dlg.innerHTML=title(name,btn('ปิด','close()'))+html;
    if(!dlg.open)dlg.showModal();
  }
- const wide=matchMedia('(min-width:768px)');
+ const wide=matchMedia('(min-width:860px)');
+ let currentTab='overview',lastWide=null;
+ function renderNav(tab){
+   const nav=$('smartNav');if(!nav)return;
+   const items=wide.matches?[
+     ['overview','หน้าหลัก'],
+     ['classroom','ห้องเรียน & คะแนน'],
+     ['scan','สแกนรับงาน'],
+     ['omr','ศูนย์ข้อสอบ (OMR)'],
+     ['analytics','วิเคราะห์สถิติ'],
+     ['printqr','พิมพ์ QR สมุด'],
+     ['settings','ตั้งค่าระบบ']
+   ]:[
+     ['overview','หน้าหลัก'],
+     ['classroom','ห้องเรียน'],
+     ['scan','สแกนงาน'],
+     ['omr','ข้อสอบ'],
+     ['more','เครื่องมือ','settings',more]
+   ];
+   nav.setAttribute('aria-label','เมนูหลักครูผู้สอน');
+   nav.replaceChildren(...items.map(([key,label,icon,action])=>{
+     const b=document.createElement('button');
+     const on=key===tab||(key==='more'&&['analytics','settings','printqr'].includes(tab));
+     b.dataset.page=key;b.type='button';
+     b.className=(!wide.matches&&key==='scan'?'lens ':'')+(on?'chosen':'');
+     b.setAttribute('aria-current',on?'page':'false');
+     b.innerHTML=(document.querySelector('.nav-btn[data-tab="'+(icon||key)+'"] svg')?.outerHTML||'')+'<span>'+label+'</span>';
+     b.onclick=action||(()=>switchTab(key));
+     return b
+   }))
+ }
  function layout(){
-   const side=$('sideMenu'),mode=$('modeSwitch'),nav=$('smartNav');
-   if(wide.matches===side.contains(nav)&&mode.parentElement===(wide.matches?side:document.querySelector('#teacherApp .content-area')))return;
-   if(wide.matches)side.append(mode,nav);
-   else{
-     document.querySelector('#teacherApp .content-area').prepend(mode);
-     $('phoneMenu').append(nav)
-   }
+   const side=$('sideMenu'),ms=$('modeSwitch'),nav=$('smartNav');
+   if(!side||!nav)return;
+   const targetParent=wide.matches?side:$('phoneMenu');
+   if(nav.parentElement!==targetParent)targetParent.append(nav);
+   if(ms&&wide.matches&&ms.parentElement!==side)side.prepend(ms);
+   if(lastWide!==wide.matches){lastWide=wide.matches;renderNav(currentTab)}
  }
  wide.addEventListener('change',layout);
  window.addEventListener('resize',layout,{passive:true});
@@ -31,38 +60,29 @@ const Smart=(()=>{
  let examPage='home';
  function highlight(page){
    examPage=page;
-   if(!$('modeSwitch').classList.contains('exam'))return;
-   $('smartNav').querySelectorAll('button').forEach(b=>{
-     const on=b.dataset.page===page;
-     b.classList.toggle('chosen',on);
-     b.setAttribute('aria-current',on?'page':'false')
-   })
  }
  function mode(tab){
-   const exam=tab==='omr';
-   if(!exam){School.status('');task=tab;stopOmrCamera()}
+   currentTab=tab||'overview';
+   const exam=currentTab==='omr';
+   if(!exam){School.status('');task=currentTab;stopOmrCamera()}
    if(exam&&task==='scan'&&!STATE.currentClass)task='overview';
    $('teacherApp').classList.toggle('examMode',exam);
-   $('modeSwitch').classList.toggle('exam',exam);
-   $('modeSwitch').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(exam))));
+   if($('modeSwitch')){
+     $('modeSwitch').classList.toggle('exam',exam);
+     $('modeSwitch').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(exam))));
+   }
    safeStorageSet('v3mode',exam?'omr':'overview');
-   const items=exam?[
-     ['home','ชุดสอบ','overview',home],['rooms','ห้องสอบ','classroom',()=>Smart.rooms()],
-     ['scan','สแกน','scan',()=>work('scan')],['results','ผลสอบ','analytics',()=>work('results')],
-     ['setup','ตั้งค่าสอบ','settings',()=>work('setup')]
-   ]:[['overview','หน้าหลัก'],['classroom','ห้องเรียน'],['scan','สแกน'],['analytics','สรุป'],['more','เพิ่มเติม','settings',more]];
-   const nav=$('smartNav');
-   nav.setAttribute('aria-label',exam?'เมนูตรวจข้อสอบ':'เมนูส่งงาน');
-   nav.replaceChildren(...items.map(([key,label,icon,action])=>{
-     const b=document.createElement('button'),on=exam?key===examPage:key===tab||key==='more'&&['settings','printqr'].includes(tab);
-     b.dataset.page=key;b.type='button';b.className=(key==='scan'?'lens ':'')+(on?'chosen':'');
-     b.setAttribute('aria-current',on?'page':'false');
-     b.innerHTML=(document.querySelector('.nav-btn[data-tab="'+(icon||key)+'"] svg')?.outerHTML||'')+'<span>'+label+'</span>';
-     b.onclick=action||(()=>switchTab(key));return b
-   }))
+   renderNav(currentTab)
  }
  function more(){
-   modal('เครื่องมือครู','<button class="vbtn wide main" onclick="Smart.close();Silver.quick()">เช็กชื่อ • เกรด • ตารางสอน • ค้นหา</button>'+btn('ห้องเรียนของฉันและรายวิชา','teaching()','wide')+btn('แสดง QR ตรวจคะแนน','projector()','wide')+btn('พิมพ์ QR นักเรียน',"go('printqr')",'wide')+btn('ตั้งค่าระบบและทะเบียน',"go('settings')",'wide'))
+   modal('เครื่องมือและเมนูเพิ่มเติม',
+     '<button class="vbtn wide main" onclick="Smart.close();Silver.quick()">เช็กชื่อเข้าเรียน • เกรด • ตารางสอน • ค้นหา</button>'+
+     btn('วิเคราะห์สถิติเปรียบเทียบทุกห้อง',"go('analytics')",'wide')+
+     btn('พิมพ์สติกเกอร์ QR หน้าสมุด',"go('printqr')",'wide')+
+     '<button class="vbtn wide" onclick="Smart.close();Silver.add()">มอบหมายงานหลายห้องพร้อมกัน</button>'+
+     btn('จัดการห้องเรียนและรายวิชา','teaching()','wide')+
+     btn('เปิด QR เช็คคะแนนขึ้นจอหน้าห้อง','projector()','wide')+
+     btn('ตั้งค่าระบบ • ทะเบียน • ผู้ดูแล',"go('settings')",'wide'))
  }
  function panel(work=false){
    if(!work)School.status('');

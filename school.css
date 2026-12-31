@@ -1,22 +1,350 @@
-.schoolTools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
-#schoolPanel{width:min(640px,96vw);max-height:86dvh;overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--text);padding:22px;border:1px solid var(--rim);border-radius:28px;box-shadow:var(--lift)}
-#schoolPanel::backdrop{background:#0b183354;backdrop-filter:blur(6px)}
-#schoolPanel h2{font-size:20px;margin:4px 0 20px}
-#schoolPanel progress{display:block;width:100%;accent-color:var(--primary);height:9px;margin:6px 0}
-#schoolPanel table{width:100%;text-align:center;font-size:14px}
-#schoolPanel td{border-bottom:1px solid var(--border);padding:6px}
-#schoolPanel :is(input,select,button){margin:4px 0;max-width:100%}
-#schoolError{color:var(--rose)}
-.roomLine{display:block;width:100%;background:var(--bg-subtle);color:inherit;font:inherit;border:1px solid var(--border);padding:12px;text-align:left;border-radius:15px;overflow-wrap:anywhere}
-#schoolStatus:not([hidden]){position:fixed;z-index:9999;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#081122;color:white;border-radius:32px;padding:10px 20px;pointer-events:none;width:max-content;max-width:90vw;box-shadow:0 6px 22px #00132b30}
-.loadingRows{height:190px;background:repeating-linear-gradient(transparent 0 10px,var(--bg-subtle) 10px 54px);animation:waitSchool 1s infinite alternate}
-@keyframes waitSchool{to{opacity:.4}}
-#answerEdit{padding:12px;background:var(--surface);font-size:14px}
-#answerEdit summary{padding:12px 0;cursor:pointer;color:var(--primary);font-weight:700}
-.answers{overflow:auto;max-height:34dvh}
-.answers div{padding:4px;display:flex;align-items:center;gap:4px}
-.answers .warn{background:var(--amber-soft)}
-.answers b{width:24px}
-.answers button{border:1px solid var(--border-strong);background:var(--surface);color:var(--text);border-radius:50%;width:40px;height:40px;font:inherit}
-.answers button[aria-pressed=true]{background:#1954bc;color:white}
-@media(max-width:700px){#schoolPanel{margin:auto auto 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}.schoolTools{flex-wrap:nowrap;overflow:auto}.schoolTools button{flex:none}}
+/* ==========================================================================
+   TPS Smart Check — Clean Academic Studio Design System
+   Layer 2 (school.css): Unified Modals, Dialogs, Answer Editor & Tool Panels
+   ========================================================================== */
+@media screen {
+  .schoolTools {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 10px 0 14px;
+  }
+
+  /* Unified Modal & Dialog Architecture (all 7 dialogs share 1 crisp studio design) */
+  dialog#schoolPanel,
+  dialog#silverPanel,
+  dialog#smartSheet,
+  dialog#registryPanel,
+  dialog#admin41,
+  dialog#omrSummary,
+  dialog.dup36,
+  .modal {
+    margin: auto;
+    width: min(94vw, 600px);
+    max-height: 88dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--surface);
+    color: var(--text);
+    padding: 24px;
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    box-shadow: var(--shadow-lg);
+  }
+
+  dialog#registryPanel,
+  dialog#admin41 {
+    width: min(94vw, 720px);
+  }
+
+  dialog#smartSheet,
+  dialog#omrSummary,
+  dialog.dup36 {
+    width: min(94vw, 480px);
+  }
+
+  :is(dialog#schoolPanel, dialog#silverPanel, dialog#smartSheet, dialog#registryPanel, dialog#admin41, dialog#omrSummary, dialog.dup36)::backdrop,
+  .modal-backdrop {
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  :is(dialog#schoolPanel, dialog#silverPanel, dialog#smartSheet, dialog#registryPanel, dialog#admin41) h2 {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    margin: 0;
+  }
+
+  :is(dialog#schoolPanel, dialog#silverPanel, dialog#smartSheet, dialog#registryPanel, dialog#admin41) > .vrow:first-child {
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  :is(dialog#schoolPanel, dialog#silverPanel, dialog#smartSheet, dialog#registryPanel, dialog#admin41) :is(.input, .select, textarea) {
+    margin: 6px 0 10px;
+    max-width: 100%;
+  }
+
+  :is(dialog#schoolPanel, dialog#silverPanel, dialog#smartSheet, dialog#admin41) p {
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+    margin: 8px 0 12px;
+  }
+
+  #smartSheet > .vbtn,
+  #smartSheet .wide {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 10px 14px;
+    margin: 5px 0;
+  }
+
+  #smartSheet > .vbtn.main,
+  #smartSheet .wide.main {
+    justify-content: center;
+  }
+
+  /* Silver Action Grid inside Quick Tools Dialog */
+  .silverActions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 8px;
+  }
+
+  .silverActions .vbtn {
+    justify-content: flex-start;
+    padding: 11px 13px;
+    text-align: left;
+  }
+
+  .silverLine {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+    font-size: 13.5px;
+  }
+
+  .silverLine select {
+    width: 108px;
+    flex: none;
+    margin: 0 !important;
+  }
+
+  .silverLine small {
+    display: block;
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  /* Room & Registry Rows */
+  .roomLine {
+    display: block;
+    width: 100%;
+    background: var(--bg);
+    color: inherit;
+    font: inherit;
+    border: 1px solid var(--border);
+    padding: 12px 14px;
+    margin: 6px 0;
+    text-align: left;
+    border-radius: 12px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .roomLine:hover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  .registerRows {
+    max-height: 44dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg);
+    padding: 4px 10px;
+    margin: 10px 0;
+  }
+
+  .registerRows .vrow {
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
+    cursor: pointer;
+  }
+
+  .registerRows .vrow:last-child {
+    border-bottom: none;
+  }
+
+  .registerRows input[type=checkbox] {
+    accent-color: var(--primary);
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+  }
+
+  /* Progress Bars */
+  dialog progress,
+  #desk progress {
+    display: block;
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    accent-color: var(--primary);
+    margin: 8px 0;
+  }
+
+  #schoolPanel table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: 13.5px;
+  }
+
+  #schoolPanel th,
+  #schoolPanel td {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 6px;
+  }
+
+  #schoolError {
+    color: var(--rose);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* Status Pill & Toast */
+  #schoolStatus:not([hidden]) {
+    position: fixed;
+    z-index: 9999;
+    top: calc(12px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 9px 18px;
+    pointer-events: none;
+    width: max-content;
+    max-width: 90vw;
+    box-shadow: var(--shadow-md);
+  }
+
+  .toast {
+    background: #0f172a;
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: var(--shadow-lg);
+  }
+  .toast.success { background: #065f46; }
+  .toast.error { background: #991b1b; }
+  .toast.warning { background: #92400e; }
+
+  /* Skeleton Loaders */
+  .loadingRows,
+  .silverLoading {
+    height: 96px;
+    border-radius: 14px;
+    background: linear-gradient(110deg, var(--bg-subtle) 30%, var(--surface) 50%, var(--bg-subtle) 70%);
+    background-size: 220% 100%;
+    animation: studioShimmer 1.1s linear infinite;
+  }
+
+  @keyframes studioShimmer {
+    to { background-position: -180% 0; }
+  }
+
+  /* Answer Review Inline Editor */
+  #answerEdit {
+    padding: 14px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
+    color: var(--text);
+  }
+
+  #answerEdit summary {
+    padding: 8px 0;
+    cursor: pointer;
+    color: var(--primary);
+    font-weight: 700;
+  }
+
+  .answers {
+    overflow-y: auto;
+    max-height: 34dvh;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 4px 12px;
+    padding-top: 6px;
+  }
+
+  .answers div {
+    padding: 5px 8px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .answers .warn {
+    background: var(--amber-soft);
+    border-color: rgba(217, 119, 6, 0.35);
+  }
+
+  .answers b {
+    min-width: 24px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+
+  .answers button {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .answers button[aria-pressed=true] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+
+  .dup36 fieldset {
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    margin: 10px 0;
+    padding: 10px 12px;
+  }
+
+  .dup36 label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 8px;
+    cursor: pointer;
+  }
+
+  @media (max-width: 700px) {
+    dialog#schoolPanel,
+    dialog#silverPanel,
+    dialog#smartSheet,
+    dialog#registryPanel,
+    dialog#admin41,
+    dialog#omrSummary {
+      margin: auto auto 0;
+      width: 100%;
+      max-width: 100%;
+      border-radius: 22px 22px 0 0;
+      padding: 20px 16px calc(22px + env(safe-area-inset-bottom));
+    }
+  }
+}

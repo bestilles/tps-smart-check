@@ -196,7 +196,7 @@ const Silver=(()=>{
  let start=null,hold,drag=false,held=false,target
  nav.onpointerdown=e=>{if(!e.isPrimary)return;start=e.clientX;held=drag=false;clearTimeout(hold);hold=setTimeout(()=>{held=true;quick()},550)}
  nav.onpointermove=e=>{
-   if(start===null||held||innerWidth>=768||(!drag&&Math.abs(e.clientX-start)<8))return
+   if(start===null||held||innerWidth>=860||(!drag&&Math.abs(e.clientX-start)<8))return
    clearTimeout(hold);drag=true;nav.setPointerCapture(e.pointerId)
    const r=nav.getBoundingClientRect()
    target=Math.min(4,Math.max(0,Math.floor(5*(e.clientX-r.left-5)/(r.width-10))))
