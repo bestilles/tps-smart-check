@@ -9,12 +9,20 @@
  */
 
 const CHOICE_LABELS_MAP = {
+  tf_en: ['T', 'F'],
+  tf_th: ['ถูก', 'ผิด'],
+  eng3: ['A', 'B', 'C'],
+  thai3: ['ก', 'ข', 'ค'],
+  num3: ['1', '2', '3'],
   eng4: ['A', 'B', 'C', 'D'],
   thai4: ['ก', 'ข', 'ค', 'ง'],
   eng5: ['A', 'B', 'C', 'D', 'E'],
   thai5: ['ก', 'ข', 'ค', 'ง', 'จ'],
   num4: ['1', '2', '3', '4'],
-  num5: ['1', '2', '3', '4', '5']
+  num5: ['1', '2', '3', '4', '5'],
+  eng6: ['A', 'B', 'C', 'D', 'E', 'F'],
+  thai6: ['ก', 'ข', 'ค', 'ง', 'จ', 'ฉ'],
+  eng8: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 };
 
 const COURSE_PREFIX_EN = ['T', 'M', 'SC', 'SO', 'HE', 'AR', 'OC', 'E'];
@@ -44,7 +52,10 @@ const OMR_STATE = {
   pendingReview: null,
   batchQueue: [],
   activeBatchIndex: -1,
-  customLogoImg: null
+  customLogoImg: null,
+  editingSet: 'A',
+  liveSampleMode: 'master',
+  lastStudioLiveCanvas: null
 };
 
 function getChoiceLabels(choiceType) {
@@ -82,7 +93,7 @@ function createDefaultOmrExam() {
   return {
     id: '',
     title: '',
-    paperMode: 'tak_evalbee', // 'tak_evalbee' | 'a5_2up'
+    paperMode: 'tak_evalbee', // 'tak_evalbee' | 'a5_2up' | 'quiz_4up'
     studentIdMode: 'both',
     questionCount: qCount,
     choiceType: 'eng4',
@@ -95,7 +106,7 @@ function createDefaultOmrExam() {
     hasSubjective: false,
     subjectiveMax: 10,
     schoolName: 'Takpittayakhom School',
-    headerLang: 'en',
+    headerLang: 'th',
     gradeLevel: '',
     courseCode: '',
     assessmentType: 'midterm',
@@ -106,6 +117,23 @@ function createDefaultOmrExam() {
     defaultSyncMode: 'none',
     defaultSyncSection: 'กลางภาค',
     defaultSyncColTitle: '',
+    studio: {
+      enabled: true,
+      headerStyle: 'tak_official',
+      idMode: 'roll2',
+      setCount: 1,
+      rowsPerCol: 0,
+      showSectionHeadersInGrid: true,
+      showProctorBox: true,
+      showCourseCodeBox: true,
+      showInstructions: true,
+      rubricOnSheet: false,
+      rubrics: [],
+      sections: [
+        { id: 'sec_1', title: 'ตอนที่ 1: ปรนัย', topic: '', kind: 'choice', choiceType: 'eng4', count: qCount, digits: 3, decDigits: 0, pts: 1 }
+      ],
+      setKeys: {}
+    },
     questions: questions
   };
 }
@@ -146,6 +174,7 @@ function handleOmrLogoUpload(event) {
       await loadSavedOmrLogoImage();
       showToast('บันทึกตราโรงเรียนสำหรับหัวกระดาษคำตอบแล้ว', 'success');
       if (OMR_STATE.subTab === 'sheets') renderOmrSheetPreview();
+      if (typeof scheduleStudioLivePreview === 'function') scheduleStudioLivePreview(true);
     };
     img.src = reader.result;
   };
@@ -159,6 +188,7 @@ function clearOmrCustomLogo() {
   if (clearBtn) clearBtn.classList.add('hidden');
   showToast('รีเซ็ตกลับไปใช้ตรามาตรฐานแล้ว', 'success');
   if (OMR_STATE.subTab === 'sheets') renderOmrSheetPreview();
+  if (typeof scheduleStudioLivePreview === 'function') scheduleStudioLivePreview(true);
 }
 
 // ============================================================================
@@ -173,7 +203,7 @@ function clearOmrCustomLogo() {
  */
 // Printed midterm form E22102. Persist with the existing exam fields.
 function basic35(ex){
-  return ex?.courseCode==='E22102'&&Number(ex.questionCount)===35&&ex.choiceType==='eng5'&&ex.paperMode==='tak_evalbee'
+  return !ex?.studio?.enabled && ex?.courseCode==='E22102'&&Number(ex.questionCount)===35&&ex.choiceType==='eng5'&&ex.paperMode==='tak_evalbee'
 }
 async function importBasicEnglish(input){
   const file=input.files[0];input.value='';
@@ -188,7 +218,7 @@ async function importBasicEnglish(input){
     if(!confirm('เปิดชุดใหม่ E22102 ปรนัย 35 ข้อ 17.5 คะแนน ข้อเขียน 2.5 คะแนน ตรวจเฉลยก่อนบันทึก ชุดปัจจุบันที่ยังไม่บันทึกจะถูกปิด'))return;
     startCreateNewOmrExam();
     const ex=s.activeExam;
-    Object.assign(ex,{title:'Basic English E22102 • Midterm 2/2569',courseCode:k.course,subjectName:'Basic English',choiceType:'eng5',choiceCount:5,questionCount:35,defaultPoints:0.5,scaleObjTo:17.5,hasSubjective:true,subjectiveMax:2.5,questions:Array.from(k.groups.join(''),v=>({ans:['ABCDE'.indexOf(v)],pts:0.5,free:false}))});
+    Object.assign(ex,{title:'Basic English E22102 • Midterm 2/2569',courseCode:k.course,subjectName:'Basic English',choiceType:'eng5',choiceCount:5,questionCount:35,defaultPoints:0.5,scaleObjTo:17.5,hasSubjective:true,subjectiveMax:2.5,studio:{enabled:false},questions:Array.from(k.groups.join(''),v=>({ans:['ABCDE'.indexOf(v)],pts:0.5,free:false}))});
     populateOmrSetupForm(ex);renderOmrKeyEditor();updateOmrHeaderSummary();switchOmrSubTab('key');
   }catch(e){showToast(e.message,'error')}
 }
@@ -809,13 +839,26 @@ function drawEvalBeeAnswerCircle(ctx, cx, cy, r, shaded) {
 // ============================================================================
 
 function getA5HalfBlueprint(examCfg, isMasterSheet) {
-  const qCount = Math.min(30, Math.max(5, Number(examCfg.questionCount) || 20));
-  const labels = getChoiceLabels(examCfg.choiceType);
-  const cCount = labels.length;
+  const qCount = Math.min(35, Math.max(1, Number(examCfg.questionCount) || 20));
+  const baseLabels = getChoiceLabels(examCfg.choiceType);
+  const maxC = Array.from({ length: qCount }, (_, q) =>
+    (typeof getQuestionChoiceLabels === 'function' ? getQuestionChoiceLabels(examCfg, q) : baseLabels).length
+  ).reduce((a, b) => Math.max(a, b), baseLabels.length);
   const hasSubj = Boolean(examCfg.hasSubjective);
-  const needNoGrid = Boolean(isMasterSheet);
+  const setCount = examCfg.studio?.enabled ? Math.min(4, Math.max(1, Number(examCfg.studio.setCount) || 1)) : 1;
+  const needNoGrid = Boolean(isMasterSheet) && (!examCfg.studio?.enabled || examCfg.studio.idMode !== 'qr_only');
   const canonW = 1200, canonH = 796;
   const aspect = canonH / canonW;
+
+  let setBubbles = null;
+  if (setCount > 1) {
+    setBubbles = ['A', 'B', 'C', 'D'].slice(0, setCount).map((code, i) => ({
+      code,
+      u: 0.145 + i * 0.045,
+      v: 0.395,
+      r: 0.0105
+    }));
+  }
 
   let studentNoGrid = null;
   if (needNoGrid) {
@@ -845,12 +888,14 @@ function getA5HalfBlueprint(examCfg, isMasterSheet) {
   const rowsPerCol = Math.ceil(qCount / numCols);
   const ansLeft = 0.382, ansRight = 0.962, ansTop = 0.115, ansBottom = 0.925;
   const colSpan = (ansRight - ansLeft) / numCols;
-  const rHoriz = (colSpan * 0.68) / (cCount * 2.55);
+  const rHoriz = (colSpan * 0.68) / (Math.min(6, maxC) * 2.55);
   const rVert = ((ansBottom - ansTop) / Math.max(8, rowsPerCol + 1)) * aspect * 0.34;
-  const rBubble = Math.min(0.0138, Math.max(0.0095, Math.min(rHoriz, rVert)));
+  const rBubble = Math.min(0.0138, Math.max(0.0088, Math.min(rHoriz, rVert)));
 
   const questions = [];
   for (let q = 0; q < qCount; q++) {
+    const qLabels = (typeof getQuestionChoiceLabels === 'function' ? getQuestionChoiceLabels(examCfg, q) : baseLabels).slice(0, 6);
+    const cCount = qLabels.length;
     const col = Math.floor(q / rowsPerCol), row = q % rowsPerCol;
     const cL = ansLeft + col * colSpan + 0.010, cR = ansLeft + (col + 1) * colSpan - 0.010;
     const numU = cL + 0.018, bStart = cL + 0.046, bEnd = cR - 0.016;
@@ -860,7 +905,7 @@ function getA5HalfBlueprint(examCfg, isMasterSheet) {
     const v = ansTop + 0.025 + row * stepV + groupOffset;
     const bubbles = [];
     for (let c = 0; c < cCount; c++) {
-      bubbles.push({ choiceIndex: c, label: labels[c], u: bStart + c * ((bEnd - bStart) / Math.max(1, cCount - 1)), v, r: rBubble });
+      bubbles.push({ choiceIndex: c, label: qLabels[c], u: cCount === 1 ? bStart : bStart + c * ((bEnd - bStart) / Math.max(1, cCount - 1)), v, r: rBubble });
     }
     questions.push({ qIndex: q, qNum: q + 1, col, row, numPos: { u: numU, v }, bubbles });
   }
@@ -872,7 +917,7 @@ function getA5HalfBlueprint(examCfg, isMasterSheet) {
     qrRect: { u: 0.252, v: 0.065, w: 0.102, h: 0.102 / aspect },
     headerBox: { u: 0.038, v: 0.055, w: 0.322, h: needNoGrid ? 0.380 : (hasSubj ? 0.620 : 0.870) },
     answerBox: { u: 0.376, v: 0.055, w: 0.590, h: 0.890 },
-    studentNoGrid, subjectiveGrid, numCols, rowsPerCol, choiceLabels: labels, questions
+    setBubbles, studentNoGrid, subjectiveGrid, numCols, rowsPerCol, choiceLabels: baseLabels, questions
   };
 }
 
@@ -984,6 +1029,13 @@ function renderSingleA5HalfFrame(ctx, originX, originY, frameW, frameH, examCfg,
     }
   }
 
+  if (bp.setBubbles) {
+    ctx.fillStyle = '#0f172a'; ctx.font = `700 ${Math.round(frameW * 0.0125)}px ${fontBase}`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('ชุดข้อสอบ (Set):', hx + pad, pxY(bp.setBubbles[0].v));
+    bp.setBubbles.forEach(b => drawHalfBubble(b.u, b.v, b.r, b.code));
+  }
+
   if (bp.studentNoGrid) {
     const sb = bp.studentNoGrid.box;
     ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.4;
@@ -1047,9 +1099,47 @@ function renderSingleA5HalfFrame(ctx, originX, originY, frameW, frameH, examCfg,
 
 async function renderOmrA4PageCanvas(examCfg, studentsPairOrSingle, termText) {
   await waitForSheetFonts();
-  const isHalf = examCfg.paperMode === 'a5_2up' && Number(examCfg.questionCount) <= 30;
+  if (examCfg.paperMode === 'quiz_4up' && Number(examCfg.questionCount) <= 20 && typeof renderSingleQuiz4UpFrame === 'function') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1654; canvas.height = 2339;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const list = Array.isArray(studentsPairOrSingle)
+      ? studentsPairOrSingle
+      : [studentsPairOrSingle, studentsPairOrSingle, studentsPairOrSingle, studentsPairOrSingle];
+    const halfW = Math.floor(canvas.width / 2);
+    const halfH = Math.floor(canvas.height / 2);
+    const mx = 46, my = 54;
+    const fW = halfW - 2 * mx, fH = halfH - 2 * my;
+
+    const slots = [
+      [mx, my],
+      [halfW + mx, my],
+      [mx, halfH + my],
+      [halfW + mx, halfH + my]
+    ];
+    for (let i = 0; i < 4; i++) {
+      if (list[i]) await renderSingleQuiz4UpFrame(ctx, slots[i][0], slots[i][1], fW, fH, examCfg, list[i]);
+    }
+    ctx.save();
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.setLineDash([12, 10]);
+    ctx.beginPath();
+    ctx.moveTo(28, halfH); ctx.lineTo(canvas.width - 28, halfH);
+    ctx.moveTo(halfW, 28); ctx.lineTo(halfW, canvas.height - 28);
+    ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = '#64748b'; ctx.font = '600 18px inter, seed, sans-serif';
+    ctx.fillText('✂ ตัดแบ่ง 4 ส่วนตามแนวเส้นประ', 38, halfH - 10);
+    ctx.restore();
+    return canvas;
+  }
+
+  const isHalf = examCfg.paperMode === 'a5_2up' && Number(examCfg.questionCount) <= 35;
   if (!isHalf) {
     const stu = Array.isArray(studentsPairOrSingle) ? studentsPairOrSingle[0] : studentsPairOrSingle;
+    if (examCfg.studio && examCfg.studio.enabled && typeof renderStudioA4Sheet === 'function') {
+      return renderStudioA4Sheet(examCfg, stu);
+    }
     return renderTakEvalBeeA4Sheet(examCfg, stu);
   }
 
@@ -1913,7 +2003,16 @@ function gradeA5HalfQuadSheet(workCanvas, quad, activeExam) {
     const tS = bp.studentNoGrid.tens.map(b => measureDiskDarkness(warped.gray, bin, W, H, b.u * W, b.v * H, b.r * W));
     const oS = bp.studentNoGrid.ones.map(b => measureDiskDarkness(warped.gray, bin, W, H, b.u * W, b.v * H, b.r * W));
     const mT = detectMarkedIndicesInGroup(tS, 0.23, 0.13), mO = detectMarkedIndicesInGroup(oS, 0.23, 0.13);
-    if (mO.length === 1 && mT.length === 1) { const nv = (mT.length === 1 ? mT[0] : 0) * 10 + mO[0]; if (nv > 0) bubbledNo = String(nv); }
+    if (mO.length === 1 && mT.length <= 1) { const nv = (mT.length === 1 ? mT[0] : 0) * 10 + mO[0]; if (nv > 0) bubbledNo = String(nv); }
+  }
+
+  let examSet = 'A';
+  const preFlags = [];
+  if (bp.setBubbles) {
+    const sS = bp.setBubbles.map(b => measureDiskDarkness(warped.gray, bin, W, H, b.u * W, b.v * H, b.r * W));
+    const mS = detectMarkedIndicesInGroup(sS, 0.23, 0.13);
+    if (mS.length === 1) examSet = bp.setBubbles[mS[0]].code;
+    else preFlags.push('SET');
   }
 
   let bubbledSubj = null;
@@ -1923,12 +2022,12 @@ function gradeA5HalfQuadSheet(workCanvas, quad, activeExam) {
     const tens = readDigit(bp.subjectiveGrid.tens);
     const ones = readDigit(bp.subjectiveGrid.ones);
     const half = readDigit([bp.subjectiveGrid.half]);
-    if (tens.length === 1 && ones.length === 1) {
-      bubbledSubj = tens[0] * 10 + ones[0] + (half.length ? 0.5 : 0);
+    if (ones.length === 1 || tens.length === 1 || half.length === 1) {
+      bubbledSubj = (tens.length === 1 ? tens[0] : 0) * 10 + (ones.length === 1 ? ones[0] : 0) + (half.length ? 0.5 : 0);
     }
   }
   let correctCount = 0, wrongCount = 0, blankCount = 0, rawObjScore = 0, maxRawObjScore = 0;
-  const answers = [], flagged = [];
+  const answers = [], flagged = [...preFlags];
   const defaultPts = Number(activeExam.defaultPoints ?? 1), wrongPen = Math.abs(Number(activeExam.wrongPenalty || 0));
   const ctx = warped.ctx;
 
@@ -1940,7 +2039,8 @@ function gradeA5HalfQuadSheet(workCanvas, quad, activeExam) {
     answers.push(marked);
     const rule = (activeExam.questions && activeExam.questions[q]) || {};
     const pts = (rule.pts !== undefined && !isNaN(Number(rule.pts))) ? Number(rule.pts) : defaultPts;
-    const keyArr = Array.isArray(rule.ans) ? rule.ans.map(Number) : [];
+    const rawKey = typeof getOmrQuestionKeyForSet === 'function' ? getOmrQuestionKeyForSet(activeExam, q, examSet) : rule.ans;
+    const keyArr = Array.isArray(rawKey) ? rawKey.map(Number) : [];
     maxRawObjScore += pts;
     if (rule.free) { correctCount++; rawObjScore += pts; return; }
     if (!marked.length || !keyArr.length) { blankCount++; return; }
@@ -1963,7 +2063,7 @@ function gradeA5HalfQuadSheet(workCanvas, quad, activeExam) {
 
   return {
     flagged, annotatedDataUrl: warped.canvas.toDataURL('image/jpeg', 0.86),
-    qrMeta, bubbledNo, bubbledSubj, answers,
+    qrMeta, bubbledNo, bubbledSid: '', examSet, bubbledSubj, writtenSet: bubbledSubj !== null, answers,
     correctCount, wrongCount, blankCount,
     objScore, maxObjScore: Number(effMaxObj.toFixed(2)),
     subjScore: Math.min(maxSubj, bubbledSubj || 0), maxSubjScore: maxSubj,
@@ -2059,9 +2159,10 @@ function scanOmrFromImageCanvas(imgCanvas, activeExam, opts = {}) {
     return { gray, bin, w: cw, h: ch };
   }
 
-  // 1) EvalBee / Takpittayakhom Multi-Fiducial Lattice Mode
-  if (activeExam.paperMode !== 'a5_2up') {
-    const spec = getEvalBeeLatticeSpec(activeExam);
+  // 1) EvalBee / Takpittayakhom / Custom Studio Multi-Fiducial Lattice Mode
+  if (activeExam.paperMode !== 'a5_2up' && activeExam.paperMode !== 'quiz_4up') {
+    const isStudioExam = Boolean(activeExam.studio && activeExam.studio.enabled && typeof buildStudioLatticePlan === 'function');
+    const spec = isStudioExam ? buildStudioLatticePlan(activeExam) : getEvalBeeLatticeSpec(activeExam);
     const rotationOrder = (allowAutoRotate && baseW > baseH * 1.08) ? [1, 0] : (allowAutoRotate ? [0, 1] : [0]);
 
     for (const rotStep of rotationOrder) {
@@ -2072,7 +2173,6 @@ function scanOmrFromImageCanvas(imgCanvas, activeExam, opts = {}) {
 
       const aspect = getEvalBeeLatticeCellAspect(lattice);
       if (allowAutoRotate && aspect < 1.05 && rotStep === 0) {
-        // ภาพถูกสแกนตะแคง 90°/270° -> ข้ามไปลอง rotStep = 1
         continue;
       }
 
@@ -2082,6 +2182,15 @@ function scanOmrFromImageCanvas(imgCanvas, activeExam, opts = {}) {
         const uprightLattice = detectEvalBeeFiducialLattice(prep.gray, prep.bin, prep.w, prep.h, spec);
         if (!uprightLattice)continue;
         lattice = uprightLattice;
+      }
+
+      if (isStudioExam) {
+        const graded = gradeStudioLatticeSheet(candCanvas, lattice, activeExam);
+        if (graded.found === false) return graded;
+        return validateOmrScanExam(
+          Object.assign({ found: true, quad: lattice.quad, latticePoints: lattice.grid.flat().filter(Boolean), width: prep.w, height: prep.h }, graded),
+          activeExam
+        );
       }
 
       if(basic35(activeExam)&&(lattice.numBlocks!==4||lattice.numRowIntervals!==4))continue;
@@ -2094,18 +2203,30 @@ function scanOmrFromImageCanvas(imgCanvas, activeExam, opts = {}) {
     }
   }
 
-  // 2) Fallback: A5 Half-Sheet 4-Corner Detector
-  const prep0 = extractGrayAndBin(baseCanvas);
-  const quadRes = detectFourCornerQuad(prep0.bin, prep0.w, prep0.h);
-  if (quadRes.found && activeExam.paperMode === 'a5_2up') {
-    const graded = gradeA5HalfQuadSheet(baseCanvas, quadRes.quad, activeExam);
-    return validateOmrScanExam(Object.assign({ found: true, quad: quadRes.quad, width: prep0.w, height: prep0.h }, graded), activeExam);
+  // 2) Fallback: A5 Half-Sheet (2-up) & A6 Quiz Card (4-up) 4-Corner Detector
+  const rotQuadOrder = allowAutoRotate ? [0, 1] : [0];
+  for (const rStep of rotQuadOrder) {
+    const cand = rStep === 0 ? baseCanvas : rotateCanvas90Steps(baseCanvas, rStep);
+    const prepQ = extractGrayAndBin(cand);
+    const quadRes = detectFourCornerQuad(prepQ.bin, prepQ.w, prepQ.h);
+    if (quadRes.found && activeExam.paperMode === 'a5_2up') {
+      const graded = gradeA5HalfQuadSheet(cand, quadRes.quad, activeExam);
+      return validateOmrScanExam(Object.assign({ found: true, quad: quadRes.quad, width: prepQ.w, height: prepQ.h }, graded), activeExam);
+    }
+    if (quadRes.found && activeExam.paperMode === 'quiz_4up' && typeof gradeQuiz4UpQuadSheet === 'function') {
+      const graded = gradeQuiz4UpQuadSheet(cand, quadRes.quad, activeExam);
+      return validateOmrScanExam(Object.assign({ found: true, quad: quadRes.quad, width: prepQ.w, height: prepQ.h }, graded), activeExam);
+    }
+    if (rStep === 0 && !allowAutoRotate) {
+      return { found: false, cornerCount: quadRes.cornerCount || 0, partialCorners: quadRes.partialCorners || [], width: prepQ.w, height: prepQ.h };
+    }
   }
 
+  const prep0 = extractGrayAndBin(baseCanvas);
   return {
     found: false,
-    cornerCount: quadRes.cornerCount || 0,
-    partialCorners: quadRes.partialCorners || [],
+    cornerCount: 0,
+    partialCorners: [],
     width: prep0.w,
     height: prep0.h
   };
@@ -2153,7 +2274,7 @@ async function loadOmrExamsFromServer(showFeedback = false) {
     const res = await apiTeacher('getOmrExams');
     OMR_STATE.extraRooms = document.getElementById('viewOmr').classList.contains('previousApi')?(res.rooms||[]):[];
     appendExamRooms();
-    OMR_STATE.exams = (res && res.exams) || [];
+    OMR_STATE.exams = ((res && res.exams) || []).map(ex => typeof restoreStudioMetaLocal === 'function' ? restoreStudioMetaLocal(ex) : ex);
     OMR_STATE.resultCounts = (res && res.resultCounts) || {};
     if(cacheKey)safeStorageSet(cacheKey, JSON.stringify(OMR_STATE.exams));
   } catch (err) {
@@ -2211,7 +2332,11 @@ async function selectActiveOmrExam(examId) {
   if (OMR_STATE.isProcessingScan || OMR_STATE.savingBatch) return showToast("กรุณารอให้บันทึกหรือสแกนเสร็จ","warning");
   const changedExam = OMR_STATE.activeExamId !== found.id || OMR_STATE.activeExam?.updatedMs !== found.updatedMs;
   OMR_STATE.activeExamId = found.id;
-  OMR_STATE.activeExam = Object.assign(createDefaultOmrExam(), JSON.parse(JSON.stringify(found)));
+  OMR_STATE.editingSet = 'A';
+  const cloned = JSON.parse(JSON.stringify(found));
+  if (!cloned.studio) cloned.studio = { enabled: false };
+  OMR_STATE.activeExam = Object.assign(createDefaultOmrExam(), cloned);
+  if (typeof restoreStudioMetaLocal === 'function') restoreStudioMetaLocal(OMR_STATE.activeExam);
   if (OMR_STATE.activeExam.paperMode === 'a4') OMR_STATE.activeExam.paperMode = 'tak_evalbee';
   if (changedExam) {
     OMR_STATE.lastPreviewCanvas=null;
@@ -2290,16 +2415,28 @@ function switchOmrSubTab(sub) {
     const current = OMR_STATE.activeExam;
     const saved = OMR_STATE.exams.find(ex => ex.id === current.id);
     const gradingFields = ['paperMode', 'questionCount', 'choiceType', 'defaultPoints', 'scaleObjTo',
-      'roundingMode', 'wrongPenalty', 'multiAnswerMode', 'hasSubjective', 'subjectiveMax', 'questions'];
+      'roundingMode', 'wrongPenalty', 'multiAnswerMode', 'hasSubjective', 'subjectiveMax', 'studio', 'questions'];
     if (saved && gradingFields.some(key => JSON.stringify(current[key]) !== JSON.stringify(saved[key]))) {
       showToast('กรุณาบันทึกชุดข้อสอบและเฉลยที่แก้ไขก่อนใช้งาน', 'warning');
       return;
     }
   }
-  if (sub === 'scan' && OMR_STATE.activeExam &&
-      OMR_STATE.activeExam.questions.some(q => !q.free && !(q.ans && q.ans.length))) {
-    showToast('กรุณาตั้งเฉลยหรือให้คะแนนฟรีทุกข้อก่อนสแกน', 'warning');
-    return;
+  if (sub === 'scan' && OMR_STATE.activeExam) {
+    const ex = OMR_STATE.activeExam;
+    const missingA = ex.questions.some(q => !q.free && !(q.ans && q.ans.length));
+    if (missingA) {
+      showToast('กรุณาตั้งเฉลย (ชุด A) หรือให้คะแนนฟรีครบทุกข้อก่อนสแกน', 'warning');
+      return;
+    }
+    if (ex.studio?.enabled && ex.studio.setCount > 1) {
+      for (const code of ['B', 'C', 'D'].slice(0, ex.studio.setCount - 1)) {
+        const setArr = ex.studio.setKeys?.[code] || [];
+        if (ex.questions.some((q, idx) => !q.free && !(setArr[idx] && setArr[idx].length))) {
+          showToast(`กรุณาตั้งเฉลยชุด ${code} ให้ครบทุกข้อก่อนสแกน`, 'warning');
+          return;
+        }
+      }
+    }
   }
   OMR_STATE.subTab = sub;
   if(typeof Smart!=='undefined') Smart.highlight(['key','sheets'].includes(sub)?'setup':sub);
@@ -2328,7 +2465,7 @@ function populateOmrSetupForm(ex) {
   document.getElementById('omrChoiceTypeSelect').value = ex.choiceType || 'eng4';
   document.getElementById('basic35Info').hidden=!basic35(ex);
   document.getElementById('importBasicBtn').hidden=!basic35(ex);
-  const pm = ex.paperMode === 'a5_2up' ? 'a5_2up' : 'tak_evalbee';
+  const pm = ['a5_2up', 'quiz_4up'].includes(ex.paperMode) ? ex.paperMode : 'tak_evalbee';
   document.getElementById('omrPaperModeSelect').value = pm;
   document.getElementById('omrDefaultPtsInput').value = ex.defaultPoints ?? 1;
   document.getElementById('omrScaleObjToInput').value = Number(ex.scaleObjTo) > 0 ? ex.scaleObjTo : '';
@@ -2349,28 +2486,42 @@ function populateOmrSetupForm(ex) {
   document.getElementById('omrAcadYearInput').value = ex.academicYear ?? '2026';
   document.getElementById('omrSubjectInput').value = ex.subjectName || '';
   document.getElementById('omrExamDateInput').value = ex.examDate || '';
-  document.getElementById('omrTakHeaderConfigCard').classList.toggle('hidden', pm === 'a5_2up');
+  document.getElementById('omrTakHeaderConfigCard').classList.toggle('hidden', pm !== 'tak_evalbee');
+  if (typeof renderStudioModeUI === 'function') renderStudioModeUI(ex);
 }
 
 function onOmrFormChange() {
   syncOmrSetupInputsToModel();
   document.getElementById('omrSubjMaxWrap').classList.toggle('hidden', !OMR_STATE.activeExam.hasSubjective);
-  document.getElementById('omrTakHeaderConfigCard').classList.toggle('hidden', OMR_STATE.activeExam.paperMode === 'a5_2up');
+  document.getElementById('omrTakHeaderConfigCard').classList.toggle('hidden', OMR_STATE.activeExam.paperMode !== 'tak_evalbee');
+  if (typeof renderStudioModeUI === 'function') renderStudioModeUI(OMR_STATE.activeExam);
+  renderOmrKeyEditor();
+  updateOmrHeaderSummary();
 }
 
 function syncOmrSetupInputsToModel() {
   if (!OMR_STATE.activeExam) OMR_STATE.activeExam = createDefaultOmrExam();
   const ex = OMR_STATE.activeExam;
   ex.title = document.getElementById('omrTitleInput').value.trim();
-  const newQCount = Math.min(100, Math.max(5, Math.floor(Number(document.getElementById('omrQCountInput').value)) || 30));
-  ex.choiceType = document.getElementById('omrChoiceTypeSelect').value || 'eng4';
-  ex.choiceCount = getChoiceLabels(ex.choiceType).length;
+  const isStudio = Boolean(ex.studio && ex.studio.enabled);
+  const newQCount = Math.min(120, Math.max(1, Math.floor(Number(document.getElementById('omrQCountInput').value)) || 30));
+  if (!isStudio) {
+    ex.choiceType = document.getElementById('omrChoiceTypeSelect').value || 'eng4';
+    ex.choiceCount = getChoiceLabels(ex.choiceType).length;
+  }
 
   let paperMode = document.getElementById('omrPaperModeSelect').value;
-  if (paperMode === 'a5_2up' && newQCount > 30) {
-    paperMode = 'tak_evalbee';
-    document.getElementById('omrPaperModeSelect').value = 'tak_evalbee';
-    showToast('ข้อสอบเกิน 30 ข้อ ระบบปรับเป็นรูปแบบมาตรฐาน A4 (EvalBee) อัตโนมัติ', 'warning');
+  if (!isStudio) {
+    if (paperMode === 'quiz_4up' && newQCount > 20) {
+      paperMode = 'a5_2up';
+      document.getElementById('omrPaperModeSelect').value = 'a5_2up';
+      showToast('ข้อสอบเกิน 20 ข้อ ระบบปรับเป็นครึ่งแผ่น A5 อัตโนมัติ', 'warning');
+    }
+    if (paperMode === 'a5_2up' && newQCount > 35) {
+      paperMode = 'tak_evalbee';
+      document.getElementById('omrPaperModeSelect').value = 'tak_evalbee';
+      showToast('ข้อสอบเกิน 35 ข้อ ระบบปรับเป็นรูปแบบ A4 เต็มแผ่นอัตโนมัติ', 'warning');
+    }
   }
   ex.paperMode = paperMode;
   ex.defaultPoints = Math.max(0, Number(document.getElementById('omrDefaultPtsInput').value || 1));
@@ -2392,17 +2543,25 @@ function syncOmrSetupInputsToModel() {
   ex.subjectName = document.getElementById('omrSubjectInput').value.trim();
   ex.examDate = document.getElementById('omrExamDateInput').value.trim();
 
-  if (!Array.isArray(ex.questions)) ex.questions = [];
-  while (ex.questions.length < newQCount) {
-    ex.questions.push({ ans: [0], pts: ex.defaultPoints, free: false });
+  if (isStudio && typeof rebuildQuestionsFromStudioSections === 'function') {
+    rebuildQuestionsFromStudioSections(ex);
+    document.getElementById('omrQCountInput').value = ex.questionCount;
+  } else {
+    if (!Array.isArray(ex.questions)) ex.questions = [];
+    while (ex.questions.length < newQCount) {
+      ex.questions.push({ ans: [0], pts: ex.defaultPoints, free: false });
+    }
+    if (ex.questions.length > newQCount) {
+      ex.questions = ex.questions.slice(0, newQCount);
+    }
+    ex.questions.forEach(q => {
+      delete q.kind;
+      delete q.choiceType;
+      delete q.choiceCount;
+      q.ans = (q.ans || []).filter(c => c >= 0 && c < ex.choiceCount);
+    });
+    ex.questionCount = newQCount;
   }
-  if (ex.questions.length > newQCount) {
-    ex.questions = ex.questions.slice(0, newQCount);
-  }
-  ex.questions.forEach(q => {
-    q.ans = (q.ans || []).filter(c => c >= 0 && c < ex.choiceCount);
-  });
-  ex.questionCount = newQCount;
 }
 
 // ===== Answer Key Editor =====
@@ -2410,12 +2569,39 @@ function renderOmrKeyEditor() {
   const wrap = document.getElementById('omrKeyGrid');
   if (!wrap || !OMR_STATE.activeExam) return;
   const ex = OMR_STATE.activeExam;
-  const labels = getChoiceLabels(ex.choiceType);
+  const isStudio = Boolean(ex.studio && ex.studio.enabled);
+  const setCount = isStudio ? Math.min(4, Math.max(1, Number(ex.studio.setCount) || 1)) : 1;
+  if (!['A', 'B', 'C', 'D'].slice(0, setCount).includes(OMR_STATE.editingSet)) {
+    OMR_STATE.editingSet = 'A';
+  }
+  const activeSet = setCount > 1 ? OMR_STATE.editingSet : 'A';
+
+  // Render Multi-Set Tabs Bar if setCount > 1
+  const setBar = document.getElementById('omrSetTabsBar');
+  if (setBar) {
+    if (setCount > 1) {
+      setBar.classList.remove('hidden');
+      const tabsHtml = ['A', 'B', 'C', 'D'].slice(0, setCount).map(code =>
+        `<button type="button" class="${activeSet === code ? 'active' : ''}" onclick="switchEditingExamSet('${code}')">ชุด ${code}${code === 'A' ? ' (หลัก)' : ''}</button>`
+      ).join('');
+      setBar.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span style="font-size:12.5px;font-weight:800;color:var(--primary);">กำลังตั้งเฉลย:</span>
+          <div class="segmented">${tabsHtml}</div>
+        </div>
+        ${activeSet !== 'A' ? `<button type="button" class="btn btn-sm" onclick="copySetKeyFromA('${activeSet}')">คัดลอกเฉลยจากชุด A มาที่ชุด ${activeSet}</button>` : '<span style="font-size:12px;color:var(--text-muted);">สแกนแยกชุด A–D อัตโนมัติตามช่อง Set บนกระดาษ</span>'}
+      `;
+    } else {
+      setBar.classList.add('hidden');
+      setBar.innerHTML = '';
+    }
+  }
 
   let rawObjPts = 0, keyedCount = 0;
-  ex.questions.forEach(q => {
+  ex.questions.forEach((q, qIdx) => {
     rawObjPts += Number(q.pts ?? ex.defaultPoints);
-    if (q.free || (q.ans && q.ans.length > 0)) keyedCount++;
+    const kArr = typeof getOmrQuestionKeyForSet === 'function' ? getOmrQuestionKeyForSet(ex, qIdx, activeSet) : (q.ans || []);
+    if (q.free || (kArr && kArr.length > 0)) keyedCount++;
   });
   const effObjPts = ex.scaleObjTo > 0 ? Number(ex.scaleObjTo) : Number(rawObjPts.toFixed(2));
   const totalMax = Number((effObjPts + (ex.hasSubjective ? Number(ex.subjectiveMax || 0) : 0)).toFixed(2));
@@ -2424,19 +2610,54 @@ function renderOmrKeyEditor() {
   const summaryEl = document.getElementById('omrKeySummaryText');
   if (summaryEl) {
     const scaleNote = ex.scaleObjTo > 0 ? ` (แปลงจากคะแนนดิบ ${Number(rawObjPts.toFixed(2))} → สุทธิ ${effObjPts})` : '';
-    summaryEl.textContent = `ตั้งเฉลยแล้ว ${keyedCount}/${ex.questionCount} ข้อ • คะแนนปรนัย ${effObjPts}${scaleNote}${ex.hasSubjective ? ` + อัตนัย ${ex.subjectiveMax} = รวม ${totalMax}` : ''} คะแนน`;
+    const setNote = setCount > 1 ? `[ชุด ${activeSet}] ` : '';
+    summaryEl.textContent = `${setNote}ตั้งเฉลยแล้ว ${keyedCount}/${ex.questionCount} ข้อ • คะแนนปรนัย ${effObjPts}${scaleNote}${ex.hasSubjective ? ` + อัตนัย ${ex.subjectiveMax} = รวม ${totalMax}` : ''} คะแนน`;
+  }
+
+  const secStartMap = new Map();
+  if (isStudio && Array.isArray(ex.studio.sections) && ex.studio.sections.length > 0) {
+    let cur = 0;
+    ex.studio.sections.forEach((sec, sIdx) => {
+      secStartMap.set(cur, { sec, sIdx });
+      cur += Number(sec.count) || 0;
+    });
   }
 
   wrap.innerHTML = ex.questions.map((q, qIdx) => {
-    const ansSet = new Set(q.ans || []);
-    const btns = (basic35(ex)&&qIdx<30?labels.slice(0,4):labels).map((lbl, cIdx) => {
-      const active = ansSet.has(cIdx);
-      return `<button type="button" class="chip-btn ${active ? 'chip-full' : ''}" style="min-width:38px;height:36px;padding:0 10px;font-size:14px;" onclick="toggleOmrKeyChoice(${qIdx}, ${cIdx})">${escapeHtml(lbl)}</button>`;
-    }).join('');
-    return `
+    let bannerHtml = '';
+    if (secStartMap.has(qIdx)) {
+      const { sec, sIdx } = secStartMap.get(qIdx);
+      const topicHtml = sec.topic ? `<span class="badge badge-primary" style="background:#fff;">ตัวชี้วัด/หัวข้อ: ${escapeHtml(sec.topic)}</span>` : '';
+      bannerHtml = `<div class="studio-key-sec-banner"><span>${escapeHtml(sec.title || `ตอนที่ ${sIdx + 1}`)} (${sec.count} ข้อ • ข้อละ ${sec.pts} คะแนน)</span>${topicHtml}</div>`;
+    }
+
+    const activeAns = typeof getOmrQuestionKeyForSet === 'function' ? getOmrQuestionKeyForSet(ex, qIdx, activeSet) : (q.ans || []);
+    const ansSet = new Set(activeAns);
+
+    let controlHtml = '';
+    if (q.kind === 'numeric') {
+      const dispVal = typeof decodeNumericAnswerArray === 'function'
+        ? decodeNumericAnswerArray(activeAns, q.digits || 3, q.decDigits || 0)
+        : (q.ansText || '');
+      const fmtHint = (q.decDigits || 0) > 0 ? `${q.digits || 3} หลัก + ทศนิยม ${q.decDigits} ตำแหน่ง` : `${q.digits || 3} หลัก`;
+      controlHtml = `
+        <div style="display:flex;align-items:center;gap:8px;flex:1;flex-wrap:wrap;">
+          <input type="text" inputmode="decimal" class="input num-tab" style="width:130px;padding:6px 10px;font-size:14px;font-weight:700;" value="${escapeHtml(dispVal)}" placeholder="พิมพ์ตัวเลขเฉลย" onchange="setNumericQuestionKey(${qIdx}, this.value)" />
+          <span style="font-size:11.5px;color:var(--text-muted);">ฝนตัวเลข (${fmtHint})</span>
+        </div>`;
+    } else {
+      const qLabels = typeof getQuestionChoiceLabels === 'function' ? getQuestionChoiceLabels(ex, qIdx) : getChoiceLabels(ex.choiceType);
+      const btns = qLabels.map((lbl, cIdx) => {
+        const active = ansSet.has(cIdx);
+        return `<button type="button" class="chip-btn ${active ? 'chip-full' : ''}" style="min-width:38px;height:36px;padding:0 10px;font-size:14px;" onclick="toggleOmrKeyChoice(${qIdx}, ${cIdx})">${escapeHtml(lbl)}</button>`;
+      }).join('');
+      controlHtml = `<div style="display:flex;gap:5px;flex-wrap:wrap;flex:1;">${btns}</div>`;
+    }
+
+    return bannerHtml + `
       <div class="log-item" style="flex-wrap:wrap;gap:8px;${q.free ? 'border-color:var(--emerald);background:var(--emerald-soft);' : (!ansSet.size ? 'border-color:var(--amber);' : '')}">
         <div style="font-weight:800;min-width:46px;font-size:14px;">ข้อ ${qIdx + 1}</div>
-        <div style="display:flex;gap:5px;flex-wrap:wrap;flex:1;">${btns}</div>
+        ${controlHtml}
         <div style="display:flex;align-items:center;gap:6px;">
           <input type="number" min="0" step="0.25" value="${q.pts ?? ex.defaultPoints}" title="น้ำหนักคะแนนข้อนี้" class="input num-tab" style="width:66px;padding:5px 7px;font-size:12px;text-align:center;" onchange="setOmrQuestionPts(${qIdx}, this.value)" />
           <button type="button" class="btn btn-sm ${q.free ? 'btn-emerald' : ''}" onclick="toggleOmrQuestionFree(${qIdx})" title="ยกประโยชน์ให้คะแนนฟรีทุกคำตอบ">${q.free ? 'ฟรี ✓' : 'ฟรี'}</button>
@@ -2448,14 +2669,29 @@ function renderOmrKeyEditor() {
 function toggleOmrKeyChoice(qIdx, cIdx) {
   const ex = OMR_STATE.activeExam;
   if (!ex || !ex.questions[qIdx]) return;
-  const q = ex.questions[qIdx];
+  const setCount = ex.studio?.enabled ? Math.min(4, Math.max(1, Number(ex.studio.setCount) || 1)) : 1;
+  const activeSet = setCount > 1 ? (OMR_STATE.editingSet || 'A') : 'A';
   const allowMulti = document.getElementById('omrAllowMultiKeyToggle') && document.getElementById('omrAllowMultiKeyToggle').checked;
+
+  const curArr = (activeSet !== 'A' && ex.studio?.setKeys?.[activeSet]?.[qIdx])
+    ? ex.studio.setKeys[activeSet][qIdx]
+    : (ex.questions[qIdx].ans || []);
+
+  let nextArr;
   if (!allowMulti) {
-    q.ans = [cIdx];
+    nextArr = [cIdx];
   } else {
-    const s = new Set(q.ans || []);
+    const s = new Set(curArr);
     if (s.has(cIdx)) s.delete(cIdx); else s.add(cIdx);
-    q.ans = Array.from(s).sort((a, b) => a - b);
+    nextArr = Array.from(s).sort((a, b) => a - b);
+  }
+
+  if (activeSet === 'A') {
+    ex.questions[qIdx].ans = nextArr;
+  } else {
+    if (!ex.studio.setKeys) ex.studio.setKeys = {};
+    if (!Array.isArray(ex.studio.setKeys[activeSet])) ex.studio.setKeys[activeSet] = ex.questions.map(q => [...(q.ans || [])]);
+    ex.studio.setKeys[activeSet][qIdx] = nextArr;
   }
   renderOmrKeyEditor();School.saveKeyDraft();
 }
@@ -2483,33 +2719,66 @@ function applyAllDefaultPtsToQuestions() {
 }
 
 function applyQuickKeyString() {
-  const raw = prompt('วางชุดเฉลยต่อเนื่อง เช่น ABCDABCD... หรือ กขคง... (ระบบจะจับคู่ข้อ 1 ถึงข้อสุดท้ายให้อัตโนมัติ):');
-  if (!raw) return;
   syncOmrSetupInputsToModel();
   const ex = OMR_STATE.activeExam;
-  const labels = getChoiceLabels(ex.choiceType);
-  const numeric = ex.choiceType === 'num4' || ex.choiceType === 'num5';
-  const source = String(raw).toUpperCase().replace(/^\s*\d+[.)]\s*/gm, '');
-  const tokens = source.replace(numeric ? /[\s,.:;-]+/g : /[\s,.\d:-]+/g, '').split('');
+  const setCount = ex.studio?.enabled ? Math.min(4, Math.max(1, Number(ex.studio.setCount) || 1)) : 1;
+  const activeSet = setCount > 1 ? (OMR_STATE.editingSet || 'A') : 'A';
+  const raw = prompt(`วางชุดเฉลย${setCount > 1 ? ` (ชุด ${activeSet})` : ''} ต่อเนื่อง เช่น ABCD... หรือ กขคง... (ข้อที่เป็นฝนตัวเลขสามารถคั่นด้วยช่องว่าง เช่น A B C 42 15):`);
+  if (!raw) return;
+
+  const hasNumericOrMultiChar = ex.questions.some(q => q.kind === 'numeric' || q.choiceType === 'tf_th');
+  let tokens = [];
+  if (hasNumericOrMultiChar && /[\s,;]+/.test(raw.trim())) {
+    tokens = raw.trim().replace(/^\s*\d+[.)]\s*/gm, '').split(/[\s,;]+/).filter(Boolean);
+  } else {
+    const allNumericChoices = ex.questions.every(q => (q.choiceType || ex.choiceType || '').startsWith('num'));
+    const source = String(raw).toUpperCase().replace(/^\s*\d+[.)]\s*/gm, '');
+    tokens = source.replace(allNumericChoices ? /[\s,.:;-]+/g : /[\s,.\d:-]+/g, '').split('');
+  }
   if(basic35(ex)&&!/^[ABCD]{30}[ABCDE]{5}$/.test(tokens.join('')))return showToast('ต้องมีเฉลย A–D 30 ข้อ ตามด้วย A–E อีก 5 ข้อ','warning');
+
+  if (activeSet !== 'A') {
+    if (!ex.studio.setKeys) ex.studio.setKeys = {};
+    if (!Array.isArray(ex.studio.setKeys[activeSet])) ex.studio.setKeys[activeSet] = ex.questions.map(q => [...(q.ans || [])]);
+  }
+
   let matched = 0;
   for (let i = 0; i < Math.min(ex.questionCount, tokens.length); i++) {
-    const idx = labels.findIndex(l => l.toUpperCase() === tokens[i]);
-    if (idx !== -1) { ex.questions[i].ans = [idx]; matched++; }
+    const q = ex.questions[i];
+    if (q.kind === 'numeric') {
+      const enc = encodeNumericAnswerText(tokens[i], q.digits || 3, q.decDigits || 0);
+      if (enc.length) {
+        if (activeSet === 'A') { q.ans = enc; q.ansText = tokens[i]; }
+        else ex.studio.setKeys[activeSet][i] = enc;
+        matched++;
+      }
+      continue;
+    }
+    const qLabels = typeof getQuestionChoiceLabels === 'function' ? getQuestionChoiceLabels(ex, i) : getChoiceLabels(ex.choiceType);
+    const idx = qLabels.findIndex(l => l.toUpperCase() === String(tokens[i]).toUpperCase());
+    if (idx !== -1) {
+      if (activeSet === 'A') q.ans = [idx];
+      else ex.studio.setKeys[activeSet][i] = [idx];
+      matched++;
+    }
   }
   renderOmrKeyEditor();School.saveKeyDraft();
-  showToast(`นำเข้าเฉลยสำเร็จ ${matched} ข้อ`, matched > 0 ? 'success' : 'warning');
+  showToast(`นำเข้าเฉลย${setCount > 1 ? `ชุด ${activeSet} ` : ''}สำเร็จ ${matched} ข้อ`, matched > 0 ? 'success' : 'warning');
 }
 
 async function saveActiveOmrExamToServer() {
   syncOmrSetupInputsToModel();
   const ex = OMR_STATE.activeExam;
   if(!document.getElementById('basic35Info').hidden&&(!basic35(ex)||ex.wrongPenalty!==0||ex.roundingMode!=='exact2'||ex.scaleObjTo!==17.5||!ex.hasSubjective||ex.subjectiveMax!==2.5||ex.questions.some((q,i)=>q.pts!==0.5||(!q.free&&(!q.ans.length||q.ans.some(a=>a>=(i<30?4:5)))))))return showToast('ตรวจรูปแบบ E22102 และเฉลยทั้ง 35 ข้อก่อนบันทึก','warning');
-  if(typeof Smart!=='undefined'&&Smart.activeSubject()&&!Smart.matches(ex))return showToast('รหัสวิชาไม่ตรงกับวิชาที่เลือก','warning');
   if (!ex.title) {
     switchOmrSubTab('setup');
     document.getElementById('omrTitleInput').focus();
     return showToast('กรุณาตั้งชื่อชุดข้อสอบก่อนบันทึกครับ', 'warning');
+  }
+  if (typeof Smart !== 'undefined' && typeof Smart.syncSubjectFromExam === 'function') {
+    Smart.syncSubjectFromExam(ex);
+  } else if (typeof Smart !== 'undefined' && Smart.activeSubject() && !Smart.matches(ex)) {
+    return showToast('รหัสวิชาไม่ตรงกับวิชาที่เลือก', 'warning');
   }
 
   if (OMR_STATE.isProcessingScan || OMR_STATE.savingBatch) return;
@@ -2520,6 +2789,12 @@ async function saveActiveOmrExamToServer() {
   try {
     const res = await apiTeacher('saveOmrExam', { exam: ex, regradeExisting: true });
     const saved = res.exam;
+    if (ex.studio && ex.studio.enabled && !saved.studio) {
+      saved.studio = JSON.parse(JSON.stringify(ex.studio));
+      saved.paperMode = ex.paperMode;
+      saved.questions = JSON.parse(JSON.stringify(ex.questions));
+    }
+    if (typeof persistStudioMetaLocal === 'function') persistStudioMetaLocal(saved);
     if (OMR_STATE.batchQueue.length) School.invalidateQueue();
     OMR_STATE.activeExam = JSON.parse(JSON.stringify(saved));
     OMR_STATE.activeExamId = saved.id;
@@ -2653,9 +2928,12 @@ async function renderOmrSheetPreview() {
 
   const previewExam=OMR_STATE.activeExam;
   OMR_STATE.lastPreviewCanvas=null;
+  const packTargets = OMR_STATE.activeExam.paperMode === 'quiz_4up'
+    ? [sampleTarget, sampleTarget, sampleTarget, sampleTarget]
+    : (OMR_STATE.activeExam.paperMode === 'a5_2up' ? [sampleTarget, sampleTarget] : sampleTarget);
   const canvas = await renderOmrA4PageCanvas(
     OMR_STATE.activeExam,
-    OMR_STATE.activeExam.paperMode === 'a5_2up' ? [sampleTarget, sampleTarget] : sampleTarget,
+    packTargets,
     termText
   );
   if(previewExam!==OMR_STATE.activeExam)return;
@@ -2686,18 +2964,25 @@ async function printOmrAnswerSheets() {
     return showToast('ยังโหลดตัวสร้าง QR ไม่สำเร็จ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วเปิดหน้าใหม่', 'warning');
   }
   const termText = (STATE.systemConfig && STATE.systemConfig.termLabel) || 'คะแนนเก็บ 2/69';
-  const isHalf = ex.paperMode === 'a5_2up' && Number(ex.questionCount) <= 30;
+  const isQuiz4 = ex.paperMode === 'quiz_4up' && Number(ex.questionCount) <= 20;
+  const isHalf = ex.paperMode === 'a5_2up' && Number(ex.questionCount) <= 35;
 
   let targets = [];
   if (OMR_STATE.sheetPrintMode === 'master') {
-    targets = isHalf ? [[{ isMaster: true }, { isMaster: true }]] : [{ isMaster: true }];
+    targets = isQuiz4
+      ? [[{ isMaster: true }, { isMaster: true }, { isMaster: true }, { isMaster: true }]]
+      : (isHalf ? [[{ isMaster: true }, { isMaster: true }]] : [{ isMaster: true }]);
   } else {
     const students = ((OMR_STATE.sheetClassData && OMR_STATE.sheetClassData.students) || [])
       .filter(s => OMR_STATE.sheetSelectedIds.has(s.studentId))
       .map(s => ({ isMaster: false, sheetName: OMR_STATE.sheetRoom, no: s.no, studentId: s.studentId, fullName: s.fullName }));
     if (!students.length) return showToast('กรุณาเลือกนักเรียนอย่างน้อย 1 คนก่อนสั่งพิมพ์ครับ', 'warning');
 
-    if (isHalf) {
+    if (isQuiz4) {
+      for (let i = 0; i < students.length; i += 4) {
+        targets.push([students[i], students[i + 1] || null, students[i + 2] || null, students[i + 3] || null]);
+      }
+    } else if (isHalf) {
       for (let i = 0; i < students.length; i += 2) targets.push([students[i], students[i + 1] || null]);
     } else {
       targets = students;
@@ -3000,8 +3285,33 @@ function makeThumbnailDataUrl(srcCanvas, maxW = 720) {
 }
 
 function scanOmrSheetsFromPageCanvas(pageCanvas, activeExam) {
-  const isHalfMode = activeExam.paperMode === 'a5_2up' && Number(activeExam.questionCount) <= 30;
+  const isQuiz4Mode = activeExam.paperMode === 'quiz_4up' && Number(activeExam.questionCount) <= 20;
+  const isHalfMode = activeExam.paperMode === 'a5_2up' && Number(activeExam.questionCount) <= 35;
   const W = pageCanvas.width, H = pageCanvas.height;
+
+  if (isQuiz4Mode) {
+    const qW = Math.round(W * 0.54), qH = Math.round(H * 0.54);
+    const xR = Math.round(W * 0.46), yB = Math.round(H * 0.46);
+    const crops = [
+      [0, 0, qW, qH, 'บนซ้าย'],
+      [xR, 0, W - xR, qH, 'บนขวา'],
+      [0, yB, qW, H - yB, 'ล่างซ้าย'],
+      [xR, yB, W - xR, H - yB, 'ล่างขวา']
+    ];
+    const subResults = crops.map(([sx, sy, sw, sh, lbl]) => {
+      const sub = document.createElement('canvas');
+      sub.width = sw; sub.height = sh;
+      sub.getContext('2d').drawImage(pageCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+      return Object.assign(scanOmrFromImageCanvas(sub, activeExam, { allowAutoRotate: true }), { partLabel: lbl });
+    });
+    const foundSubs = subResults.filter(r => r.found);
+    if (foundSubs.length >= 2) return foundSubs;
+    const singleCard = scanOmrFromImageCanvas(pageCanvas, activeExam, { allowAutoRotate: true });
+    if (singleCard.found) return [singleCard];
+    if (foundSubs.length === 1) return foundSubs;
+    singleCard.failedPreviewDataUrl = makeThumbnailDataUrl(pageCanvas);
+    return [singleCard];
+  }
 
   if (isHalfMode && H > W * 1.15) {
     const sliceH = Math.round(H * 0.54);
@@ -3364,7 +3674,7 @@ function clearOmrBatchQueue() {
 async function resolveScannedStudentIdentity(scanRes) {
   let room = OMR_STATE.scanRoom || STATE.currentClass || '';
   let no = scanRes.bubbledNo || '';
-  let studentId = '';
+  let studentId = scanRes.bubbledSid || '';
   let fullName = '';
   let verified = false;
   let students = [];
@@ -3416,6 +3726,8 @@ function buildOmrSaveRecord(scanRes, identity, customSubjScore) {
     no: identity.no || '',
     studentId: identity.studentId || (identity.no ? `NO_${identity.no}` : `SCAN_${Date.now()}`),
     fullName: identity.manual ? identity.fullName : identity.fullName || (identity.no ? `เลขที่ ${identity.no}` : 'ไม่ระบุชื่อ'),
+    examSet: scanRes.examSet || 'A',
+    rubricScores: Array.isArray(scanRes.rubricScores) ? scanRes.rubricScores : undefined,
     answers: scanRes.answers,
     writtenSet:!!scanRes.writtenSet||subj>0,
     subjScore: subj
@@ -3453,9 +3765,23 @@ function showOmrReviewCard(scanRes, identity, batchIndex = -1) {
 
   document.getElementById('omrReviewOverlayImg').src = scanRes.annotatedDataUrl;
   document.getElementById('omrRevScoreBig').textContent = `${scanRes.totalScore} / ${scanRes.maxScore}`;
+  const setCount = OMR_STATE.activeExam.studio?.enabled ? Math.min(4, Math.max(1, Number(OMR_STATE.activeExam.studio.setCount) || 1)) : 1;
   document.getElementById('omrRevBreakdown').textContent =
+    (setCount > 1 ? `ชุด ${scanRes.examSet || 'A'} • ` : '') +
     `ถูก ${scanRes.correctCount} • ผิด ${scanRes.wrongCount} • ไม่ฝน ${scanRes.blankCount}` +
     (OMR_STATE.activeExam.hasSubjective ? ` • ปรนัย ${scanRes.objScore} + อัตนัย ${scanRes.subjScore}` : '');
+
+  const setWrap = document.getElementById('omrRevSetWrap');
+  const setSel = document.getElementById('omrRevSetSelect');
+  if (setWrap && setSel) {
+    if (setCount > 1) {
+      setWrap.classList.remove('hidden');
+      setSel.innerHTML = ['A', 'B', 'C', 'D'].slice(0, setCount).map(c => `<option value="${c}">ชุดข้อสอบ ${c}</option>`).join('');
+      setSel.value = scanRes.examSet || 'A';
+    } else {
+      setWrap.classList.add('hidden');
+    }
+  }
 
   const stuSel = document.getElementById('omrRevStudentSelect');
   stuSel.classList.toggle('hidden', !!identity.manual);
@@ -3472,11 +3798,26 @@ function showOmrReviewCard(scanRes, identity, batchIndex = -1) {
 
   const subjWrap = document.getElementById('omrRevSubjWrap');
   const subjInp = document.getElementById('omrRevSubjInput');
+  const rubWrap = document.getElementById('omrRevRubricsInputs');
   if (OMR_STATE.activeExam.hasSubjective) {
     subjWrap.classList.remove('hidden');
+    const rubrics = (OMR_STATE.activeExam.studio?.enabled && Array.isArray(OMR_STATE.activeExam.studio.rubrics))
+      ? OMR_STATE.activeExam.studio.rubrics
+      : [];
+    if (rubWrap) {
+      if (rubrics.length > 0) {
+        rubWrap.innerHTML = rubrics.map((rb, rIdx) => {
+          const v = Array.isArray(scanRes.rubricScores) && scanRes.rubricScores[rIdx] !== undefined ? scanRes.rubricScores[rIdx] : '';
+          return `<label style="font-size:11.5px;font-weight:600;">${escapeHtml(rb.label)} (เต็ม ${rb.max})<input type="number" min="0" max="${rb.max}" step="0.5" data-rb-idx="${rIdx}" data-rb-max="${rb.max}" class="input num-tab" style="padding:4px 8px;font-size:12.5px;margin-top:2px;" value="${v}" oninput="onOmrRevRubricPartInput()" /></label>`;
+        }).join('');
+      } else {
+        rubWrap.innerHTML = '';
+      }
+    }
     subjInp.value = scanRes.subjScore || (scanRes.writtenSet?0:'');
   } else {
     subjWrap.classList.add('hidden');
+    if (rubWrap) rubWrap.innerHTML = '';
   }
 }
 
@@ -3669,8 +4010,12 @@ function renderOmrResultsAndItemAnalysis() {
   if (!n) {
     tableWrap.innerHTML = '<div style="padding:22px;text-align:center;color:var(--text-muted);font-size:13px;">ยังไม่มีกระดาษคำตอบที่สแกนตรวจในตัวกรองนี้</div>';
     itemWrap.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text-muted);font-size:13px;">สแกนกระดาษคำตอบอย่างน้อย 1 ใบเพื่อดูสถิติรายข้อ</div>';
+    if (typeof renderOmrBlueprintTopicAnalytics === 'function') renderOmrBlueprintTopicAnalytics(ex, []);
     return;
   }
+
+  if (typeof renderOmrBlueprintTopicAnalytics === 'function') renderOmrBlueprintTopicAnalytics(ex, list);
+  const showSetCol = Boolean(ex.studio?.enabled && ex.studio.setCount > 1);
 
   tableWrap.innerHTML = `
     <div style="overflow-x:auto;">
@@ -3680,6 +4025,7 @@ function renderOmrResultsAndItemAnalysis() {
             <th class="c">ห้อง</th>
             <th class="c">เลขที่</th>
             <th>ชื่อ-สกุล</th>
+            ${showSetCol ? '<th class="c">ชุด</th>' : ''}
             <th class="c">ถูก / ผิด / ว่าง</th>
             ${ex.hasSubjective ? '<th class="c">ปรนัย + อัตนัย</th>' : ''}
             <th class="c">คะแนนรวม</th>
@@ -3693,6 +4039,7 @@ function renderOmrResultsAndItemAnalysis() {
               <td class="c"><span class="badge badge-primary">${escapeHtml(r.sheetName)}</span></td>
               <td class="c num-tab" style="font-weight:700;">${escapeHtml(r.no || '-')}</td>
               <td><div style="font-weight:700;">${escapeHtml(r.fullName)}</div><div style="font-size:11px;color:var(--text-muted);">รหัส ${escapeHtml(r.studentId)} • ${escapeHtml(r.scannedAt || '')}</div></td>
+              ${showSetCol ? `<td class="c"><span class="badge badge-primary">${escapeHtml(r.examSet || 'A')}</span></td>` : ''}
               <td class="c num-tab"><span style="color:var(--emerald);font-weight:700;">${r.correctCount}</span> / <span style="color:var(--rose);font-weight:700;">${r.wrongCount}</span> / <span style="color:var(--text-muted);">${r.blankCount}</span></td>
               ${ex.hasSubjective ? `<td class="c num-tab">${r.objScore} + ${r.subjScore}</td>` : ''}
               <td class="c num-tab" style="font-size:15px;font-weight:800;color:var(--primary);">${r.totalScore} / ${r.maxScore}</td>
@@ -3707,24 +4054,32 @@ function renderOmrResultsAndItemAnalysis() {
   const itemStats = [];
   for (let q = 0; q < ex.questionCount; q++) {
     const rule = (ex.questions && ex.questions[q]) || {};
-    const keyArr = Array.isArray(rule.ans) ? rule.ans.map(Number) : [];
-    const choiceFreq = Array(labels.length).fill(0);
+    const qLabels = typeof getQuestionChoiceLabels === 'function' ? getQuestionChoiceLabels(ex, q) : labels;
+    const isNumQ = rule.kind === 'numeric';
+    const keyArrA = Array.isArray(rule.ans) ? rule.ans.map(Number) : [];
+    const choiceFreq = Array(qLabels.length).fill(0);
     let qCorrect = 0, qBlank = 0;
 
     list.forEach(r => {
       const stuRaw = (r.answers && r.answers[q]) || [];
       const stuArr = Array.isArray(stuRaw) ? stuRaw : (typeof stuRaw === 'number' && stuRaw >= 0 ? [stuRaw] : []);
-      stuArr.forEach(c => { if (c >= 0 && c < choiceFreq.length) choiceFreq[c]++; });
+      if (!isNumQ) {
+        stuArr.forEach(c => { if (c >= 0 && c < choiceFreq.length) choiceFreq[c]++; });
+      }
       if (rule.free) { qCorrect++; return; }
       if (!stuArr.length) { qBlank++; return; }
-      const ok = keyArr.length === 1
-        ? (stuArr.length === 1 && stuArr[0] === keyArr[0])
-        : (ex.multiAnswerMode === 'any' ? stuArr.every(x => keyArr.includes(x)) : (stuArr.length === keyArr.length && keyArr.every(k => stuArr.includes(k))));
+      const rKey = typeof getOmrQuestionKeyForSet === 'function' ? getOmrQuestionKeyForSet(ex, q, r.examSet) : keyArrA;
+      if (!rKey.length) { qBlank++; return; }
+      const ok = isNumQ
+        ? (stuArr.length === rKey.length && rKey.every(k => stuArr.includes(k)))
+        : (rKey.length === 1
+            ? (stuArr.length === 1 && stuArr[0] === rKey[0])
+            : (ex.multiAnswerMode === 'any' ? stuArr.every(x => rKey.includes(x)) : (stuArr.length === rKey.length && rKey.every(k => stuArr.includes(k)))));
       if (ok) qCorrect++;
     });
 
     const pctCorrect = Math.round((qCorrect / n) * 100);
-    itemStats.push({ qNum: q + 1, keyArr, isFree: Boolean(rule.free), choiceFreq, qCorrect, qBlank, pctCorrect });
+    itemStats.push({ qNum: q + 1, rule, qLabels, isNumQ, keyArr: keyArrA, isFree: Boolean(rule.free), choiceFreq, qCorrect, qBlank, pctCorrect });
   }
 
   const hardest = [...itemStats].sort((a, b) => a.pctCorrect - b.pctCorrect).slice(0, 5);
@@ -3738,7 +4093,7 @@ function renderOmrResultsAndItemAnalysis() {
         <thead>
           <tr>
             <th class="c">ข้อ</th>
-            <th class="c">เฉลย</th>
+            <th class="c">เฉลย${showSetCol ? ' (ชุด A)' : ''}</th>
             <th>สัดส่วนการเลือกตัวเลือก (คน)</th>
             <th class="c">ไม่ฝน</th>
             <th class="c">% ตอบถูก (ค่า p)</th>
@@ -3746,12 +4101,18 @@ function renderOmrResultsAndItemAnalysis() {
         </thead>
         <tbody>
           ${itemStats.map(st => {
-            const keyLbl = st.isFree ? 'ฟรี' : (st.keyArr.map(k => labels[k]).join(',') || '-');
-            const distBadges = labels.map((lbl, cIdx) => {
-              const isKey = st.keyArr.includes(cIdx);
-              const cnt = st.choiceFreq[cIdx];
-              return `<span class="badge ${isKey ? 'badge-success' : (cnt > 0 ? 'badge-primary' : '')}" style="${!isKey && cnt === 0 ? 'background:var(--bg-subtle);color:var(--text-muted);' : ''}margin-right:4px;">${escapeHtml(lbl)}: ${cnt}</span>`;
-            }).join('');
+            const keyLbl = st.isFree
+              ? 'ฟรี'
+              : (st.isNumQ
+                  ? (decodeNumericAnswerArray(st.keyArr, st.rule.digits || 3, st.rule.decDigits || 0) || '-')
+                  : (st.keyArr.map(k => st.qLabels[k]).join(',') || '-'));
+            const distBadges = st.isNumQ
+              ? `<span style="font-size:12px;color:var(--text-secondary);">ข้อสอบฝนตัวเลข • ตอบถูก ${st.qCorrect}/${n} คน</span>`
+              : st.qLabels.map((lbl, cIdx) => {
+                  const isKey = st.keyArr.includes(cIdx);
+                  const cnt = st.choiceFreq[cIdx];
+                  return `<span class="badge ${isKey ? 'badge-success' : (cnt > 0 ? 'badge-primary' : '')}" style="${!isKey && cnt === 0 ? 'background:var(--bg-subtle);color:var(--text-muted);' : ''}margin-right:4px;">${escapeHtml(lbl)}: ${cnt}</span>`;
+                }).join('');
             const barCls = st.pctCorrect >= 70 ? 'emerald' : (st.pctCorrect >= 40 ? 'amber' : 'rose');
             return `
               <tr>
@@ -3830,8 +4191,10 @@ function exportOmrResultsCsv() {
   if (!ex || !list.length) return showToast('ยังไม่มีข้อมูลผลตรวจสำหรับส่งออก', 'warning');
   const labels = getChoiceLabels(ex.choiceType);
 
+  const showSetCsv = Boolean(ex.studio?.enabled && ex.studio.setCount > 1);
   const header = [
     'ห้อง', 'เลขที่', 'รหัสนักเรียน', 'ชื่อ-สกุล',
+    ...(showSetCsv ? ['ชุดข้อสอบ'] : []),
     'ตอบถูก', 'ตอบผิด', 'ไม่ฝน', 'คะแนนปรนัย',
     ...(ex.hasSubjective ? ['คะแนนอัตนัย'] : []),
     'คะแนนรวม', 'คะแนนเต็ม',
@@ -3840,12 +4203,16 @@ function exportOmrResultsCsv() {
 
   const rows = list.map(r => {
     const ansCols = Array.from({ length: ex.questionCount }, (_, q) => {
+      const rule = (ex.questions && ex.questions[q]) || {};
       const raw = (r.answers && r.answers[q]) || [];
       const arr = Array.isArray(raw) ? raw : (typeof raw === 'number' && raw >= 0 ? [raw] : []);
-      return arr.length ? arr.map(c => labels[c] || c).join('+') : '-';
+      if (rule.kind === 'numeric') return decodeNumericAnswerArray(arr, rule.digits || 3, rule.decDigits || 0) || '-';
+      const qLabels = typeof getQuestionChoiceLabels === 'function' ? getQuestionChoiceLabels(ex, q) : labels;
+      return arr.length ? arr.map(c => qLabels[c] ?? c).join('+') : '-';
     });
     return [
       r.sheetName, r.no, r.studentId, r.fullName,
+      ...(showSetCsv ? [r.examSet || 'A'] : []),
       r.correctCount, r.wrongCount, r.blankCount, r.objScore,
       ...(ex.hasSubjective ? [r.subjScore] : []),
       r.totalScore, r.maxScore,

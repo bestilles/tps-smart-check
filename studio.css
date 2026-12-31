@@ -139,7 +139,6 @@ body table tbody tr:hover{background:var(--primary-soft)}
 #admin41 :is(input,select,details,.vrow),#aResult{margin:12px 0;overflow-wrap:anywhere}
 #admin41 a{color:var(--primary)}
 @media(max-width:790px){.accessShell{grid-template-columns:1fr;max-width:480px;border-radius:24px}.accessCover{padding:23px;gap:12px}.accessCover>div:nth-child(2){display:none}.accessBody{padding:24px}.accessBody h2{font-size:24px}.accessBrand{font-size:18px}#account41{padding:calc(16px + env(safe-area-inset-top)) 14px 22px}}
-
 /* Keep the actual page title readable alongside the room and toolbar. */
 @media screen and (max-width:1100px){
  #teacherTopbar .topbar-left{flex-wrap:wrap;gap:3px 8px}
@@ -166,3 +165,22 @@ body table tbody tr:hover{background:var(--primary-soft)}
  }
  #teacherApp #phoneMenu #smartNav button{font-size:11px;font-weight:500;line-height:15px}
 }
+
+/* Custom Exam Studio */
+.studio-head-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.studio-tpl-bar{background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin-bottom:16px}
+.studio-designer-split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.95fr);gap:16px;align-items:start}
+.studio-controls-col{display:grid;gap:12px;min-width:0}
+.studio-subcard{background:var(--bg);padding:14px;margin:0;border-radius:16px}
+.studio-subcard-title{font-weight:800;font-size:13.5px;color:var(--primary);margin-bottom:10px}
+.studio-sections-list{display:grid;gap:10px}
+.studio-sec-item{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;display:grid;gap:8px}
+.studio-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.studio-sec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end}
+.studio-preview-col{position:sticky;top:74px;min-width:0}
+.studio-live-card{padding:14px;margin:0;background:var(--bg)}
+.studio-live-canvas-box{background:#fff;border:1px solid var(--border);border-radius:12px;padding:8px;min-height:280px;display:grid;place-items:center;overflow:hidden}
+.studio-live-canvas-box canvas{width:100%;height:auto;display:block;border-radius:6px}
+.studio-set-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.studio-key-sec-banner{grid-column:1/-1;background:var(--primary-soft);color:var(--primary);border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px}
+@media(max-width:960px){.studio-designer-split{grid-template-columns:1fr}.studio-preview-col{position:static}}

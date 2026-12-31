@@ -1,5 +1,58 @@
-function scoreReview(examCfg, rawAnswers, subjScore) {
-  const qCount = Math.min(100, Math.max(1, Number(examCfg.questionCount) || 20));
+function getOmrQuestionKeyForSet(examCfg, qIdx, examSet) {
+  const setCode = ['A', 'B', 'C', 'D'].includes(String(examSet || 'A').toUpperCase())
+    ? String(examSet || 'A').toUpperCase()
+    : 'A';
+  if (
+    setCode !== 'A' &&
+    examCfg?.studio?.setKeys &&
+    Array.isArray(examCfg.studio.setKeys[setCode]) &&
+    Array.isArray(examCfg.studio.setKeys[setCode][qIdx])
+  ) {
+    return examCfg.studio.setKeys[setCode][qIdx];
+  }
+  const rq = (examCfg?.questions && examCfg.questions[qIdx]) || {};
+  return Array.isArray(rq.ans) ? rq.ans : [];
+}
+
+function encodeNumericAnswerText(text, intDigits = 3, decDigits = 0) {
+  const totalD = Math.min(6, Math.max(1, Number(intDigits || 3) + Number(decDigits || 0)));
+  const clean = String(text ?? '').trim().replace(/[^0-9.]/g, '');
+  if (!clean) return [];
+  const parts = clean.split('.');
+  let intPart = (parts[0] || '').slice(-Math.max(1, intDigits)).padStart(Math.max(1, intDigits), '0');
+  let decPart = decDigits > 0 ? (parts[1] || '').slice(0, decDigits).padEnd(decDigits, '0') : '';
+  const combined = (intPart + decPart).slice(0, totalD);
+  const out = [];
+  for (let p = 0; p < combined.length; p++) {
+    const d = Number(combined[p]);
+    if (Number.isInteger(d) && d >= 0 && d <= 9) out.push(p * 10 + d);
+  }
+  return out;
+}
+
+function decodeNumericAnswerArray(arr, intDigits = 3, decDigits = 0) {
+  if (!Array.isArray(arr) || !arr.length) return '';
+  const totalD = Math.min(6, Math.max(1, Number(intDigits || 3) + Number(decDigits || 0)));
+  const slots = Array(totalD).fill('');
+  arr.forEach(code => {
+    const n = Number(code);
+    if (!Number.isInteger(n) || n < 0) return;
+    const pos = Math.floor(n / 10);
+    const dig = n % 10;
+    if (pos >= 0 && pos < totalD) slots[pos] = String(dig);
+  });
+  if (slots.every(s => s === '')) return '';
+  const filled = slots.map(s => (s === '' ? '0' : s)).join('');
+  if (decDigits > 0) {
+    const iLen = Math.max(1, intDigits);
+    const iStr = String(Number(filled.slice(0, iLen)));
+    return iStr + '.' + filled.slice(iLen);
+  }
+  return String(Number(filled));
+}
+
+function scoreReview(examCfg, rawAnswers, subjScore, examSet) {
+  const qCount = Math.min(120, Math.max(1, Number(examCfg.questionCount) || 20));
   const defaultPts = (examCfg.defaultPoints !== undefined && examCfg.defaultPoints !== null && !isNaN(Number(examCfg.defaultPoints)))
     ? Number(examCfg.defaultPoints)
     : 1;
@@ -7,6 +60,7 @@ function scoreReview(examCfg, rawAnswers, subjScore) {
   const multiMode = examCfg.multiAnswerMode === 'any' ? 'any' : 'exact';
   const questions = Array.isArray(examCfg.questions) ? examCfg.questions : [];
   const answers = Array.isArray(rawAnswers) ? rawAnswers : [];
+  const activeSet = examSet || 'A';
 
   let correctCount = 0;
   let wrongCount = 0;
@@ -18,7 +72,8 @@ function scoreReview(examCfg, rawAnswers, subjScore) {
     const rule = questions[q] || {};
     const pts = (rule.pts !== undefined && rule.pts !== null && !isNaN(Number(rule.pts))) ? Number(rule.pts) : defaultPts;
     const isFree = Boolean(rule.free);
-    const keyArr = Array.isArray(rule.ans) ? rule.ans.map(Number).filter(n => !isNaN(n) && n >= 0) : [];
+    const rawKey = getOmrQuestionKeyForSet(examCfg, q, activeSet);
+    const keyArr = Array.isArray(rawKey) ? rawKey.map(Number).filter(n => !isNaN(n) && n >= 0) : [];
     const stuRaw = answers[q];
     const stuArr = Array.isArray(stuRaw)
       ? stuRaw.map(Number).filter(n => !isNaN(n) && n >= 0)
@@ -37,7 +92,9 @@ function scoreReview(examCfg, rawAnswers, subjScore) {
     }
 
     let isCorrect = false;
-    if (keyArr.length === 1) {
+    if (rule.kind === 'numeric') {
+      isCorrect = (stuArr.length === keyArr.length && keyArr.every(k => stuArr.indexOf(k) !== -1));
+    } else if (keyArr.length === 1) {
       isCorrect = (stuArr.length === 1 && stuArr[0] === keyArr[0]);
     } else if (multiMode === 'any') {
       isCorrect = (stuArr.length >= 1 && stuArr.every(x => keyArr.indexOf(x) !== -1));
@@ -266,26 +323,51 @@ const School = (() => {
   }
   function editor() {
     const review=state.pendingReview;if(!review)return;
-    const r=review.scanRes, ex=state.activeExam, labels=getChoiceLabels(ex.choiceType);
+    const r=review.scanRes, ex=state.activeExam;
     const root=$('answerEdit'), flags=r.flagged||[];
-    root.innerHTML='<div>ภาพด้านล่างแสดงผลอ่านครั้งแรก • แตะตัวเลือกเพื่อแก้คำตอบ</div>'+
+    const qLabelsFor = (i) => {
+      if (typeof getQuestionChoiceLabels === 'function') return getQuestionChoiceLabels(ex, i);
+      const base = getChoiceLabels(ex.choiceType);
+      return basic35(ex)&&i<30?base.slice(0,4):base;
+    };
+    root.innerHTML='<div>ภาพด้านล่างแสดงผลอ่านครั้งแรก • แตะตัวเลือกหรือพิมพ์ตัวเลขเพื่อแก้คำตอบ</div>'+
       (basic35(ex)?'<p>ข้อ 31–35 ตรวจรอยฝน E นอกวงพิมพ์ก่อนยืนยัน โดยเฉพาะข้อที่เว้นว่าง</p>':'')+
       (r.roomWarning?'<p>'+esc(r.roomWarning)+'</p>':'')+
-      (flags.length?'<strong>ตรวจช่องว่าง ฝนซ้ำ หรือรอยจาง '+flags.join(', ')+'</strong>':'')+
-      '<details '+(pending(r)?'open':'')+'><summary>ทบทวนคำตอบ '+ex.questionCount+' ข้อ</summary><div class="answers">'+r.answers.map((a,i)=>
-        '<div class="'+(flags.includes(i+1)?'warn':'')+'"><b>'+(i+1)+'</b>'+(basic35(ex)&&i<30?labels.slice(0,4):labels).map((l,c)=>'<button type="button" data-q="'+i+'" data-c="'+c+'" aria-pressed="'+a.includes(c)+'">'+esc(l)+'</button>').join('')+'</div>').join('')+'</div></details>'+
+      (flags.length?'<strong>ตรวจช่องว่าง ฝนซ้ำ หรือรอยจาง: '+flags.join(', ')+'</strong>':'')+
+      '<details '+(pending(r)?'open':'')+'><summary>ทบทวนคำตอบ '+ex.questionCount+' ข้อ'+(r.examSet&&ex.studio?.setCount>1?' (ชุด '+esc(r.examSet)+')':'')+'</summary><div class="answers">'+r.answers.map((a,i)=>{
+        const qRule = (ex.questions && ex.questions[i]) || {};
+        if (qRule.kind === 'numeric') {
+          const valTxt = decodeNumericAnswerArray(a, qRule.digits || 3, qRule.decDigits || 0);
+          return '<div class="'+(flags.includes(i+1)?'warn':'')+'"><b>'+(i+1)+'</b><input type="text" inputmode="decimal" class="input num-tab" style="width:92px;padding:3px 7px;height:30px;font-size:13px;" data-numq="'+i+'" value="'+esc(valTxt)+'" placeholder="เว้นว่าง" /></div>';
+        }
+        const qLbls = qLabelsFor(i);
+        return '<div class="'+(flags.includes(i+1)?'warn':'')+'"><b>'+(i+1)+'</b>'+qLbls.map((l,c)=>'<button type="button" data-q="'+i+'" data-c="'+c+'" aria-pressed="'+a.includes(c)+'">'+esc(l)+'</button>').join('')+'</div>';
+      }).join('')+'</div></details>'+
       (pending(r)?'<button class="btn btn-primary" data-ok="1">ตรวจทานแล้ว</button>':'');
+    root.oninput=e=>{
+      const inp=e.target.closest('input[data-numq]');
+      if(!inp||review!==state.pendingReview)return;
+      const q=+inp.dataset.numq;
+      const qRule=(ex.questions&&ex.questions[q])||{};
+      r.answers[q]=encodeNumericAnswerText(inp.value, qRule.digits||3, qRule.decDigits||0);
+      Object.assign(r,scoreReview(ex,r.answers,r.subjScore,r.examSet));
+      $('omrRevScoreBig').textContent=r.totalScore+' / '+r.maxScore;
+      $('omrRevBreakdown').textContent='ถูก '+r.correctCount+' • ผิด '+r.wrongCount+' • ว่าง '+r.blankCount+(ex.hasSubjective?' • ปรนัย '+r.objScore+' + อัตนัย '+r.subjScore:'');
+      const item=state.batchQueue[review.batchIndex];
+      if(item)item.saved=false;
+      renderOmrBatchQueue();
+    };
     root.onclick=e=>{
       const b=e.target.closest('button');if(!b||review!==state.pendingReview)return;
       const item=state.batchQueue[review.batchIndex];
       if(b.dataset.ok){r.checked=true;editor();}
-      else {
+      else if(b.dataset.q !== undefined) {
         const q=+b.dataset.q,c=+b.dataset.c,a=r.answers[q];
-        r.answers[q]=a.includes(c)?a.filter(x=>x!==c):[...a,c].sort();
+        r.answers[q]=a.includes(c)?a.filter(x=>x!==c):[...a,c].sort((x,y)=>x-y);
         b.setAttribute('aria-pressed',String(r.answers[q].includes(c)));
-        Object.assign(r,scoreReview(ex,r.answers,r.subjScore));
+        Object.assign(r,scoreReview(ex,r.answers,r.subjScore,r.examSet));
         $('omrRevScoreBig').textContent=r.totalScore+' / '+r.maxScore;
-        $('omrRevBreakdown').textContent='ถูก '+r.correctCount+' • ผิด '+r.wrongCount+' • ว่าง '+r.blankCount;
+        $('omrRevBreakdown').textContent='ถูก '+r.correctCount+' • ผิด '+r.wrongCount+' • ว่าง '+r.blankCount+(ex.hasSubjective?' • ปรนัย '+r.objScore+' + อัตนัย '+r.subjScore:'');
         if(item)item.saved=false;
       }
       renderOmrBatchQueue();
@@ -300,12 +382,28 @@ const School = (() => {
       if(pdf && pdf.numPages!==1)throw new Error('ใช้ PDF เฉลยหน้าเดียว');
       const canvas=pdf?await renderPdfPageToCanvas(pdf,1):await loadFileToCanvas(file);
       const scans=scanOmrSheetsFromPageCanvas(canvas,ex).filter(x=>x.found);
-      if(scans.length!==1||scans[0].answers.length!==ex.questionCount)throw new Error('ต้องเห็นเฉลยหนึ่งใบตรงกับชุดสอบ หากเป็น A5 กรุณาตัดภาพครึ่งเดียว');
-      const r=scans[0],labels=getChoiceLabels(ex.choiceType);
-      const preview=r.answers.map((a,i)=>(i+1)+'. '+(a.map(c=>labels[c]).join('+')||'—')).join('  ');
-      if(ex!==state.activeExam||!confirm('ตรวจเฉลยก่อนแทนที่ ช่องว่างจะล้างคำตอบเดิม\n'+preview+'\nข้อควรตรวจ '+(r.flagged.join(', ')||'ไม่มี')))return;
-      r.answers.forEach((a,i)=>ex.questions[i].ans=a);
-      $('keyCheck').textContent='ข้อควรตรวจ '+(r.flagged.join(', ')||'ไม่มี')+' • ตรวจแล้วกดบันทึกเฉลย';
+      if(scans.length!==1||scans[0].answers.length!==ex.questionCount)throw new Error('ต้องเห็นเฉลยหนึ่งใบตรงกับชุดสอบ หากเป็น A5/A6 กรุณาตัดภาพเฉพาะใบเฉลย');
+      const r=scans[0];
+      const targetSet = (ex.studio?.setCount > 1 && r.examSet && !r.flagged?.includes('SET')) ? r.examSet : (state.editingSet || 'A');
+      const preview=r.answers.map((a,i)=>{
+        const qRule = (ex.questions && ex.questions[i]) || {};
+        if (qRule.kind === 'numeric') return (i+1)+'. '+(decodeNumericAnswerArray(a, qRule.digits||3, qRule.decDigits||0)||'—');
+        const lbls = typeof getQuestionChoiceLabels === 'function' ? getQuestionChoiceLabels(ex, i) : getChoiceLabels(ex.choiceType);
+        return (i+1)+'. '+(a.map(c=>lbls[c]).join('+')||'—');
+      }).join('  ');
+      const setLabel = ex.studio?.setCount > 1 ? ` (ชุด ${targetSet})` : '';
+      if(ex!==state.activeExam||!confirm('ตรวจเฉลย'+setLabel+'ก่อนแทนที่ ช่องว่างจะล้างคำตอบเดิม\n'+preview+'\nข้อควรตรวจ '+(r.flagged.join(', ')||'ไม่มี')))return;
+      if (targetSet === 'A' || !ex.studio?.enabled) {
+        r.answers.forEach((a,i)=>{
+          ex.questions[i].ans = a;
+          if (ex.questions[i].kind === 'numeric') ex.questions[i].ansText = decodeNumericAnswerArray(a, ex.questions[i].digits||3, ex.questions[i].decDigits||0);
+        });
+      } else {
+        if (!ex.studio.setKeys) ex.studio.setKeys = {};
+        ex.studio.setKeys[targetSet] = r.answers.map(a => [...a]);
+        state.editingSet = targetSet;
+      }
+      $('keyCheck').textContent='นำเข้าเฉลย'+setLabel+'แล้ว • ข้อควรตรวจ '+(r.flagged.join(', ')||'ไม่มี')+' • ตรวจแล้วกดบันทึกเฉลย';
       renderOmrKeyEditor();saveKeyDraft();
     }catch(e){message(e);}finally{status('');}
   }
@@ -320,7 +418,10 @@ const School = (() => {
   function analysis(ex,results) {
     const questions=ex.questions.map((q,i)=>({...q,i})).filter(q=>!q.free && q.ans.length);
     const matrix=results.map(r=>{
-      const bits=questions.map(q=>scoreReview({...ex,questionCount:1,questions:[q]},[r.answers[q.i]],0).correctCount);
+      const bits=questions.map(q=>{
+        const setAns = getOmrQuestionKeyForSet(ex, q.i, r.examSet);
+        return scoreReview({...ex,questionCount:1,questions:[{...q,ans:setAns}]},[r.answers[q.i]],0,'A').correctCount;
+      });
       return {bits,total:bits.reduce((a,b)=>a+b,0)};
     }).sort((a,b)=>b.total-a.total);
     const n=matrix.length,k=questions.length,g=Math.min(Math.floor(n/2),Math.max(1,Math.round(n*.27)));

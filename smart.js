@@ -95,10 +95,42 @@ const Smart=(()=>{
      const code=courseOf(e);
      if(!catalog.some(c=>c.code===code))catalog.push({code,name:e.subjectName||code,detail:'ใช้รูปแบบของชุดสอบเดิม'})
    }
-   desk.innerHTML=title('เลือกวิชา',btn('＋ เพิ่มวิชา','newSubject()'))+'<p>เลือกวิชาเพื่อสร้างชุดสอบ พิมพ์กระดาษคำตอบ หรือตรวจข้อสอบ</p><div class="courses39">'+catalog.map((c,i)=>{
+   desk.innerHTML=title('ศูนย์ข้อสอบ & Custom Exam Studio','<div class="vrow">'+btn('✦ ออกแบบข้อสอบอิสระ','studioNew()','main')+btn('＋ เพิ่มวิชา','newSubject()')+'</div>')+'<p>กด “ออกแบบข้อสอบอิสระ” เพื่อสร้างข้อสอบผสมหลายตอน ฝนตัวเลข ข้อสอบชุด A–D ได้ทันที หรือเลือกคลังรายวิชาด้านล่าง</p><div class="courses39">'+catalog.map((c,i)=>{
      const exams=s.exams.filter(e=>courseOf(e)===c.code);
      return '<button class="vcard course39" onclick="Smart.subject('+i+')"><span>'+h(c.code)+'<b>›</b></span><strong>'+h(c.name)+'</strong><small>'+h(c.detail)+'</small><footer>'+exams.length+' ชุดสอบ · ตรวจแล้ว '+exams.reduce((n,e)=>n+(s.resultCounts[e.id]||0),0)+' ใบ</footer></button>'
    }).join('')+'</div>'
+ }
+ function syncSubjectFromExam(ex){
+   if(!ex)return;
+   const code=courseOf(ex);
+   let idx=catalog.findIndex(c=>c.code===code);
+   if(idx<0){
+     catalog.push({code,name:ex.subjectName||ex.title||code,detail:'ชุดสอบออกแบบเอง (Custom Studio)'});
+     idx=catalog.length-1;
+   }
+   subject=catalog[idx];
+ }
+ function studioNew(){
+   if(!guard())return;
+   if(!canLeave())return showToast('จัดการงานสแกนค้างก่อนสร้างชุดสอบ','warning');
+   if(!subject){
+     const customCode='CUSTOM';
+     let idx=catalog.findIndex(c=>c.code===customCode);
+     if(idx<0){catalog.push({code:customCode,name:'ข้อสอบกำหนดเองอิสระ',detail:'Custom Exam Studio'});idx=catalog.length-1;}
+     subject=catalog[idx];
+   }
+   ticket++;panel(true);startCreateNewOmrExam();
+   const e=s.activeExam;
+   if(subject&&subject.code!=='CUSTOM'){
+     Object.assign(e,{subjectName:subject.name,courseCode:subject.code.length<=10?subject.code:'',title:subject.name});
+   }
+   if(typeof ensureStudioObject==='function'){
+     const st=ensureStudioObject(e,true);
+     st.enabled=true;
+     rebuildQuestionsFromStudioSections(e);
+   }
+   populateOmrSetupForm(e);renderOmrKeyEditor();updateOmrHeaderSummary();highlight('setup');
+   return true;
  }
  function pickSubject(i){
    if(!catalog[i])return;
@@ -108,24 +140,34 @@ const Smart=(()=>{
    renderOmrExamSelector();home()
  }
  function newSubject(){
-   const code=prompt('รหัสวิชา เช่น E23101')?.trim().toUpperCase();
+   const code=prompt('รหัสวิชา เช่น E23101 หรือ ค22101')?.trim().toUpperCase();
    if(!code)return;
-   if(!/^[A-Zก-ฮ0-9.-]{1,8}$/.test(code))return alert('รหัสวิชายาวไม่เกิน 8 ตัวอักษร');
+   if(!/^[A-Zก-ฮ0-9.-]{1,10}$/.test(code))return alert('รหัสวิชายาวไม่เกิน 10 ตัวอักษร');
    const key=courseOf({courseCode:code}),i=catalog.findIndex(x=>x.code===key);
    if(i>=0)return pickSubject(i);
    const name=prompt('ชื่อวิชา')?.trim();if(!name)return;
-   catalog.push({code:key,name});pickSubject(catalog.length-1)
+   catalog.push({code:key,name,detail:'Custom Exam Studio'});pickSubject(catalog.length-1)
  }
  function create(){
    if(view.classList.contains('previousApi'))return startCreateNewOmrExam();
-   if(!subject)return subjects();
+   if(!subject)return studioNew();
    if(!canLeave())return showToast('จัดการงานสแกนค้างก่อนสร้างชุดสอบ','warning');
    ticket++;panel(true);startCreateNewOmrExam();
    const e=s.activeExam, basic=subject.code==='E22102', reading=subject.code==='E22202';
-   Object.assign(e,{subjectName:subject.name,courseCode:subject.code.length<=8?subject.code:'',title:subject.name});
-   if(basic||reading)Object.assign(e,{questionCount:basic?35:30,choiceType:basic?'eng5':'eng4',choiceCount:basic?5:4,defaultPoints:basic?0.5:1,scaleObjTo:basic?17.5:10,hasSubjective:true,subjectiveMax:basic?2.5:10});
-   e.questions=Array.from({length:e.questionCount},()=>({ans:[],pts:e.defaultPoints,free:false}));
-   populateOmrSetupForm(e);renderOmrKeyEditor();updateOmrHeaderSummary();return true
+   Object.assign(e,{subjectName:subject.code==='CUSTOM'?'':subject.name,courseCode:subject.code!=='CUSTOM'&&subject.code.length<=10?subject.code:'',title:subject.code==='CUSTOM'?'':subject.name});
+   if(reading){
+     Object.assign(e,{questionCount:30,choiceType:'eng4',choiceCount:4,defaultPoints:1,scaleObjTo:10,hasSubjective:true,subjectiveMax:10});
+     if(e.studio)e.studio.sections=[{id:'sec_1',title:'ตอนที่ 1: ปรนัย A–D',topic:'',kind:'choice',choiceType:'eng4',count:30,digits:3,decDigits:0,pts:1}];
+   }else if(basic){
+     Object.assign(e,{questionCount:35,choiceType:'eng5',choiceCount:5,defaultPoints:0.5,scaleObjTo:17.5,hasSubjective:true,subjectiveMax:2.5});
+     if(e.studio)e.studio.sections=[
+       {id:'sec_1',title:'ตอนที่ 1: ปรนัย A–D',topic:'',kind:'choice',choiceType:'eng4',count:30,digits:3,decDigits:0,pts:0.5},
+       {id:'sec_2',title:'ตอนที่ 2: ปรนัย A–E',topic:'',kind:'choice',choiceType:'eng5',count:5,digits:3,decDigits:0,pts:0.5}
+     ];
+   }
+   if(typeof rebuildQuestionsFromStudioSections==='function')rebuildQuestionsFromStudioSections(e);
+   else e.questions=Array.from({length:e.questionCount},()=>({ans:[],pts:e.defaultPoints,free:false}));
+   populateOmrSetupForm(e);renderOmrKeyEditor();updateOmrHeaderSummary();highlight('setup');return true
  }
  function work(sub){
    if(!view.classList.contains('previousApi')&&!subject)return subjects();
@@ -484,9 +526,9 @@ const Smart=(()=>{
  async tool(k){dlg.close();await School.open(k);if(k==='progress'&&$('planRoom')&&rooms.includes(current))$('planRoom').value=current},
  scan(i){if(dirty)return alert('บันทึกข้อเขียนก่อนสแกน');$('omrScanRoomSelect').value=rooms[i];if(!$('omrScanRoomSelect').value)return alert('โหลดข้อมูลห้องอีกครั้ง');safeStorageSet(pref('resume',s.activeExamId),rooms[i]);work('scan')},
  all(v){desk.querySelectorAll('.pick').forEach(x=>x.checked=v)},
- calc(el,j){dirty=true;cacheWritten();el.nextElementSibling.textContent=el.validity.valid?scoreReview(s.activeExam,records(current)[j].answers,+el.value).totalScore.toFixed(2):'!'},
+ calc(el,j){dirty=true;cacheWritten();const rec=records(current)[j];el.nextElementSibling.textContent=el.validity.valid?scoreReview(s.activeExam,rec.answers,+el.value,rec.examSet).totalScore.toFixed(2):'!'},
  examMenu(i){modal(s.exams[i].title,btn(flag('pin',s.exams[i].id)?'ถอนหมุด':'ปักหมุดในเครื่องนี้',"mark('pin',"+i+")")+btn(archive?'นำออกจากคลัง':'เก็บเข้าคลังในเครื่องนี้',"mark('archive',"+i+")")+btn('แก้ไข / เฉลย / พิมพ์','choose('+i+',true)')+btn('ทำสำเนา','copy('+i+')')+btn('ลบชุดสอบ','remove('+i+')','danger'))},
- create,
+ create,studioNew,syncSubjectFromExam,
  copy(i){dlg.close();const e=JSON.parse(JSON.stringify(s.exams[i]));if(!this.create())return;Object.assign(s.activeExam,e,{id:'',title:e.title+' (สำเนา)',updatedMs:0});populateOmrSetupForm(s.activeExam);renderOmrKeyEditor()},
  async remove(i){dlg.close();await selectActiveOmrExam(s.exams[i].id);if(s.activeExamId===s.exams[i].id){await confirmDeleteOmrExam();home()}}
  }

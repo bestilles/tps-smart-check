@@ -1400,162 +1400,319 @@
 <button class="btn" onclick="School.open('filter')">วิชา / ปีการศึกษา</button>
 </div>
 </details>
-<div id="omrSub_setup" class="card stagger-item" style="--i:1;">
-            <h3 class="card-title" style="margin-bottom:14px;">ตั้งค่ารูปแบบกระดาษคำตอบและกติกาการตรวจ</h3>
-            <div class="settings-grid">
+          <div id="omrSub_setup" class="card stagger-item" style="--i:1;">
+            <div class="studio-head-bar">
               <div>
-                <div class="field">
-                  <label for="omrTitleInput">ชื่อชุดข้อสอบ / การทดสอบ</label>
-                  <input id="omrTitleInput" class="input" type="text" placeholder="เช่น Midterm English M.2 (2/2026)" oninput="onOmrFormChange()" />
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <h3 class="card-title" style="margin:0;">สตูดิโอออกแบบข้อสอบและกระดาษคำตอบ (Custom Exam Studio)</h3>
+                  <span class="badge badge-primary">ออกแบบอิสระ + Live Preview</span>
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:10px;">
+                <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">แบ่งหลายตอน ผสมตัวเลือก 2–8 ตัวเลือก ฝนตัวเลขคำตอบ ข้อสอบชุด A–D และช่องฝนคะแนนข้อเขียนบนกระดาษได้อิสระ</div>
+              </div>
+              <div class="segmented" style="flex-shrink:0;">
+                <button type="button" id="omrModeBtnStudio" class="active" onclick="setOmrStudioMode(true)">✦ โหมดออกแบบอิสระ</button>
+                <button type="button" id="omrModeBtnQuick" onclick="setOmrStudioMode(false)">โหมดด่วนตอนเดียว</button>
+              </div>
+            </div>
+
+            <!-- Template Presets & Saved Custom Templates -->
+            <div id="omrStudioTemplatesBar" class="studio-tpl-bar">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="font-size:12px;font-weight:700;color:var(--text-secondary);">แม่แบบด่วน:</span>
+                <button type="button" class="btn btn-sm" onclick="applyStudioPreset('std30')">มาตรฐาน 30 ข้อ (A–D)</button>
+                <button type="button" class="btn btn-sm" onclick="applyStudioPreset('mixed_multi')">ผสม 3 ตอน (A–D + T/F + A–E)</button>
+                <button type="button" class="btn btn-sm" onclick="applyStudioPreset('math_num')">คณิต/วิทย์ (ปรนัย + ฝนตัวเลข)</button>
+                <button type="button" class="btn btn-sm" onclick="applyStudioPreset('matching_plus')">จับคู่ A–H + ปรนัย + ข้อเขียน</button>
+                <button type="button" class="btn btn-sm" onclick="applyStudioPreset('quiz_4up')">สอบย่อย 10 ข้อ (4 ใบ/แผ่น A4)</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);">
+                <span style="font-size:12px;font-weight:700;color:var(--text-secondary);">แม่แบบของฉัน:</span>
+                <select id="omrSavedTemplateSelect" class="select" style="max-width:230px;padding:5px 10px;font-size:12.5px;" onchange="loadSavedStudioTemplate(this.value)">
+                  <option value="">— เลือกแม่แบบที่บันทึกไว้ —</option>
+                </select>
+                <button type="button" class="btn btn-sm" onclick="saveCurrentAsStudioTemplate()">+ บันทึกแม่แบบ</button>
+                <button type="button" id="btnDeleteStudioTpl" class="btn btn-sm btn-ghost hidden" onclick="deleteSelectedStudioTemplate()">ลบแม่แบบ</button>
+              </div>
+            </div>
+
+            <div class="studio-designer-split">
+              <!-- LEFT: DESIGNER CONTROLS -->
+              <div class="studio-controls-col">
+                <div class="card studio-subcard">
+                  <div class="studio-subcard-title">1. ข้อมูลหลัก &amp; รูปแบบหน้ากระดาษคำตอบ</div>
                   <div class="field">
-                    <label for="omrQCountInput">จำนวนข้อปรนัย (5–100 ข้อ)</label>
-                    <input id="omrQCountInput" class="input num-tab" type="number" min="5" max="100" value="30" onchange="onOmrFormChange()" />
+                    <label for="omrTitleInput">ชื่อชุดข้อสอบ / การทดสอบ</label>
+                    <input id="omrTitleInput" class="input" type="text" placeholder="เช่น สอบกลางภาค 2/2569 หรือ Quiz บทที่ 3" oninput="onOmrFormChange()" />
                   </div>
                   <div class="field">
-                    <label for="omrChoiceTypeSelect">หัวตัวเลือกบนกระดาษคำตอบ</label>
-                    <select id="omrChoiceTypeSelect" class="select" onchange="onOmrFormChange()">
-                      <option value="eng4">4 ตัวเลือก (A B C D)</option>
-                      <option value="thai4">4 ตัวเลือก (ก ข ค ง)</option>
-                      <option value="eng5">5 ตัวเลือก (A B C D E)</option>
-                      <option value="thai5">5 ตัวเลือก (ก ข ค ง จ)</option>
-                      <option value="num4">4 ตัวเลือก (1 2 3 4)</option>
-                      <option value="num5">5 ตัวเลือก (1 2 3 4 5)</option>
+                    <label for="omrPaperModeSelect">ขนาดและเลย์เอาต์กระดาษคำตอบ</label>
+                    <select id="omrPaperModeSelect" class="select" onchange="onOmrFormChange()">
+                      <option value="tak_evalbee">A4 เต็มแผ่น • มาตรฐาน / สตูดิโออิสระ (สูงสุด 120 ข้อ • รองรับผสมตอน &amp; ฝนตัวเลข)</option>
+                      <option value="a5_2up">A5 ครึ่งแผ่น • 2 ใบต่อหน้า A4 (ประหยัดกระดาษ • สูงสุด 35 ข้อ)</option>
+                      <option value="quiz_4up">A6 การ์ดสอบย่อย • 4 ใบต่อหน้า A4 (สอบเก็บคะแนนท้ายคาบ • สูงสุด 20 ข้อ)</option>
+                    </select>
+                  </div>
+
+                  <!-- Quick Single-Section Controls (shown only when Studio Mode is OFF) -->
+                  <div id="omrQuickSingleBox" class="hidden" style="display:grid;grid-template-columns:1fr 1.35fr;gap:10px;">
+                    <div class="field">
+                      <label for="omrQCountInput">จำนวนข้อปรนัย (1–120 ข้อ)</label>
+                      <input id="omrQCountInput" class="input num-tab" type="number" min="1" max="120" value="30" onchange="onOmrFormChange()" />
+                    </div>
+                    <div class="field">
+                      <label for="omrChoiceTypeSelect">รูปแบบตัวเลือก</label>
+                      <select id="omrChoiceTypeSelect" class="select" onchange="onOmrFormChange()">
+                        <option value="eng4">4 ตัวเลือก (A B C D)</option>
+                        <option value="thai4">4 ตัวเลือก (ก ข ค ง)</option>
+                        <option value="num4">4 ตัวเลือก (1 2 3 4)</option>
+                        <option value="eng5">5 ตัวเลือก (A B C D E)</option>
+                        <option value="thai5">5 ตัวเลือก (ก ข ค ง จ)</option>
+                        <option value="num5">5 ตัวเลือก (1 2 3 4 5)</option>
+                        <option value="tf_en">2 ตัวเลือก (T / F)</option>
+                        <option value="tf_th">2 ตัวเลือก (ถูก / ผิด)</option>
+                        <option value="eng3">3 ตัวเลือก (A B C)</option>
+                        <option value="thai3">3 ตัวเลือก (ก ข ค)</option>
+                        <option value="num3">3 ตัวเลือก (1 2 3)</option>
+                        <option value="eng6">6 ตัวเลือก (A B C D E F)</option>
+                        <option value="thai6">6 ตัวเลือก (ก ข ค ง จ ฉ)</option>
+                        <option value="eng8">8 ตัวเลือก จับคู่ (A – H)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- Studio Layout Customization Controls -->
+                  <div id="omrStudioLayoutCard" style="margin-top:4px;">
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;">
+                      <div class="field" style="margin-bottom:8px;">
+                        <label for="omrStudioIdModeSelect">ช่องฝนรหัสนักเรียนบนกระดาษ</label>
+                        <select id="omrStudioIdModeSelect" class="select" onchange="onOmrStudioLayoutChange()">
+                          <option value="roll2">ฝนเลขที่ 2 หลัก (00–99)</option>
+                          <option value="sid5">ฝนรหัสประจำตัว 5 หลัก (00000–99999)</option>
+                          <option value="roll2_sid5">ฝนทั้งเลขที่ (2 หลัก) + รหัสประจำตัว (5 หลัก)</option>
+                          <option value="qr_only">ไม่ฝนรหัส (ใช้พิมพ์ QR รายคน • เพิ่มพื้นที่ข้อสอบ)</option>
+                        </select>
+                      </div>
+                      <div class="field" style="margin-bottom:8px;">
+                        <label for="omrStudioSetCountSelect">ชุดข้อสอบ (ป้องกันการลอก)</label>
+                        <select id="omrStudioSetCountSelect" class="select" onchange="onOmrStudioLayoutChange()">
+                          <option value="1">1 ชุด (มาตรฐาน)</option>
+                          <option value="2">2 ชุด (ฝนช่อง Set A / B)</option>
+                          <option value="3">3 ชุด (ฝนช่อง Set A / B / C)</option>
+                          <option value="4">4 ชุด (ฝนช่อง Set A / B / C / D)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div id="omrStudioA4LayoutOpts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;">
+                      <div class="field" style="margin-bottom:8px;">
+                        <label for="omrHeaderStyleSelect">ดีไซน์หัวกระดาษ A4</label>
+                        <select id="omrHeaderStyleSelect" class="select" onchange="onOmrStudioLayoutChange()">
+                          <option value="tak_official">มาตรฐาน รร.ตากพิทยาคม (ตาราง 3 ช่อง + รหัสวิชา)</option>
+                          <option value="compact">หัวกะทัดรัด (Compact Studio • ขยายพื้นที่ข้อสอบ)</option>
+                        </select>
+                      </div>
+                      <div class="field" style="margin-bottom:8px;">
+                        <label for="omrStudioRowsPerColSelect">การจัดจำนวนแถวต่อคอลัมน์</label>
+                        <select id="omrStudioRowsPerColSelect" class="select" onchange="onOmrStudioLayoutChange()">
+                          <option value="0">จัดคอลัมน์สมดุลอัตโนมัติ</option>
+                          <option value="10">10 แถวต่อคอลัมน์</option>
+                          <option value="15">15 แถวต่อคอลัมน์</option>
+                          <option value="20">20 แถวต่อคอลัมน์</option>
+                          <option value="25">25 แถวต่อคอลัมน์</option>
+                          <option value="30">30 แถวต่อคอลัมน์</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px;">
+                      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+                        <input id="omrShowSecHdrCheck" type="checkbox" checked onchange="onOmrStudioLayoutChange()" />
+                        แสดงป้ายหัวตอนแยกแต่ละตอนในตาราง
+                      </label>
+                      <label id="omrShowInstWrap" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+                        <input id="omrShowInstCheck" type="checkbox" checked onchange="onOmrStudioLayoutChange()" />
+                        แสดงคำชี้แจงบนกระดาษ A4
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2. MULTI-SECTION BUILDER -->
+                <div id="omrStudioSectionsCard" class="card studio-subcard">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                    <div>
+                      <div class="studio-subcard-title" style="margin-bottom:2px;">2. ออกแบบตอนข้อสอบ (ผสมรูปแบบได้อิสระ)</div>
+                      <div id="omrStudioSecSummary" style="font-size:12px;color:var(--primary);font-weight:700;">รวม 30 ข้อ • 30 คะแนน</div>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button type="button" class="btn btn-sm btn-primary" onclick="addStudioSection('choice')">+ เพิ่มตอนปรนัย</button>
+                      <button type="button" class="btn btn-sm" onclick="addStudioSection('numeric')">+ เพิ่มตอนฝนตัวเลข (0–9)</button>
+                    </div>
+                  </div>
+                  <div id="omrStudioSectionsList" class="studio-sections-list"></div>
+                </div>
+
+                <!-- 3. SUBJECTIVE / TEACHER RUBRIC BUBBLES -->
+                <div class="card studio-subcard">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <label style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;cursor:pointer;">
+                      <input id="omrHasSubjCheck" type="checkbox" onchange="onOmrFormChange()" />
+                      3. มีคะแนนตอนอัตนัย / ข้อเขียน / ปฏิบัติรวมด้วย
+                    </label>
+                  </div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">แบ่งพาร์ทข้อเขียนย่อยได้ หรือพิมพ์ช่องวงกลมให้ครูฝนคะแนนข้อเขียนลงบนกระดาษเพื่อสแกนรวมคะแนนอัตโนมัติ</div>
+                  <div id="omrSubjMaxWrap" class="hidden" style="margin-top:10px;">
+                    <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:10px;align-items:end;">
+                      <div class="field" style="margin-bottom:8px;">
+                        <label for="omrSubjMaxInput">คะแนนเต็มอัตนัยรวม</label>
+                        <input id="omrSubjMaxInput" class="input num-tab" type="number" min="0" step="0.5" value="10" onchange="onOmrFormChange()" />
+                      </div>
+                      <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--primary);padding-bottom:14px;cursor:pointer;">
+                        <input id="omrRubricOnSheetCheck" type="checkbox" onchange="onOmrStudioLayoutChange()" />
+                        พิมพ์ช่องฝนคะแนนข้อเขียนสำหรับครูบนกระดาษ
+                      </label>
+                    </div>
+                    <div id="omrStudioRubricsBox" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px;">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+                        <span style="font-size:12px;font-weight:700;color:var(--text-secondary);">เกณฑ์คะแนนข้อเขียนย่อย (ไม่บังคับ)</span>
+                        <button type="button" class="btn btn-sm" style="padding:3px 8px;font-size:11.5px;" onclick="addStudioRubricPart()">+ เพิ่มพาร์ทข้อเขียน</button>
+                      </div>
+                      <div id="omrStudioRubricsList" style="display:grid;gap:6px;"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 4. SCORING & ROUNDING RULES -->
+                <div class="card studio-subcard">
+                  <div class="studio-subcard-title">4. กติกาคำนวณคะแนนสุทธิ &amp; การปัดเศษ</div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div class="field">
+                      <label for="omrDefaultPtsInput">น้ำหนักคะแนนเริ่มต้น (ต่อข้อ)</label>
+                      <input id="omrDefaultPtsInput" class="input num-tab" type="number" min="0" step="0.25" value="1" onchange="onOmrFormChange()" />
+                    </div>
+                    <div class="field">
+                      <label for="omrScaleObjToInput">แปลงคะแนนปรนัยรวมเป็น (สุทธิ)</label>
+                      <input id="omrScaleObjToInput" class="input num-tab" type="number" min="0" step="0.5" placeholder="เช่น 10 (เว้นว่าง = บวกตามจริง)" onchange="onOmrFormChange()" />
+                    </div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div class="field">
+                      <label for="omrRoundingModeSelect">การปัดเศษคะแนนสุทธิ</label>
+                      <select id="omrRoundingModeSelect" class="select" onchange="onOmrFormChange()">
+                        <option value="exact2">ทศนิยม 2 ตำแหน่ง (แม่นยำ)</option>
+                        <option value="half">ปัดเป็น .0 หรือ .5</option>
+                        <option value="int">ปัดเป็นจำนวนเต็ม</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="omrWrongPenaltyInput">หักคะแนนเมื่อตอบผิด</label>
+                      <input id="omrWrongPenaltyInput" class="input num-tab" type="number" min="0" step="0.25" value="0" onchange="onOmrFormChange()" />
+                    </div>
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="omrMultiModeSelect">กติกาข้อที่มีเฉลยมากกว่า 1 ตัวเลือก</label>
+                    <select id="omrMultiModeSelect" class="select" onchange="onOmrFormChange()">
+                      <option value="exact">ต้องระบายครบทุกตัวเลือกที่เฉลยไว้ (AND)</option>
+                      <option value="any">ระบายถูกอย่างน้อย 1 ตัวในเฉลย และไม่ระบายตัวที่ผิด (OR)</option>
                     </select>
                   </div>
                 </div>
-                <div class="field">
-                  <label for="omrPaperModeSelect">รูปแบบกระดาษคำตอบ</label>
-                  <select id="omrPaperModeSelect" class="select" onchange="onOmrFormChange()">
-                    <option value="tak_evalbee">มาตรฐาน รร.ตากพิทยาคม / EvalBee A4 (ใช้ตรวจกระดาษเดิมที่มีอยู่ได้เลย)</option>
-                    <option value="a5_2up">ประหยัดกระดาษ A5 ครึ่งแผ่น (2 ใบต่อหน้า A4 • สูงสุด 30 ข้อ)</option>
-                  </select>
-                </div>
 
-                <!-- Takpittayakhom Official Sheet Header Config -->
-                <div id="omrTakHeaderConfigCard" class="card" style="background:var(--bg);padding:14px;margin-bottom:14px;">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                    <div style="font-weight:800;font-size:13.5px;color:var(--primary);">ข้อมูลหัวกระดาษคำตอบ (Takpittayakhom / EvalBee)</div>
-                    <div style="display:flex;gap:6px;align-items:center;">
+                <!-- 5. SHEET HEADER DETAILS -->
+                <details id="omrTakHeaderConfigCard" class="card studio-subcard" open>
+                  <summary style="font-weight:800;font-size:13.5px;color:var(--primary);cursor:pointer;list-style:revert;">5. ข้อมูลหัวกระดาษคำตอบ (ชื่อโรงเรียน • วิชา • ตราประจำโรงเรียน)</summary>
+                  <div style="margin-top:10px;">
+                    <div style="display:flex;justify-content:flex-end;gap:6px;align-items:center;margin-bottom:8px;">
                       <label class="btn btn-sm" style="padding:4px 9px;font-size:11.5px;cursor:pointer;">
                         อัปโหลดตราโรงเรียน
                         <input type="file" accept="image/*" class="hidden" onchange="handleOmrLogoUpload(event)" />
                       </label>
                       <button id="btnClearOmrLogo" type="button" class="btn btn-sm btn-ghost hidden" style="padding:4px 7px;font-size:11px;" onclick="clearOmrCustomLogo()">รีเซ็ตตรา</button>
                     </div>
+                    <div style="display:grid;grid-template-columns:1fr 1.1fr;gap:8px;">
+                      <div class="field" style="margin-bottom:8px;">
+                        <label for="omrHeaderLangSelect">ภาษาหัวกระดาษ</label>
+                        <select id="omrHeaderLangSelect" class="select" onchange="onOmrFormChange()">
+                          <option value="th">ภาษาไทย (กระดาษคำตอบ)</option>
+                          <option value="en">English (ANSWER SHEET)</option>
+                        </select>
+                      </div>
+                      <div class="field" style="margin-bottom:8px;">
+                        <label for="omrSchoolNameInput">ชื่อโรงเรียน / หน่วยงาน</label>
+                        <input id="omrSchoolNameInput" class="input" type="text" value="Takpittayakhom School" oninput="onOmrFormChange()" />
+                      </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:8px;">
+                      <div class="field" style="margin-bottom:8px;">
+                        <label for="omrGradeLevelSelect">ระดับชั้น (ระบายอัตโนมัติ)</label>
+                        <select id="omrGradeLevelSelect" class="select" onchange="onOmrFormChange()">
+                          <option value="">ไม่ระบาย (ฝนเอง)</option>
+                          <option value="1">ม.1 (Grade 1)</option>
+                          <option value="2">ม.2 (Grade 2)</option>
+                          <option value="3">ม.3 (Grade 3)</option>
+                          <option value="4">ม.4 (Grade 4)</option>
+                          <option value="5">ม.5 (Grade 5)</option>
+                          <option value="6">ม.6 (Grade 6)</option>
+                        </select>
+                      </div>
+                      <div class="field" style="margin-bottom:8px;">
+                        <label for="omrCourseCodeInput">รหัสวิชา (เช่น E22202)</label>
+                        <input id="omrCourseCodeInput" class="input" type="text" maxlength="10" placeholder="เช่น E22202" oninput="onOmrFormChange()" />
+                      </div>
+                      <div class="field" style="margin-bottom:8px;">
+                        <label for="omrAssessmentSelect">การสอบ (Assessment)</label>
+                        <select id="omrAssessmentSelect" class="select" onchange="onOmrFormChange()">
+                          <option value="midterm">● Midterm / กลางภาค</option>
+                          <option value="final">● Final / ปลายภาค</option>
+                          <option value="none">สอบย่อย / ไม่ระบาย</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:0.8fr 1fr 1.4fr;gap:8px;">
+                      <div class="field" style="margin-bottom:8px;">
+                        <label for="omrSemesterInput">เทอม</label>
+                        <input id="omrSemesterInput" class="input" type="text" value="2" oninput="onOmrFormChange()" />
+                      </div>
+                      <div class="field" style="margin-bottom:8px;">
+                        <label for="omrAcadYearInput">ปีการศึกษา</label>
+                        <input id="omrAcadYearInput" class="input" type="text" value="2026" oninput="onOmrFormChange()" />
+                      </div>
+                      <div class="field" style="margin-bottom:8px;">
+                        <label for="omrExamDateInput">วันสอบ (เว้นว่างได้)</label>
+                        <input id="omrExamDateInput" class="input" type="text" placeholder="เช่น 31 ธ.ค. 2569" oninput="onOmrFormChange()" />
+                      </div>
+                    </div>
+                    <div class="field" style="margin-bottom:0;">
+                      <label for="omrSubjectInput">ชื่อรายวิชาบนกระดาษ (Subject)</label>
+                      <input id="omrSubjectInput" class="input" type="text" placeholder="เช่น ภาษาอังกฤษ / คณิตศาสตร์" oninput="onOmrFormChange()" />
+                    </div>
                   </div>
-                  <div style="display:grid;grid-template-columns:1fr 1.1fr;gap:8px;">
-                    <div class="field" style="margin-bottom:8px;">
-                      <label for="omrHeaderLangSelect">ภาษาหัวกระดาษ</label>
-                      <select id="omrHeaderLangSelect" class="select" onchange="onOmrFormChange()">
-                        <option value="en">English (ANSWER SHEET)</option>
-                        <option value="th">ภาษาไทย (กระดาษคำตอบ)</option>
-                      </select>
-                    </div>
-                    <div class="field" style="margin-bottom:8px;">
-                      <label for="omrSchoolNameInput">ชื่อโรงเรียน</label>
-                      <input id="omrSchoolNameInput" class="input" type="text" value="Takpittayakhom School" oninput="onOmrFormChange()" />
-                    </div>
-                  </div>
-                  <div style="display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:8px;">
-                    <div class="field" style="margin-bottom:8px;">
-                      <label for="omrGradeLevelSelect">ระดับชั้น (ระบายอัตโนมัติ)</label>
-                      <select id="omrGradeLevelSelect" class="select" onchange="onOmrFormChange()">
-                        <option value="">ไม่ระบาย (ฝนเอง)</option>
-                        <option value="1">ม.1 (Grade 1)</option>
-                        <option value="2">ม.2 (Grade 2)</option>
-                        <option value="3">ม.3 (Grade 3)</option>
-                        <option value="4">ม.4 (Grade 4)</option>
-                        <option value="5">ม.5 (Grade 5)</option>
-                        <option value="6">ม.6 (Grade 6)</option>
-                      </select>
-                    </div>
-                    <div class="field" style="margin-bottom:8px;">
-                      <label for="omrCourseCodeInput">รหัสวิชา (เช่น E22202)</label>
-                      <input id="omrCourseCodeInput" class="input" type="text" maxlength="8" placeholder="เช่น E22202" oninput="onOmrFormChange()" />
-                    </div>
-                    <div class="field" style="margin-bottom:8px;">
-                      <label for="omrAssessmentSelect">การสอบ (Assessment)</label>
-                      <select id="omrAssessmentSelect" class="select" onchange="onOmrFormChange()">
-                        <option value="midterm">● Midterm</option>
-                        <option value="final">● Final</option>
-                        <option value="none">ไม่ระบาย</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div style="display:grid;grid-template-columns:0.8fr 1fr 1.4fr;gap:8px;">
-                    <div class="field" style="margin-bottom:8px;">
-                      <label for="omrSemesterInput">เทอม (Semester)</label>
-                      <input id="omrSemesterInput" class="input" type="text" value="2" oninput="onOmrFormChange()" />
-                    </div>
-                    <div class="field" style="margin-bottom:8px;">
-                      <label for="omrAcadYearInput">ปี (Academic Year)</label>
-                      <input id="omrAcadYearInput" class="input" type="text" value="2026" oninput="onOmrFormChange()" />
-                    </div>
-                    <div class="field" style="margin-bottom:8px;">
-                      <label for="omrExamDateInput">วันสอบ (เว้นว่างได้)</label>
-                      <input id="omrExamDateInput" class="input" type="text" placeholder="เช่น 24 Dec 2026" oninput="onOmrFormChange()" />
-                    </div>
-                  </div>
-                  <div class="field" style="margin-bottom:0;">
-                    <label for="omrSubjectInput">ชื่อรายวิชา (Subject)</label>
-                    <input id="omrSubjectInput" class="input" type="text" placeholder="เช่น English Reading and Writing" oninput="onOmrFormChange()" />
-                  </div>
-                </div>
+                </details>
 
                 <input id="omrStudentIdModeSelect" type="hidden" value="both" />
-              </div>
 
-              <div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                  <div class="field">
-                    <label for="omrDefaultPtsInput">น้ำหนักคะแนนเริ่มต้น (ต่อข้อ)</label>
-                    <input id="omrDefaultPtsInput" class="input num-tab" type="number" min="0" step="0.25" value="1" onchange="onOmrFormChange()" />
-                  </div>
-                  <div class="field">
-                    <label for="omrScaleObjToInput">แปลงคะแนนปรนัยรวมเป็น (คะแนนสุทธิ)</label>
-                    <input id="omrScaleObjToInput" class="input num-tab" type="number" min="0" step="0.5" placeholder="เช่น 10 (เว้นว่าง = บวกปกติ)" onchange="onOmrFormChange()" />
-                  </div>
-                </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                  <div class="field">
-                    <label for="omrRoundingModeSelect">การปัดเศษคะแนนสุทธิ</label>
-                    <select id="omrRoundingModeSelect" class="select" onchange="onOmrFormChange()">
-                      <option value="exact2">ทศนิยม 2 ตำแหน่ง (แม่นยำ)</option>
-                      <option value="half">ปัดเป็น .0 หรือ .5</option>
-                      <option value="int">ปัดเป็นจำนวนเต็ม</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label for="omrWrongPenaltyInput">หักคะแนนเมื่อตอบผิด</label>
-                    <input id="omrWrongPenaltyInput" class="input num-tab" type="number" min="0" step="0.25" value="0" onchange="onOmrFormChange()" />
-                  </div>
-                </div>
-                <div class="field">
-                  <label for="omrMultiModeSelect">กติกาสำหรับข้อที่ตั้งเฉลยไว้มากกว่า 1 ตัวเลือก</label>
-                  <select id="omrMultiModeSelect" class="select" onchange="onOmrFormChange()">
-                    <option value="exact">ต้องระบายครบทุกตัวเลือกที่เฉลยไว้ (AND)</option>
-                    <option value="any">ระบายถูกอย่างน้อย 1 ตัวในเฉลย และไม่ระบายตัวที่ผิด (OR)</option>
-                  </select>
-                </div>
-
-                <div class="card" style="background:var(--bg);margin-bottom:14px;padding:14px;">
-                  <label style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;cursor:pointer;">
-                    <input id="omrHasSubjCheck" type="checkbox" onchange="onOmrFormChange()" />
-                    มีคะแนนตอนอัตนัย (ข้อเขียน / Section 2) รวมด้วย
-                  </label>
-                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">ครูสามารถกรอกคะแนนอัตนัยเพิ่มตอนตรวจ หรือฝนลงในแถบคะแนนครูเพื่อรวมกับปรนัยอัตโนมัติ</div>
-                  <div id="omrSubjMaxWrap" class="field hidden" style="margin-top:10px;margin-bottom:0;">
-                    <label for="omrSubjMaxInput">คะแนนเต็มตอนอัตนัย</label>
-                    <input id="omrSubjMaxInput" class="input num-tab" type="number" min="0" step="0.5" value="10" onchange="onOmrFormChange()" />
-                  </div>
-                </div>
-
-                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px;">
                   <button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmDeleteOmrExam()">ลบชุดข้อสอบนี้</button>
                   <button type="button" class="btn btn-sm" onclick="switchOmrSubTab('key')">ไปหน้าตั้งเฉลย →</button>
                   <button type="button" class="btn btn-primary omr-save-exam-btn" onclick="saveActiveOmrExamToServer()">บันทึกชุดข้อสอบ &amp; เฉลย</button>
+                </div>
+              </div>
+
+              <!-- RIGHT: STICKY LIVE ANSWER SHEET PREVIEW -->
+              <div class="studio-preview-col">
+                <div class="card studio-live-card">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                    <div>
+                      <div style="font-weight:800;font-size:14px;">ตัวอย่างกระดาษคำตอบจริง (Live Preview)</div>
+                      <div id="omrStudioLiveSpecText" style="font-size:11.5px;color:var(--text-muted);">อัปเดตอัตโนมัติตามการออกแบบ</div>
+                    </div>
+                    <div style="display:flex;gap:5px;">
+                      <button type="button" class="btn btn-sm" style="padding:4px 8px;font-size:11.5px;" onclick="toggleStudioLiveSampleMode()" id="btnStudioLiveSampleMode">ดูใบพิมพ์รายคน</button>
+                      <button type="button" class="btn btn-sm btn-primary" style="padding:4px 9px;font-size:11.5px;" onclick="downloadStudioLivePng()">โหลด PNG</button>
+                    </div>
+                  </div>
+                  <div id="omrStudioLiveWarn" class="banner banner-warning hidden" style="margin-bottom:8px;padding:8px 10px;font-size:12px;"></div>
+                  <div id="omrStudioLiveCanvasWrap" class="studio-live-canvas-box"></div>
                 </div>
               </div>
             </div>
@@ -1578,8 +1735,13 @@
                 <button type="button" class="btn btn-primary btn-sm omr-save-exam-btn" onclick="saveActiveOmrExamToServer()">บันทึกเฉลย</button>
               </div>
             </div>
-            <label class="btn">สแกนเฉลยจากภาพหรือ PDF<input hidden type="file" accept="image/*,.pdf" onchange="School.key(this)"></label><button id="restoreKey" class="btn btn-sm">เปิดร่างเฉลยในเครื่อง</button><p id="keyCheck"></p>
-<div id="omrKeyGrid" class="omr-key-grid"></div>
+            <div id="omrSetTabsBar" class="studio-set-bar hidden"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <label class="btn btn-sm" style="cursor:pointer;">สแกนเฉลยจากภาพหรือ PDF<input hidden type="file" accept="image/*,.pdf" onchange="School.key(this)"></label>
+              <button id="restoreKey" class="btn btn-sm">เปิดร่างเฉลยในเครื่อง</button>
+            </div>
+            <p id="keyCheck" style="font-size:12.5px;color:var(--primary);margin:4px 0 10px;"></p>
+            <div id="omrKeyGrid" class="omr-key-grid"></div>
           </div>
 
           <!-- SUB 3: ANSWER SHEET GENERATOR (PRINT / DOWNLOAD PNG / PDF) -->
@@ -1735,8 +1897,18 @@
                         <label>ชื่อ-สกุล (เว้นว่างได้) <input class="input" id="omrManualName" maxlength="150" oninput="updateManualStudent()"></label>
                       </div>
                     </div>
+                    <div id="omrRevSetWrap" class="field hidden" style="margin-bottom:0;">
+                      <label for="omrRevSetSelect">ชุดข้อสอบ (Exam Set)</label>
+                      <select id="omrRevSetSelect" class="select" onchange="onOmrRevSetChange()">
+                        <option value="A">ชุด A</option>
+                        <option value="B">ชุด B</option>
+                        <option value="C">ชุด C</option>
+                        <option value="D">ชุด D</option>
+                      </select>
+                    </div>
                     <div id="omrRevSubjWrap" class="field hidden" style="margin-bottom:0;">
                       <label for="omrRevSubjInput">คะแนนตอนอัตนัย / ข้อเขียน (แก้ไขเพิ่มเติมได้)</label>
+                      <div id="omrRevRubricsInputs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin-bottom:6px;"></div>
                       <input id="omrRevSubjInput" class="input num-tab" type="number" min="0" step="0.5" value="0" oninput="onOmrRevSubjChange()" />
                     </div>
                   </div>
@@ -1785,6 +1957,14 @@
             <div class="card">
               <div class="card-header"><h3 class="card-title">ตารางคะแนนรายบุคคล</h3></div>
               <div id="omrResultsTableWrap"></div>
+            </div>
+
+            <div id="omrBlueprintAnalysisCard" class="card hidden">
+              <div class="card-header">
+                <h3 class="card-title">วิเคราะห์คะแนนตามตอนและตัวชี้วัด (Blueprint &amp; Topic Mastery)</h3>
+                <span class="badge badge-primary">Custom Studio</span>
+              </div>
+              <div id="omrBlueprintAnalysisWrap"></div>
             </div>
 
             <div class="card">
@@ -4703,6 +4883,7 @@
 </script>
   <script src="./dock.js"></script>
 <script src="school.js"></script>
+<script src="exam-studio.js"></script>
 <dialog id="smartSheet"></dialog>
 <dialog id="registryPanel"></dialog>
 <script src="registry.js"></script>
