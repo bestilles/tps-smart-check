@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/scan-180.png" />
   <link rel="icon" type="image/png" href="./icons/scan-192.png">
-  <title>TPS School Hub V5 — ระบบตรวจงานและคะแนนเก็บ</title>
+  <title>TPS Smart Check V5.2 — ระบบตรวจงานและคะแนนเก็บ</title>
   <link rel="stylesheet" href="./fonts.css" />
   <!-- QR & OMR Libraries with Automatic Multi-CDN Failover -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';document.head.appendChild(s);"></script>
@@ -687,7 +687,7 @@
   </style>
   <link rel="stylesheet" href="./glass.css">
 <link rel="stylesheet" href="school.css">
-<link rel="stylesheet" href="smart.css"><link rel="stylesheet" href="studio.css"></head>
+<link rel="stylesheet" href="smart.css"><link rel="stylesheet" href="studio.css?v=521"></head>
 <body>
   <div id="toast" class="toast hidden"></div>
 
@@ -987,6 +987,7 @@
 
       <div id="phoneMenu"><nav id="smartNav"></nav></div>
       <main class="content-area">
+        <div id="teacherHub5" aria-label="พื้นที่ครู"></div>
       <div id="modeSwitch" role="group" aria-label="เลือกระบบ"><button onclick="Smart.toggle(false)"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg> ส่งงาน</button><button onclick="Smart.toggle(true)"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M5 4H19V22H5ZM9 2H15V6H9ZM8 11L10 13L15 9M9 17H16"/></svg> ตรวจข้อสอบ</button></div>
         <div id="defaultPinBanner" class="banner banner-danger hidden">
           <span>ความปลอดภัย: คุณยังใช้รหัส PIN เริ่มต้น (1234) กรุณาเปลี่ยนรหัส PIN ใหม่เพื่อป้องกันผู้อื่นเข้าถึงคะแนน</span>
@@ -1005,7 +1006,6 @@
 
         <!-- TAB 1: OVERVIEW -->
         <section id="viewOverview">
-          <div id="teacherHub5" aria-label="หน้าหลักครู"></div>
           <div class="vrow silverHead"><h2>หน้าหลักครู</h2><button class="vbtn" onclick="Silver.arrange()">จัดเรียง</button></div>
           <header class="welcome4">
             <div><small>TPS SMART CHECK</small><h2>ห้องเรียนวันนี้</h2><button type="button" id="silverToday" onclick="Silver.schedule()">ตารางสอน</button></div>
@@ -2378,7 +2378,7 @@
       });
       window.addEventListener('offline', updateNetBadge);
       window.addEventListener('beforeunload', (e) => {
-        if (STATE.offlineQueue.length > 0) {
+        if (STATE.offlineQueue.length > 0 || (STATE.tab==='omr'&&!Smart.canLeave())) {
           e.preventDefault();
           e.returnValue = '';
         }
@@ -2392,8 +2392,7 @@
             newWorker.addEventListener('statechange', () => {
               if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
                 newWorker.postMessage({ type: 'SKIP_WAITING' });
-                showToast('มีเวอร์ชันใหม่แล้ว กำลังอัปเดตหน้าเว็บ...', 'success');
-                setTimeout(() => window.location.reload(), 900);
+                showToast('มีเวอร์ชันใหม่แล้ว บันทึกงานก่อนรีเฟรชเพื่ออัปเดต', 'success');
               }
             });
           });
@@ -2489,7 +2488,7 @@
         STATE.classSub = savedState.classSub;
       }
 
-      if(!STATE.classes.length) grid.innerHTML='<div class="silverLoading"></div>'.repeat(4);
+
       try {
         STATE.classes = await apiTeacher('getClassOverviewList') || [];
       } catch (_) {}
@@ -2564,9 +2563,11 @@
           }
           if (showFeedback) showToast('รีเฟรชข้อมูลล่าสุดแล้ว', 'success');
         } else if (teacherVisible) {
+          if (Hub5.refreshing()) return;
           if (STATE.tab === 'overview') {
             await loadClassOverview();
-            if (STATE.atRiskCache.length > 0) await loadAtRiskStudents();
+            if (STATE.overviewError) return;
+            if (document.getElementById('teacherApp').dataset.screen==='late') await loadAtRiskStudents();
           } else if (STATE.tab === 'scan' || STATE.tab === 'classroom') {
             if (STATE.currentClass) return await refreshCurrentClass(showFeedback);
             else await loadClassOverview();
@@ -2600,7 +2601,7 @@
       let startY = 0; let pulling = false; let pullDist = 0;
 
       function canPull(target) {
-        if (STATE.isRefreshing || window.scrollY > 2) return false;
+        if (STATE.isRefreshing || window.scrollY > 2 || document.getElementById('teacherApp').scrollTop>2 || document.getElementById('studentPortalScreen').scrollTop>2) return false;
         if (!document.getElementById('roleSelectScreen').classList.contains('hidden')) return false;
         if (!document.getElementById('pinScreen').classList.contains('hidden')) return false;
         if (document.querySelector('.modal-backdrop:not(.hidden)')) return false;
@@ -2716,7 +2717,11 @@
     }
 
     function enterTeacherApp() {
+      Hub5.reset();
       STATE.systemConfig = null;
+      STATE.overviewError='';
+      document.getElementById('kpiRooms').textContent='-';
+      document.getElementById('kpiStudents').textContent='-';
       hideAllScreens();
       document.getElementById('teacherApp').classList.remove('hidden');
       updateDefaultPinBanner();
@@ -2800,9 +2805,10 @@
     }
 
     async function loadSystemConfigForTeacher() {
+      const token=STATE.token, version=STATE.cfgRequest=(STATE.cfgRequest||0)+1;
       try {
         const cfg = await apiTeacher('getSystemConfig');
-        if (!cfg) return;
+        if (version!==STATE.cfgRequest||token!==STATE.token||!cfg) return;
         STATE.systemConfig = cfg;
         School.configure(cfg);Silver.dashboard();Hub5.teacher();
         document.getElementById('adminTools41').hidden=!(Account.active&&cfg.user==='admin');
@@ -2838,7 +2844,9 @@
         } else {
           histWrap.classList.add('hidden');
         }
-      } catch (_) {}
+      } catch (e) {
+        if(token===STATE.token&&version===STATE.cfgRequest)showToast('อ่านการตั้งค่าไม่สำเร็จ · '+e.message,'error')
+      }
     }
 
     function onSelectHistorySheet(sheetId) {
@@ -3140,7 +3148,7 @@
           <td class="c">${buildStudentStatusBadgeHtml(item)}</td>
           <td class="c num-tab" style="color:var(--text-muted);width:58px;">${escapeHtml(item.maxScore !== null ? item.maxScore : (item.rawMaxScore || '-'))}</td>
         </tr>`).join('');
-      const tfoot = (totalText && STATE.studentItemFilter === 'all')
+      const tfoot = (totalText != null && totalText !== '' && STATE.studentItemFilter === 'all')
         ? `<tfoot><tr><td colspan="2">รวม${escapeHtml(title)}</td><td class="c num-tab" colspan="2" style="color:var(--primary);">${escapeHtml(totalText)}</td></tr></tfoot>`
         : '';
       return `<div class="stu-table-card stagger-item" style="${idxStyle(cardIdx)}"><div class="stu-table-head"><span>${escapeHtml(title)}</span><span class="badge ${done === allRows.length ? 'badge-success' : 'badge-primary'}">ส่งแล้ว ${done}/${allRows.length}</span></div><div style="overflow-x:auto;"><table class="clean-table"><thead><tr><th class="c">#</th><th>รายการงาน</th><th class="c">คะแนน/สถานะ</th><th class="c">เต็ม</th></tr></thead><tbody>${tbody}</tbody>${tfoot}</table></div></div>`;
@@ -3194,7 +3202,7 @@
       if (d.lateCount > 0) badges.push(`<span class="badge badge-violet">ส่งช้า ${d.lateCount} งาน</span>`);
 
       const filterBar = `
-        <div class="stagger-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;${idxStyle(5)}">
+        <div class="stagger-item work52" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;${idxStyle(5)}">
           <div style="font-size:13px;font-weight:700;color:var(--text-secondary);">กรองรายการงาน:</div>
           <div class="segmented">
             <button type="button" class="${STATE.studentItemFilter === 'all' ? 'active' : ''}" onclick="setStudentItemFilter('all')">ทั้งหมด (${total})</button>
@@ -3205,7 +3213,7 @@
 
       area.innerHTML = `<div class="stu-hero stagger-item" style="${idxStyle(0)}"><div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1;"><div class="stu-avatar">${escapeHtml(initial)}</div><div style="min-width:0;flex:1;"><div style="font-size:19px;font-weight:800;line-height:1.25;">${escapeHtml(d.fullName)}${d.nickname ? ` (${escapeHtml(d.nickname)})` : ''}</div><div style="font-size:13px;color:var(--text-secondary);">ห้อง ${escapeHtml(d.sheetName)} • เลขที่ ${escapeHtml(d.no)} • รหัส ${escapeHtml(d.studentId)}</div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div></div><div style="text-align:right;"><div class="num-tab" style="font-size:28px;font-weight:800;color:var(--primary);line-height:1;">${pct}%</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px;">ความคืบหน้าการส่ง</div></div></div>
         ${termResult}${Array.isArray(d.attendance)?'<div class="vcard"><h3>การเข้าเรียนภาคนี้</h3>'+['มา','สาย','ลา','ป่วย','ขาด'].map((x,i)=>x+' '+Number(d.attendance[i])).join(' · ')+' คาบ</div>':''}<div class="released5">${Registry.cards(d)}</div>
-        <div class="kpi-row"><div class="kpi-card stagger-item" style="${idxStyle(1)}"><div class="kpi-label">ส่งแล้ว</div><div class="kpi-value" style="color:var(--emerald);">${done}</div></div><div class="kpi-card stagger-item" style="${idxStyle(2)}"><div class="kpi-label">ค้างส่ง / รอแก้</div><div class="kpi-value" style="color:var(--rose);">${pending}</div></div><div class="kpi-card stagger-item" style="${idxStyle(3)}"><div class="kpi-label">งานทั้งหมด</div><div class="kpi-value">${total}</div></div></div>${badges.length ? `<div class="stagger-item" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;${idxStyle(4)}">${badges.join('')}</div>` : ''}<div class="exam-grid">${renderExamCard('สอบกลางภาค', d.midtermExam, 4)}${renderExamCard('สอบปลายภาค', d.finalExam, 5)}</div>${filterBar}<div class="portal-tables-grid">${buildCleanScoreTable('คะแนนเก็บกลางภาค', mid, d.midtermTotal, 6)}${buildCleanScoreTable('คะแนนเก็บปลายภาค', fin, d.finalTotal, 7)}</div>`;
+        <div class="kpi-row"><div class="kpi-card stagger-item" style="${idxStyle(1)}"><div class="kpi-label">ส่งแล้ว</div><div class="kpi-value" style="color:var(--emerald);">${done}</div></div><div class="kpi-card stagger-item" style="${idxStyle(2)}"><div class="kpi-label">ค้างส่ง / รอแก้</div><div class="kpi-value" style="color:var(--rose);">${pending}</div></div><div class="kpi-card stagger-item" style="${idxStyle(3)}"><div class="kpi-label">งานทั้งหมด</div><div class="kpi-value">${total}</div></div></div>${badges.length ? `<div class="stagger-item work52" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;${idxStyle(4)}">${badges.join('')}</div>` : ''}<div class="exam-grid">${renderExamCard('สอบกลางภาค', d.midtermExam, 4)}${renderExamCard('สอบปลายภาค', d.finalExam, 5)}</div>${filterBar}<div class="portal-tables-grid">${buildCleanScoreTable('คะแนนเก็บกลางภาค', mid, d.midtermTotal, 6)}${buildCleanScoreTable('คะแนนเก็บปลายภาค', fin, d.finalTotal, 7)}</div>`;
       Hub5.student(d,pending,done,total);
     }
 
@@ -3276,6 +3284,9 @@
     function openProjectorQrModal() { const box = document.getElementById('projectorQrBox'); renderQrImage(box, document.getElementById('studentShareUrl').value, 220); document.getElementById('modalProjectorQr').classList.remove('hidden'); }
 
     function switchTab(tab) {
+      const fromHub=Hub5.isNavigating();
+      if(!fromHub&&STATE.tab==='omr'&&tab!=='omr'&&(!Smart.canLeave()||!Smart.confirmLeave()))return;
+      if(!fromHub&&tab==='scan'&&(!STATE.currentClass||STATE.classData?.sheetName!==STATE.currentClass))return Hub5.roomList();
       document.body.classList.remove("silverFocus");
       classLoadId++;
       if (tab === 'scan' && !STATE.currentClass) { showToast('กรุณาเลือกห้องเรียนก่อนครับ', 'warning'); tab = 'overview'; }
@@ -3287,33 +3298,41 @@
       ['viewOverview', 'viewScan', 'viewOmr', 'viewClassroom', 'viewAnalytics', 'viewPrintQr', 'viewSettings'].forEach(id => document.getElementById(id).classList.add('hidden'));
       const map = { overview: 'viewOverview', scan: 'viewScan', omr: 'viewOmr', classroom: 'viewClassroom', analytics: 'viewAnalytics', printqr: 'viewPrintQr', settings: 'viewSettings' };
       const targetView = document.getElementById(map[tab] || 'viewOverview');
-      if (tab === 'overview') { stopCameraSafe(); targetView.classList.remove('hidden'); Hub5.teacher();loadClassOverview(); }
+      if (tab === 'overview') { stopCameraSafe(); targetView.classList.remove('hidden'); if(!fromHub||(!STATE.classes.length&&document.getElementById('kpiRooms').textContent==='-'&&!STATE.overviewPending))loadClassOverview(); }
       else if (tab === 'scan') { if (typeof stopOmrCamera === 'function') stopOmrCamera(); targetView.classList.remove('hidden'); }
       else if (tab === 'omr') { stopCameraSafe(); targetView.classList.remove('hidden'); Smart.enter(); }
       else if (tab === 'classroom') { stopCameraSafe(); targetView.classList.remove('hidden'); initClassroomTab(); }
       else if (tab === 'analytics') { stopCameraSafe(); targetView.classList.remove('hidden'); loadAnalyticsData(false); }
       else if (tab === 'printqr') { stopCameraSafe(); targetView.classList.remove('hidden'); initPrintQrTab(); }
-      else if (tab === 'settings') { stopCameraSafe(); targetView.classList.remove('hidden'); loadSystemConfigForTeacher(); }
+      else if (tab === 'settings') { stopCameraSafe(); targetView.classList.remove('hidden'); if(!fromHub||!STATE.systemConfig)loadSystemConfigForTeacher(); }
+      Hub5.switched(tab);
       replayStagger(targetView);
       window.scrollTo(0, 0);
     }
 
     async function loadClassOverview() {
+      const version=STATE.overviewRequest=(STATE.overviewRequest||0)+1, token=STATE.token; STATE.overviewPending=true;
       const grid = document.getElementById('classGrid');
       if (!STATE.classes.length) grid.innerHTML = '<div style="color:var(--text-muted);font-size:14px;">กำลังโหลดรายชื่อห้องเรียน...</div>';
       if(!STATE.classes.length) grid.innerHTML='<div class="silverLoading"></div>'.repeat(4);
       try {
-        STATE.classes = await apiTeacher('getClassOverviewList') || [];
+        const rooms=await apiTeacher('getClassOverviewList');
+        if(version!==STATE.overviewRequest||token!==STATE.token)return;
+        if(!Array.isArray(rooms))throw Error('โหลดข้อมูลห้องไม่สำเร็จ');
+        STATE.overviewError='';STATE.classes=rooms;
         document.getElementById('kpiRooms').textContent = STATE.classes.length;
-        document.getElementById('kpiStudents').textContent = STATE.classes.reduce((s, c) => s + (c.studentCount || 0), 0);
+        document.getElementById('kpiStudents').textContent = STATE.classes.reduce((sum,c)=>sum+(Number(c.studentCount)||0),0);
         document.getElementById('kpiActiveRoom').textContent = STATE.currentClass || '-';
         grid.innerHTML = STATE.classes.map((c, idx) => {
           const rate = typeof c.completionRate === 'number' ? c.completionRate : 0;
           const badgeCls = rate >= 80 ? 'badge-success' : (rate >= 50 ? 'badge-warning' : 'badge-danger');
-          return `<button class="room-card stagger-item ${STATE.currentClass === c.name ? 'active-room' : ''}" style="${idxStyle(idx)}" onclick="selectClass('${escapeJs(c.name)}')"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><div class="room-num">${escapeHtml(c.name)}</div>${STATE.currentClass === c.name ? '<span class="badge badge-primary">กำลังเปิด</span>' : `<span class="badge ${badgeCls} num-tab">${rate}%</span>`}</div><div style="font-size:13px;color:var(--text-secondary);margin-top:10px;font-weight:600;">นักเรียน ${c.studentCount} คน • งาน ${c.namedAssignmentCount} ช่อง</div><div class="room-prog-wrap"><div class="room-prog-meta"><span>ความคืบหน้าการส่ง</span><span class="num-tab">${rate}%</span></div><div class="room-prog-track"><div class="room-prog-fill" style="width:${rate}%"></div></div></div></button>`;
+          return `<button class="room-card stagger-item ${STATE.currentClass === c.name ? 'active-room' : ''}" style="${idxStyle(idx)}" onclick="Hub5.chooseClass(this.dataset.room)" data-room="${escapeHtml(c.name)}"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><div class="room-num">${escapeHtml(c.name)}</div>${STATE.currentClass === c.name ? '<span class="badge badge-primary">กำลังเปิด</span>' : `<span class="badge ${badgeCls} num-tab">${rate}%</span>`}</div><div style="font-size:13px;color:var(--text-secondary);margin-top:10px;font-weight:600;">นักเรียน ${c.studentCount} คน • งาน ${c.namedAssignmentCount} ช่อง</div><div class="room-prog-wrap"><div class="room-prog-meta"><span>ความคืบหน้าการส่ง</span><span class="num-tab">${rate}%</span></div><div class="room-prog-track"><div class="room-prog-fill" style="width:${rate}%"></div></div></div></button>`;
         }).join('');
         filterRooms4();Silver.dashboard();Hub5.teacher();
-      } catch (err) { grid.innerHTML = `<div style="color:var(--rose);font-size:13px;">${escapeHtml(err.message)}</div>`; }
+      } catch (err) {
+        if(version!==STATE.overviewRequest||token!==STATE.token)return;
+        STATE.overviewError=err.message;grid.textContent=err.message;Hub5.teacher();
+      } finally {if(version===STATE.overviewRequest)STATE.overviewPending=false}
     }
 
     function filterRooms4(){
@@ -3420,7 +3439,8 @@
       try {
         populateAssignmentSelect();
         persistTeacherSession();
-        if (opts.stayInTab === 'classroom') {
+        if (opts.stayInTab === 'detail') { Hub5.showClass(); }
+        else if (opts.stayInTab === 'classroom') {
           renderClassroomSub();
           showToast(`เปิดข้อมูลห้อง ${sheetName} แล้ว`, 'success');
         } else if (opts.stayInTab === 'scan') {
@@ -3878,6 +3898,7 @@
       STATE.classSub = sub;
       persistTeacherSession();
       syncClassSubUI(sub);
+      Hub5.syncSub(sub);
       renderClassroomSub();
     }
 
@@ -3893,7 +3914,7 @@
     function getFilteredStudents() {
       if (!STATE.classData) return [];
       const q = document.getElementById('clsSearchInput').value.trim().toLowerCase();
-      return STATE.classData.students.filter(s => !q || s.fullName.toLowerCase().includes(q) || s.no.includes(q) || s.studentId.includes(q) || (s.nickname || '').toLowerCase().includes(q));
+      return STATE.classData.students.filter(s => !q || s.fullName.toLowerCase().includes(q) || String(s.no).includes(q) || String(s.studentId).includes(q) || (s.nickname || '').toLowerCase().includes(q));
     }
 
     function getStatusFilteredStudents() {
@@ -4954,7 +4975,7 @@
 <dialog id="smartSheet"></dialog>
 <dialog id="registryPanel"></dialog>
 <script src="registry.js"></script>
-<script src="smart.js"></script>
-<dialog id="silverPanel"></dialog><script src="silver.js"></script><script src="account.js"></script><script src="hub5.js"></script>
+<script src="smart.js?v=521"></script>
+<dialog id="silverPanel"></dialog><script src="silver.js"></script><script src="account.js?v=521"></script><script src="hub5.js?v=521"></script>
 </body>
 </html>

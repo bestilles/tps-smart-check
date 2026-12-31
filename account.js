@@ -24,12 +24,14 @@ const Account=(()=>{
      :'เข้าสู่ระบบเพื่อตรวจงาน ตรวจข้อสอบ และจัดการห้องเรียน'
  }
  function forget(){
+   Hub5.reset()
    generation++;session=null;document.documentElement.classList.remove('studentSession')
    safeStorageRemove('device41');safeSessionRemove('device41');safeSessionRemove('tps_in_teacher_tab');clearTeacherSession()
    STATE.lastStudentReport=null;$('studentResultArea').replaceChildren()
    syncRoleCardBadge()
  }
  function exit(){
+   Hub5.reset()
    if(session?.role==='student'){
      const token=session.token;session=null;safeStorageRemove('student51')
      $('studentResultArea').replaceChildren();STATE.lastStudentReport=null
@@ -133,7 +135,8 @@ const Account=(()=>{
    if(!token)return
    const data=await apiPost('getStudentScoreReport',{token})
    if(token!==session?.token)return
-   STATE.lastStudentReport=data;STATE.studentItemFilter='all';renderStudentReport(data)
+   if(STATE.lastStudentReport?.studentId!==data.studentId)STATE.studentItemFilter='all'
+   STATE.lastStudentReport=data;renderStudentReport(data)
  }
  async function enter(s){
    session=s
@@ -151,6 +154,7 @@ const Account=(()=>{
    }
  }
  function backToRoles(){
+   Hub5.reset()
    safeSessionRemove('tps_in_teacher_tab')
    document.documentElement.classList.remove('studentSession')
    hideAllScreens()
@@ -239,7 +243,7 @@ const Account=(()=>{
  function close(){generation++;dialog.close();dialog.replaceChildren()}
  function panel(title,html){
    generation++
-   dialog.innerHTML='<div class="vrow"><h2>'+esc(title)+'</h2><button class="vbtn" onclick="Account.close()">ปิด</button></div>'+html+'<div id="aResult" role="status"></div>'
+   dialog.innerHTML='<div class="vrow"><h2>'+esc(title)+'</h2><button class="vbtn" onclick="Account.close()">ย้อนกลับ</button></div>'+html+'<div id="aResult" role="status"></div>'
    if(!dialog.open)dialog.showModal()
  }
  async function run(fn){
@@ -255,8 +259,12 @@ const Account=(()=>{
  }
  function issue(disable,enable=false){
    const ref=$('aRef').value.trim(),role=$('aRole').value,room=$('aRoom').value.trim()
+   if(role==='student'&&!disable&&!enable&&window.studentAuth51){
+     if(!ref||!room)return $('aResult').textContent='กรอกห้องและรหัสนักเรียนก่อน'
+     close();Hub5.issueStudent(ref,room);return
+   }
    if(!ref||!confirm((enable?'เปิดบัญชีใหม่อีกครั้ง ':disable?'ระงับบัญชี ':'ออกรหัสเชิญ ')+(role==='student'?'นักเรียน '+room:'ครู')+' • '+ref+' ?'))return
-   run(async()=>{const r=await apiTeacher('invite41',{ref,role,room,disable,enable});return enable?'เปิดบัญชีแล้ว':disable?'ระงับแล้ว':'รหัสใช้ครั้งเดียวภายใน 7 วัน<br><strong>'+esc(r.code)+'</strong>'})
+   run(async()=>{const r=await apiTeacher('invite41',{ref,role,room,disable,enable});Hub5.invalidateDirectory();return enable?'เปิดบัญชีแล้ว':disable?'ระงับแล้ว':'รหัสใช้ครั้งเดียวภายใน 7 วัน<br><strong>'+esc(r.code)+'</strong>'})
  }
  function check(){
    panel('ตรวจสูตรและเทียบคะแนน','<p>เทียบคะแนนรายงานกับค่าน้ำหนักและผล OMR ที่ซิงก์แล้วในห้องที่สอน</p>')

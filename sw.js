@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'tps-glass-' + self.registration.scope + '|';
-const CACHE_NAME = CACHE_PREFIX + 'academic-studio-5.2.0';
-const CORE_ASSETS = ['./hub5.js','./fonts.css', './', './index.html', './omr.js', './exam-studio.js', './manifest.json', './glass.css', './dock.js','./school.js','./school.css','./smart.css','./studio.css','./smart.js','./silver.js','./account.js','./registry.js', './icons/scan-180.png', './icons/scan-192.png', './icons/scan-512.png'];
+const CACHE_NAME = CACHE_PREFIX + 'school-hub-5.2.1';
+const CORE_ASSETS = ['./hub5.js?v=521','./fonts.css', './', './index.html', './omr.js', './exam-studio.js', './manifest.json', './glass.css', './dock.js','./school.js','./school.css','./smart.css','./studio.css?v=521','./smart.js?v=521','./silver.js','./account.js?v=521','./registry.js', './icons/scan-180.png', './icons/scan-192.png', './icons/scan-512.png'];
 const VENDOR_ASSETS = [
   'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
   'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',

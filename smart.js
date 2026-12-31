@@ -536,7 +536,7 @@ const Smart=(()=>{
    }
    return mutate('add',{rooms:incoming})
  }
- return {canLeave,subjects,subject:pickSubject,newSubject,matches,activeSubject:()=>subject,projector(){dlg.close();openProjectorQrModal()},roster,filterRooms,highlight,teaching(){dlg.close();Registry.teaching()},go(tab){dlg.close();switchTab(tab)},useRegistry,linkSheet,undoScan,remember,review,copyRooms,selectExport(complete){
+ return {canLeave,confirmLeave:guard,subjects,subject:pickSubject,newSubject,matches,activeSubject:()=>subject,projector(){dlg.close();openProjectorQrModal()},roster,filterRooms,highlight,teaching(){dlg.close();Registry.teaching()},go(tab){dlg.close();switchTab(tab)},useRegistry,linkSheet,undoScan,remember,review,copyRooms,selectExport(complete){
    const list=School.progressRows(rooms.filter(r=>records(r).length),data.results,data.plans);
    dlg.querySelectorAll('.exportRoom').forEach((el,i)=>{const r=list[i];el.checked=!complete||!!r.total&&r.count+absent(r.room).length===r.total&&!r.missing?.some(no=>!absent(r.room).includes(+no));el.onchange()})
  },edit,attendance,undo(){if(confirm('ย้อนการย้ายคะแนนล่าสุดของชุดสอบนี้?'))mutate('undoMove',{batch:data.lastMove})},archive(){archive=!archive;home()},mark(k,i){const id=s.exams[i].id;safeStorageSet(pref(k,id),flag(k,id)?'':'yes');dlg.close();home()},enter,mode,home,filter,choose,work,add,addNow,manage,change,scores,summary,written,

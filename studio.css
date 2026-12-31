@@ -599,3 +599,96 @@
     .studio-preview-col { position: static; }
   }
 }
+
+/* V5.2: keep the existing screen IDs, forms, scanner and report intact.
+   Only the selected page is displayed alongside the authenticated navigation. */
+@media screen {
+  #teacherApp[data-screen], #studentPortalScreen[data-screen] {
+    --rail52:240px; --gap52:4.5vw;
+    background:radial-gradient(ellipse 85% 440px at 65% -200px,#cfe6ffad,transparent),#f4f7fc;
+    padding:0 var(--gap52) 50px calc(var(--rail52) + var(--gap52)) !important;
+    min-width:0; align-items:stretch; width:100%;
+  }
+  html.dark :is(#teacherApp,#studentPortalScreen)[data-screen]{background:#0e182a}
+  #teacherApp :is(.sidebar,#teacherTopbar,#phoneMenu,#modeSwitch,.bottom-nav-wrap,#smartNav),
+  #studentPortalScreen[data-screen] :is(#portalStickyBar,#studentNoticeBanner),
+  #studentPortalScreen[data-screen] .portal-card > :not(#studentResultArea) {display:none!important}
+  #teacherApp[data-screen] .workspace {margin:0!important;padding:0!important;max-width:100%;min-width:0}
+  #teacherApp[data-screen] .content-area, #studentPortalScreen[data-screen] .portal-content {
+    padding:26px 0 0!important;margin:0 auto!important;max-width:1130px!important;width:100%;min-width:0
+  }
+  #studentPortalScreen[data-screen] .portal-card {background:none!important;padding:0!important;border:0!important;box-shadow:none!important}
+  #teacherHub5,#studentHub5 {min-width:0;display:block;position:static}
+  #teacherApp[data-screen] #viewOverview > :is(.silverHead,.welcome4,.kpi-row.four),
+  #teacherApp:not([data-screen="classes"]) .overview-rooms-card,
+  #teacherApp:not([data-screen="late"]) #viewOverview > .card,
+  #teacherApp[data-screen="settings"] #viewSettings,
+  #teacherApp:not([data-screen="system"]) #viewSettings > .card,
+  #teacherApp:not([data-screen="preferences"]) #viewSettings .card:has(#optBeep),
+  #teacherApp:not([data-screen="portal"]) #viewSettings .card:has(#portalNoticeInput),
+  #teacherApp:not([data-screen="term"]) #viewSettings .card:has(#cfgTermLabel),
+  #teacherApp:not([data-screen="share"]) #viewSettings .card:has(#studentShareUrl),
+  #teacherApp:not([data-screen="system"]) #legacyPin {display:none!important}
+  #teacherApp[data-screen] #viewSettings .settings-grid,#teacherApp[data-screen] .settings-grid>div{display:contents}
+  #teacherApp[data-screen] .content-area :is(.card,.settings-grid,.classTools,.vcard,.room-grid) {min-width:0;max-width:100%}
+  #teacherApp[data-screen] :is(.classTools,.card-header,.vrow,.schoolTools) {flex-wrap:wrap;min-width:0}
+  #teacherApp[data-screen] :is(.classTools,.card-header,.vrow,.schoolTools)>* {max-width:100%;overflow-wrap:anywhere}
+  #teacherApp[data-screen] .room-card, #teacherApp[data-screen] .overview-rooms-card{border-radius:20px}
+  #teacherApp[data-screen] #adminTools41[hidden],#teacherApp [hidden]{display:none!important}
+  #teacherApp[data-screen] :is(.content-area input,.content-area select,.content-area textarea){max-width:100%;min-width:0}
+  #studentResultArea{margin:0}
+  #studentPortalScreen[data-screen] #studentResultArea > .stu-hero,
+  #studentPortalScreen:not([data-screen="marks"],[data-screen="goal"]) #studentResultArea>.term-result,
+  #studentPortalScreen:not([data-screen="growth"],[data-screen="marks"]) #studentResultArea>.vcard,
+  #studentPortalScreen:not([data-screen="results"],[data-screen="marks"]) #studentResultArea>:is(.exam-grid,.released5),
+  #studentPortalScreen:not([data-screen="work"],[data-screen="pending"],[data-screen="sent"]) #studentResultArea>:is(.portal-tables-grid,.work52,.kpi-row){display:none!important}
+  #studentResultArea .segmented{display:flex;flex-wrap:wrap;max-width:100%}
+  #studentResultArea :is(.segmented,.stu-table-head) button {white-space:normal}
+  #studentResultArea .stu-table-head{flex-wrap:wrap;gap:6px}
+  #studentResultArea .portal-tables-grid>*{min-width:0}
+  #studentResultArea :is(td,th){overflow-wrap:anywhere}
+  body.silverFocus #teacherApp[data-screen]{--rail52:0px}
+  body:has(dialog[open]) {overflow:hidden}
+  /* The original modules own dirty-state checks and camera cleanup. */
+  body dialog:is(#registryPanel,#schoolPanel,#silverPanel,#admin41,#smartSheet)[open]{
+    position:fixed;inset:0;border:0;border-radius:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;
+    padding:max(26px,env(safe-area-inset-top)) max(20px,calc((100% - 940px)/2)) calc(40px + env(safe-area-inset-bottom));
+    box-shadow:none;overflow:auto;background:var(--bg);overflow-wrap:anywhere
+  }
+  dialog:is(#silverPanel,#admin41,#smartSheet,#registryPanel)[open]>.vrow:first-child{
+    margin-bottom:20px;align-items:center;display:flex;justify-content:space-between;gap:12px;flex-wrap:nowrap
+  }
+  dialog:is(#silverPanel,#admin41,#smartSheet,#registryPanel)[open]>.vrow:first-child>button{flex:none}
+  dialog[open] :is(select,input,textarea){min-width:0;max-width:100%}
+  #admin41[open]>:is(input,select,button){margin:6px 0}
+  #admin41[open] #aResult{margin-top:16px}
+  @media(max-width:1140px){
+    #teacherApp[data-screen],#studentPortalScreen[data-screen]{--rail52:98px;--gap52:3.5vw}
+  }
+  @media(max-width:720px){
+    #teacherApp[data-screen],#studentPortalScreen[data-screen] {
+      --rail52:0px;--gap52:16px;
+      height:calc(100vh - 79px - env(safe-area-inset-bottom,0px));
+      height:calc(100dvh - 79px - env(safe-area-inset-bottom,0px));
+      min-height:0!important;overflow-y:auto;overscroll-behavior:contain;
+      scrollbar-width:none;padding-bottom:20px!important
+    }
+    #teacherApp[data-screen] .content-area,#studentPortalScreen[data-screen] .portal-content {
+      padding:max(14px,env(safe-area-inset-top,0px)) 0 0!important;
+    }
+    #teacherApp[data-screen] .workspace{display:block}
+    #teacherApp .content-area .classTools>div:last-child{gap:6px!important;flex-wrap:wrap}
+    #teacherApp[data-screen] #viewSettings .card{margin-block:8px}
+    #teacherApp[data-screen] #viewSettings .card>.field>div,#teacherApp[data-screen] #viewSettings .card>div{flex-wrap:wrap}
+    #teacherApp[data-screen] .card-header>div{min-width:0}
+    #teacherApp[data-screen] .card-header .btn {white-space:normal}
+    body.silverFocus #teacherApp[data-screen]{height:100dvh}
+    #studentResultArea .portal-tables-grid{grid-template-columns:minmax(0,1fr)}
+    #studentResultArea .clean-table{min-width:0;width:100%;font-size:12px}
+    #studentResultArea .clean-table :is(th,td){padding:10px 5px}
+    #teacherApp #viewOverview>.card .card-header>div{flex-wrap:wrap}
+    #teacherApp #viewOverview .classTools .btn{font-size:13px}
+    #studentResultArea .term-result dd {font-size:26px}
+  }
+  @media(max-width:379px){#teacherApp[data-screen],#studentPortalScreen[data-screen]{--gap52:12px}}
+}
