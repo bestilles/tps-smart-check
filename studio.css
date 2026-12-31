@@ -210,3 +210,7 @@ body table tbody tr:hover{background:var(--primary-soft)}
 #studentPortalScreen:has(#studentHub5) #studentResultArea .term-result{background:linear-gradient(120deg,#074948,#007b6d)}
 #studentPortalScreen:has(#studentHub5) #studentResultArea .term-result p{background:#093b39}
 #teacherApp:has(#viewOverview:not(.hidden)) .sidebar #modeSwitch{display:flex}
+#account41.student51 .accessCover{background:linear-gradient(130deg,#094645,#008170)}
+#account41.student51 .btn-primary{background:#007564;color:white}
+#account41.student51 #aToggle{color:var(--text)}
+#issueStudent51{margin-bottom:16px}

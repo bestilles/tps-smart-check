@@ -96,6 +96,7 @@ function teacher(){
  const name=c.displayName||c.username||c.user
  mount($('teacherHub5'),true,[[$('kpiRooms').textContent,'ห้องเรียน'],[$('kpiStudents').textContent,'นักเรียน'],[ready?missing:'–','งานค้างส่ง']],name?'สวัสดี '+name:'สวัสดีครับ','โรงเรียนตากพิทยาคม · '+(c.user==='admin'?'ผู้ดูแลระบบ':'ครูผู้สอน'),[...new Set(courses)].join(' · ')||c.subjectName||'ภาพรวมวันนี้',c.termLabel||'', 't.'+(c.user||'guest'),teacherAction)
  $('courses5').innerHTML=Array.isArray(c.courses)?(c.courses.length?c.courses.map(r=>'<span class="badge badge-primary">'+esc(r.room)+' · '+esc(r.subject)+'</span>').join(' '):'ยังไม่มีห้องที่ได้รับมอบหมาย กรุณาติดต่อผู้ดูแล'):''
+ $('issueStudent51').hidden=!Account.studentReady||!(c.user==='admin'||c.courses?.length)
  $('manage5').hidden=Array.isArray(c.courses)
 }
 function teacherAction(i){
@@ -165,6 +166,7 @@ async function admin(){
        const line=document.createElement('div');line.className='line5'
        line.innerHTML='<b>'+esc(title)+'</b><small>'+esc(a.status||'ใช้ทะเบียน')+(stu?' · เลขที่ '+esc(a.no)+(a.registry==='hold'?' · พักทะเบียน':''):a.ref==='admin'?' · ผู้ดูแล':a.courses===null?' · ใช้ห้องเดิม':!a.courses.length?' · ยังไม่มีห้อง':'')+'</small>'
        if(!stu&&a.ref!=='admin'){const b=document.createElement('button');b.className='vbtn';b.textContent='กำหนดวิชาและห้อง';b.onclick=()=>assign(a);line.append(b)}
+       if(Account.studentReady&&stu&&a.registry==='active'){const b=document.createElement('button');b.className='vbtn';b.textContent='เปิดใช้งาน / กู้บัญชี';b.onclick=()=>issueStudent(a.ref,a.room);line.append(b)}
        root.append(line)
      })
      if(!root.childElementCount)root.textContent='ไม่พบรายการ'
@@ -191,5 +193,22 @@ async function admin(){
  list()
  }catch(e){box.textContent=e.message}
 }
-return {teacher,student,profile,admin,layoutAll}
+function issueStudent(ref='',room=''){
+ panel('รหัสเปิดใช้งานนักเรียน','<p>ตรวจสอบตัวตนก่อนส่งรหัสส่วนตัวให้เจ้าของบัญชีเท่านั้น</p><label>ห้อง เช่น 2/4<input class=input id=room51></label><label>รหัสนักเรียน 5 หลัก<input class=input id=ref51 inputmode=numeric maxlength=5></label><button class="vbtn main" id=issue51>ออกรหัสครั้งแรก</button>'+(cfg().user==='admin'?'<button class=vbtn id=reset51>ออกรหัสกู้บัญชี</button>':''))
+ $('room51').value=room||STATE.currentClass||''
+ $('ref51').value=ref
+ const box=$('aResult')
+ async function make(reset){
+   if(!confirm('ยืนยันตรวจตัวตนนักเรียน '+$('ref51').value+' แล้ว และต้องการออกรหัสใหม่'))return
+   const buttons=[...$('admin41').querySelectorAll('button')];buttons.forEach(b=>b.disabled=true)
+   box.textContent='กำลังสร้างรหัส'
+   try{const r=await apiTeacher('studentCode51',{ref:$('ref51').value,room:$('room51').value,reset})
+    box.textContent='ใช้ได้ครั้งเดียวภายใน '+(reset?'10 นาที':'7 วัน')+'  '+r.code
+   }catch(e){box.textContent=e.message}
+   finally{buttons.forEach(b=>b.disabled=false)}
+ }
+ $('issue51').onclick=()=>make(false)
+ if($('reset51'))$('reset51').onclick=()=>make(true)
+}
+return {teacher,student,profile,admin,layoutAll,issueStudent}
 })()

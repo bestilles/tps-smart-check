@@ -701,7 +701,7 @@
  <div class="accessShell">
   <div class="accessCover">
    <div class="accessBrand"><img src="./icons/scan-180.png" alt="" width="49" height="49"><div>TPS Smart Check<small>Tak Pittayakhom School</small></div></div>
-   <div><small>TPS　/　SMART CHECK　4.1</small><h1>ทุกชั้นเรียน<br>ในที่เดียว</h1><p>ตรวจงาน ดูผลสอบ และติดตามคะแนน</p></div>
+   <div><small>TPS　/　SCHOOL HUB　5</small><h1>ทุกชั้นเรียน<br>ในที่เดียว</h1><p>ตรวจงาน ดูผลสอบ และติดตามคะแนน</p></div>
    <div id="aTerm"></div>
   </div>
   <div class="accessBody">
@@ -1004,7 +1004,7 @@
         </div>
 
         <!-- TAB 1: OVERVIEW -->
-        <section id="viewOverview"><div id="teacherHub5" aria-label="หน้าหลักครู"></div><div id="courses5"></div>
+        <section id="viewOverview"><div id="teacherHub5" aria-label="หน้าหลักครู"></div><div id="courses5"></div><button class="vbtn" id="issueStudent51" hidden onclick="Hub5.issueStudent()">รหัสเปิดใช้งานนักเรียน</button>
           <div class="vrow silverHead"><h2>หน้าหลักครู</h2><button class="vbtn" onclick="Silver.arrange()">จัดเรียง</button></div>
           <header class="welcome4">
             <div><small>TPS SMART CHECK</small><h2>ห้องเรียนวันนี้</h2><button type="button" id="silverToday" onclick="Silver.schedule()">ตารางสอน</button></div>
@@ -2638,6 +2638,7 @@
     }
 
     async function openStudentPortal() {
+      if(await Account.studentGate())return;
       document.getElementById('studentResultArea').replaceChildren();STATE.lastStudentReport=null;
       safeSessionRemove('tps_in_teacher_tab');
       document.documentElement.classList.remove('studentSession');
